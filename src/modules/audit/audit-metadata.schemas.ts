@@ -5,6 +5,7 @@ import { ReportStatus } from '../../common/enums/report-status.enum.js';
 import { Role } from '../../common/enums/role.enum.js';
 import { UserStatus } from '../../common/enums/user-status.enum.js';
 import { ABILITY_CATALOG, type Ability } from '../access-control/abilities.js';
+import { ATTACHMENT_MIME_TYPES, ATTACHMENT_REJECTION_REASONS } from '../attachments/attachment-codes.js';
 import { SETTING_KEYS } from '../catalog/settings-catalog.js';
 import { AuditAction, AuditResourceType } from './audit-action.enum.js';
 import { AuditEntryRejected, type AuditRejectionReason } from './audit.errors.js';
@@ -60,6 +61,17 @@ const SPECIFIC: Partial<Record<AuditAction, z.ZodType>> = {
   // Mensagens (feature 012, D91): só o id da denúncia e contagens; nunca o texto.
   [AuditAction.MESSAGE_SENT]: z.strictObject({ reportId: z.uuid() }),
   [AuditAction.MESSAGES_VIEWED]: z.strictObject({ count: count(), marked: count() }),
+  // Anexos (feature 013, D98): ids, tipo pela lista fechada, tamanho e motivo em código; nunca nome nem conteúdo.
+  [AuditAction.ATTACHMENT_UPLOADED]: z.strictObject({
+    reportId: z.uuid(),
+    messageId: z.uuid().optional(),
+    mimeType: z.enum(ATTACHMENT_MIME_TYPES),
+    sizeBytes: count(),
+  }),
+  [AuditAction.ATTACHMENT_REJECTED]: z.strictObject({ reason: z.enum(ATTACHMENT_REJECTION_REASONS) }),
+  [AuditAction.ATTACHMENT_DOWNLOADED]: z.strictObject({ reportId: z.uuid() }),
+  [AuditAction.ATTACHMENT_INTEGRITY_FAILED]: z.strictObject({ reportId: z.uuid() }),
+  [AuditAction.ATTACHMENTS_VIEWED]: z.strictObject({ count: count() }),
   [AuditAction.REPORT_LIST_VIEWED]: z.strictObject({
     filters: z.strictObject({
       status: z.enum(ReportStatus).optional(),

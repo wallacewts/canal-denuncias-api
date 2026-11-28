@@ -61,6 +61,13 @@ function transportErrorStatus(e: unknown): { status: number; uri: boolean } | un
   return undefined;
 }
 
+/**
+ * Códigos de 5xx que o cliente precisa distinguir (feature 013, D94, D96): o portal e o backoffice mostram "tente em
+ * instantes" para o teto de processamentos e "antivírus indisponível" para a falha fechada. Os demais 5xx continuam sem
+ * código (a mensagem é sempre a genérica).
+ */
+const EXPOSED_5XX_CODES = new Set(['ATTACHMENTS_BUSY', 'ANTIVIRUS_UNAVAILABLE']);
+
 function isValidationIssues(value: unknown): value is ApiValidationIssue[] {
   return (
     Array.isArray(value) &&
@@ -88,7 +95,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
 
     const { status, message } = this.resolve(exception, req, requestId);
     const domain =
-      exception instanceof DomainError && status < 500
+      exception instanceof DomainError && (status < 500 || EXPOSED_5XX_CODES.has(exception.code))
         ? { code: exception.code, ...(exception.details && { details: exception.details }) }
         : {};
     const body: ApiError = {

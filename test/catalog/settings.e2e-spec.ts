@@ -64,7 +64,7 @@ describe('Parâmetros do sistema (e2e)', () => {
     await t?.close();
   });
 
-  it('ADMIN e DPO veem as 7 chaves com unidade, limites e o que cada um edita', async () => {
+  it('ADMIN e DPO veem as 8 chaves com unidade, limites e o que cada um edita', async () => {
     const forAdmin = (await get(admin).expect(200)).body as Array<Record<string, unknown>>;
     const forDpo = (await get(dpo).expect(200)).body as Array<Record<string, unknown>>;
     expect(forAdmin.map((s) => s.key)).toEqual([
@@ -75,7 +75,15 @@ describe('Parâmetros do sistema (e2e)', () => {
       'retention.invalidDays',
       'retention.unsubstantiatedDays',
       'retention.substantiatedDays',
+      'attachments.reporterMaxFiles',
     ]);
+    expect(forAdmin.at(-1)).toMatchObject({
+      key: 'attachments.reporterMaxFiles',
+      value: 5,
+      unit: 'COUNT',
+      min: 1,
+      max: 20,
+    });
     expect(forAdmin[0]).toMatchObject({
       key: 'sla.triageHours',
       value: 72,
@@ -91,6 +99,7 @@ describe('Parâmetros do sistema (e2e)', () => {
       'sla.investigationDays',
       'reporter.replyDeadlineDays',
       'identityReveal.windowMinutes',
+      'attachments.reporterMaxFiles',
     ]);
     expect(editable(forDpo)).toEqual([
       'retention.invalidDays',
@@ -153,7 +162,7 @@ describe('Parâmetros do sistema (e2e)', () => {
   it('chave fora do catálogo: 404 e nada criado', async () => {
     await put(admin, 'sla.inexistente', { value: 10 }).expect(404);
     const [{ count }] = (await ds.query(`SELECT count(*)::int AS count FROM settings`)) as Array<{ count: number }>;
-    expect(count).toBe(7);
+    expect(count).toBe(8);
   });
 
   it.each([

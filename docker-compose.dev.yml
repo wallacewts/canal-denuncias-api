@@ -39,6 +39,7 @@ x-api-env: &api-env
   SMTP_FROM: canal-denuncias@localhost
   CLAMAV_HOST: clamav
   CLAMAV_PORT: 3310
+  CLAMAV_TIMEOUT_MS: 30000
   SESSION_SECRET: dev-session-secret-com-pelo-menos-32-bytes
   AUTH_HMAC_SECRET: dev-auth-hmac-secret-com-pelo-menos-32-bytes
   PASSWORD_HASH_LOG_N: 17

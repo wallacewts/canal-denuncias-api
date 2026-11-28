@@ -7,6 +7,7 @@ import {
   JoinColumn,
   ManyToOne,
   OneToMany,
+  Unique,
   type Relation,
 } from 'typeorm';
 import { UuidV7PrimaryColumn } from '../../../common/database/uuid-v7.decorator.js';
@@ -18,6 +19,8 @@ import { User } from '../../users/entities/user.entity.js';
 /** Conversa entre denunciante e equipe. Para o denunciante, a equipe aparece só como "Equipe de apuração". */
 @Entity('messages')
 @Index(['reportId', 'createdAt'])
+// Alvo da FK composta dos anexos (mensagem e anexo sempre da mesma denúncia, feature 013).
+@Unique('UQ_messages_id_report', ['id', 'reportId'])
 @Check('message_author_type', `"author_type" IN ('REPORTER', 'STAFF')`)
 @Check('message_author_consistency', `("author_type" = 'STAFF') = ("author_user_id" IS NOT NULL)`)
 export class Message {

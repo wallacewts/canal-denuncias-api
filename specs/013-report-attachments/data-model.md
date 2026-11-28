@@ -79,5 +79,5 @@ Ator sempre pelo contexto (D46): denunciante sem IP nem user-agent; equipe com a
 
 - **PublicAttachment**: `{ id (opaco), name (`anexo-N.ext` do denunciante; nome da equipe), mimeType, sizeBytes, author: 'REPORTER'|'TEAM', messageId (id público da
 mensagem) | null, sentOn (AAAA-MM-DD) }`.
-- **StaffAttachment**: `{ id (uuid), name (idem), mimeType, sizeBytes, uploadedBy: { type: 'REPORTER' } | { type: 'STAFF', id,
-name }, messageId (uuid) | null, scanStatus: 'CLEAN', createdAt (ISO com fuso) }`.
+- **StaffAttachment**: `{ id (uuid), name (idem), mimeType, sizeBytes, uploadedBy: { type: 'REPORTER' } | { type: 'STAFF', user: { id,
+name } }, messageId (uuid) | null, scanStatus: 'CLEAN', createdAt (ISO com fuso) }`.

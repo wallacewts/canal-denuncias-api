@@ -216,6 +216,17 @@ describe('HttpExceptionFilter: erros de domínio com código (D56)', () => {
     expect(() => new DomainConflictError(code, 'Mensagem fixa.')).toThrow();
   });
 
+  it('5xx de domínio sai sem code, exceto os códigos expostos dos anexos (feature 013); mensagem sempre genérica', () => {
+    const hidden = run(new DomainError(503, 'SERVICE_UNAVAILABLE', 'XQZ indisponível.'));
+    expect(hidden.body).not.toHaveProperty('code');
+    for (const code of ['ATTACHMENTS_BUSY', 'ANTIVIRUS_UNAVAILABLE']) {
+      const { statusCode, body } = run(new DomainError(503, code, 'XQZ texto do domínio.'));
+      expect(statusCode).toBe(503);
+      expect(body).toMatchObject({ code });
+      expect(JSON.stringify(body)).not.toContain('XQZ');
+    }
+  });
+
   it('details aceita enum em maiúsculas e inteiros', () => {
     const { body } = run(new DomainError(422, 'PASSWORD_COMMON', 'Senha fraca.', { rule: 'PASSWORD_COMMON', min: 12 }));
     expect(body).toMatchObject({ statusCode: 422, details: { rule: 'PASSWORD_COMMON', min: 12 } });

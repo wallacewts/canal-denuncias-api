@@ -16,10 +16,12 @@ const SEED: Record<string, number> = {
   'retention.invalidDays': 180,
   'retention.unsubstantiatedDays': 365,
   'retention.substantiatedDays': 1825,
+  // Migration `AttachmentsIntake` (feature 013, D97).
+  'attachments.reporterMaxFiles': 5,
 };
 
 describe('Catálogo de parâmetros (CAT-03, research R2, D65)', () => {
-  it('tem exatamente as 7 chaves, com unidade, limites e quem edita', () => {
+  it('tem exatamente as 8 chaves, com unidade, limites e quem edita', () => {
     expect(SETTINGS_CATALOG).toEqual({
       'sla.triageHours': { unit: 'HOURS', min: 1, max: 720, edit: 'sla' },
       'sla.investigationDays': { unit: 'DAYS', min: 1, max: 365, edit: 'sla' },
@@ -28,6 +30,7 @@ describe('Catálogo de parâmetros (CAT-03, research R2, D65)', () => {
       'retention.invalidDays': { unit: 'DAYS', min: 30, max: 3650, edit: 'retention' },
       'retention.unsubstantiatedDays': { unit: 'DAYS', min: 30, max: 3650, edit: 'retention' },
       'retention.substantiatedDays': { unit: 'DAYS', min: 30, max: 3650, edit: 'retention' },
+      'attachments.reporterMaxFiles': { unit: 'COUNT', min: 1, max: 20, edit: 'sla' },
     });
     expect([...SETTING_KEYS].sort()).toEqual(Object.keys(SEED).sort());
   });

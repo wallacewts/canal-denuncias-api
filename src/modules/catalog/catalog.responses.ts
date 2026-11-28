@@ -36,7 +36,7 @@ export type ReportCategoryView = z.infer<typeof reportCategoryResponseSchema>;
 export const settingResponseSchema = z.strictObject({
   key: z.enum(SETTING_KEYS),
   value: z.int(),
-  unit: z.enum(['HOURS', 'DAYS', 'MINUTES']),
+  unit: z.enum(['HOURS', 'DAYS', 'MINUTES', 'COUNT']),
   min: z.int(),
   max: z.int(),
   editable: z.boolean(),

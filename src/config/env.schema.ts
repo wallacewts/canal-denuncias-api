@@ -75,13 +75,30 @@ export const envSchema = z
 
     CLAMAV_HOST: z.string().min(1),
     CLAMAV_PORT: port,
+    /** Tempo máximo de conexão e resposta do clamd (feature 013, D96). Estourado, o envio é recusado (falha fechada). */
+    CLAMAV_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120_000).default(30_000),
 
     SESSION_SECRET: secret,
 
     /** logN do scrypt do PasswordHasher (D32). Abaixo de 17 só com NODE_ENV=test. */
     PASSWORD_HASH_LOG_N: z.coerce.number().int().min(10).max(22).default(PRODUCTION_MIN_HASH_LOG_N),
-    /** Tamanho máximo de anexo. Também é a referência do limite de corpo do proxy. */
-    MAX_ATTACHMENT_BYTES: z.coerce.number().int().positive().default(10_485_760),
+    /**
+     * Tamanho máximo de anexo (feature 013, D94): limite da leitura do multipart e referência do `client_max_body_size` do
+     * proxy. Teto de 25 MiB, igual ao CHECK do banco.
+     */
+    MAX_ATTACHMENT_BYTES: z.coerce.number().int().positive().max(26_214_400).default(10_485_760),
+    /** Processamentos simultâneos de anexos por instância (D94): cada um ocupa o arquivo inteiro em memória. */
+    ATTACHMENT_INGEST_CONCURRENCY: z.coerce.number().int().min(1).max(32).default(4),
+    /**
+     * Prefixo das chaves das filas no Redis (feature 013): isola ambientes que dividem o Redis (os testes usam um prefixo
+     * por processo e não consomem os jobs do stack de dev).
+     */
+    QUEUE_PREFIX: z
+      .string()
+      .regex(/^[a-z0-9-]{1,40}$/)
+      .default('bull'),
+    /** Atraso da verificação de objeto órfão no storage (D100). */
+    ATTACHMENT_ORPHAN_CHECK_DELAY_SECONDS: positiveInt(3600),
 
     /** Login da equipe (feature 006, D57): bloqueio progressivo depois de N falhas, dobrando até o teto. */
     LOGIN_LOCKOUT_THRESHOLD: positiveInt(5),
@@ -108,6 +125,14 @@ export const envSchema = z
     REPORTER_MESSAGE_RATE_LIMIT_REPORT_WINDOW_SECONDS: positiveInt(900),
     REPORTER_MESSAGE_RATE_LIMIT_GLOBAL_LIMIT: positiveInt(120),
     REPORTER_MESSAGE_RATE_LIMIT_GLOBAL_WINDOW_SECONDS: positiveInt(60),
+    /**
+     * Limite de envio de anexos do denunciante (feature 013, D97): por denúncia (HMAC) e global, sem IP nem dado da
+     * pessoa, em janela fixa.
+     */
+    REPORTER_ATTACHMENT_RATE_LIMIT_REPORT_LIMIT: positiveInt(10),
+    REPORTER_ATTACHMENT_RATE_LIMIT_REPORT_WINDOW_SECONDS: positiveInt(900),
+    REPORTER_ATTACHMENT_RATE_LIMIT_GLOBAL_LIMIT: positiveInt(30),
+    REPORTER_ATTACHMENT_RATE_LIMIT_GLOBAL_WINDOW_SECONDS: positiveInt(60),
     /** Segredo das chaves de HMAC por finalidade (R4a). Obrigatório em produção; fora dela, derivado do SESSION_SECRET. */
     AUTH_HMAC_SECRET: z.preprocess((v) => (v === '' ? undefined : v), secret.optional()),
   })

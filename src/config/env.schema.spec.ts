@@ -167,6 +167,49 @@ describe('validateEnv', () => {
     });
   });
 
+  describe('anexos (feature 013, D94, D96, D97, D100)', () => {
+    it('usa os padrões aprovados', () => {
+      expect(validateEnv(baseEnv())).toMatchObject({
+        MAX_ATTACHMENT_BYTES: 10_485_760,
+        CLAMAV_TIMEOUT_MS: 30_000,
+        ATTACHMENT_INGEST_CONCURRENCY: 4,
+        ATTACHMENT_ORPHAN_CHECK_DELAY_SECONDS: 3600,
+        REPORTER_ATTACHMENT_RATE_LIMIT_REPORT_LIMIT: 10,
+        REPORTER_ATTACHMENT_RATE_LIMIT_REPORT_WINDOW_SECONDS: 900,
+        REPORTER_ATTACHMENT_RATE_LIMIT_GLOBAL_LIMIT: 30,
+        REPORTER_ATTACHMENT_RATE_LIMIT_GLOBAL_WINDOW_SECONDS: 60,
+      });
+    });
+
+    it('prefixo das filas: padrão bull, formato restrito', () => {
+      expect(validateEnv(baseEnv()).QUEUE_PREFIX).toBe('bull');
+      expect(validateEnv(baseEnv({ QUEUE_PREFIX: 'test-123' })).QUEUE_PREFIX).toBe('test-123');
+      expect(errorOf(baseEnv({ QUEUE_PREFIX: 'XQZ:bad' }))).toContain('QUEUE_PREFIX');
+    });
+
+    it('aceita o tamanho máximo até 25 MiB', () => {
+      expect(validateEnv(baseEnv({ MAX_ATTACHMENT_BYTES: '26214400' })).MAX_ATTACHMENT_BYTES).toBe(26_214_400);
+    });
+
+    it.each([
+      ['MAX_ATTACHMENT_BYTES', '26214401'],
+      ['MAX_ATTACHMENT_BYTES', '0'],
+      ['CLAMAV_TIMEOUT_MS', '999'],
+      ['CLAMAV_TIMEOUT_MS', '120001'],
+      ['ATTACHMENT_INGEST_CONCURRENCY', '0'],
+      ['ATTACHMENT_INGEST_CONCURRENCY', '33'],
+      ['ATTACHMENT_ORPHAN_CHECK_DELAY_SECONDS', '-1'],
+      ['REPORTER_ATTACHMENT_RATE_LIMIT_REPORT_LIMIT', '0'],
+      ['REPORTER_ATTACHMENT_RATE_LIMIT_REPORT_WINDOW_SECONDS', '-5'],
+      ['REPORTER_ATTACHMENT_RATE_LIMIT_GLOBAL_LIMIT', 'XQZ'],
+      ['REPORTER_ATTACHMENT_RATE_LIMIT_GLOBAL_WINDOW_SECONDS', '2.5'],
+    ])('%s=%s impede a subida, sem eco', (name, value) => {
+      const message = errorOf(baseEnv({ [name]: value }));
+      expect(message).toContain(name);
+      expect(message).not.toContain('XQZ');
+    });
+  });
+
   describe('acompanhamento do denunciante (feature 010, D76)', () => {
     it('usa os padrões aprovados do limite de tentativas', () => {
       expect(validateEnv(baseEnv())).toMatchObject({

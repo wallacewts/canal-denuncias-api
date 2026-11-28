@@ -28,6 +28,15 @@ describe('Chaves de HMAC por finalidade (feature 006, R4a)', () => {
     expect(keys['throttle-report']).toHaveLength(32);
   });
 
+  it('finalidades dos anexos (feature 013): id público e contador por denúncia, chaves distintas', () => {
+    const keys = deriveHmacKeys({ AUTH_HMAC_SECRET: SECRET, SESSION_SECRET: 'x'.repeat(40) });
+    const all = HMAC_PURPOSES.map((p) => keys[p].toString('hex'));
+    expect(HMAC_PURPOSES).toEqual(expect.arrayContaining(['public-attachment-id', 'throttle-report-attachment']));
+    expect(new Set(all).size).toBe(all.length);
+    expect(keys['public-attachment-id']).toHaveLength(32);
+    expect(keys['throttle-report-attachment']).toHaveLength(32);
+  });
+
   it('estáveis para o mesmo segredo e diferentes para outro', () => {
     const a = deriveHmacKeys({ AUTH_HMAC_SECRET: SECRET, SESSION_SECRET: 'x'.repeat(40) });
     const b = deriveHmacKeys({ AUTH_HMAC_SECRET: SECRET, SESSION_SECRET: 'y'.repeat(40) });

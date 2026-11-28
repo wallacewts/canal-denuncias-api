@@ -2,7 +2,9 @@ import { applyDecorators } from '@nestjs/common';
 import { ApiResponse } from '@nestjs/swagger';
 
 /** Status de erro de uma rota → códigos estáveis (D56) que ela pode devolver, ou uma descrição sem código. */
-export type ApiErrorMap = Partial<Record<400 | 401 | 403 | 404 | 409 | 422 | 423 | 429, readonly string[] | string>>;
+export type ApiErrorMap = Partial<
+  Record<400 | 401 | 403 | 404 | 409 | 413 | 415 | 422 | 423 | 429 | 500 | 503, readonly string[] | string>
+>;
 
 /**
  * Documenta as respostas de erro de uma rota no OpenAPI, todas no formato `ApiError`. Os códigos entram na descrição

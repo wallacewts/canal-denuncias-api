@@ -10,6 +10,7 @@ const ROWS = [
   ['retention.invalidDays', 180],
   ['retention.unsubstantiatedDays', 365],
   ['retention.substantiatedDays', 1825],
+  ['attachments.reporterMaxFiles', 5],
 ].map(([key, value]) => ({ key, value, updated_at: new Date('2026-11-28T00:00:00Z') }));
 
 function setup(rows: Array<{ key: unknown; value: unknown; updated_at: Date }> = ROWS) {

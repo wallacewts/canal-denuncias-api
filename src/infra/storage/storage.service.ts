@@ -57,6 +57,10 @@ export class StorageService implements OnModuleInit {
   async put(key: string, body: Readable, contentLength?: number): Promise<void> {
     await new Upload({
       client: this.client as S3Client,
+      // Partes de 5 MiB, duas por vez: o buffer do envio fica em ~10 MiB por arquivo (teto de memória dos anexos, SC-006
+      // da feature 013).
+      partSize: 5 * 1024 * 1024,
+      queueSize: 2,
       params: {
         Bucket: this.bucket,
         Key: key,

@@ -5,7 +5,7 @@ import { z } from 'zod';
  * `edit` é o método da `SettingsPolicy` que permite alterar (`sla` = `settings.sla`, do ADMIN; `retention` =
  * `retention.manage`, do DPO). Chave nova só aqui (e com CHECK no banco quando decidir expurgo). A API nunca cria chave.
  */
-export type SettingUnit = 'HOURS' | 'DAYS' | 'MINUTES';
+export type SettingUnit = 'HOURS' | 'DAYS' | 'MINUTES' | 'COUNT';
 
 export interface SettingDefinition {
   readonly unit: SettingUnit;
@@ -22,6 +22,8 @@ export const SETTINGS_CATALOG = {
   'retention.invalidDays': { unit: 'DAYS', min: 30, max: 3650, edit: 'retention' },
   'retention.unsubstantiatedDays': { unit: 'DAYS', min: 30, max: 3650, edit: 'retention' },
   'retention.substantiatedDays': { unit: 'DAYS', min: 30, max: 3650, edit: 'retention' },
+  // Quantidade de anexos do denunciante por denúncia (feature 013, D97).
+  'attachments.reporterMaxFiles': { unit: 'COUNT', min: 1, max: 20, edit: 'sla' },
 } as const satisfies Record<string, SettingDefinition>;
 
 export type SettingKey = keyof typeof SETTINGS_CATALOG;

@@ -46,7 +46,8 @@ describe('Migration CatalogConstraints (e2e)', () => {
     const [{ count: categories }] = await sql<{ count: number }>(`SELECT count(*)::int AS count FROM categories`);
     const [{ count: settings }] = await sql<{ count: number }>(`SELECT count(*)::int AS count FROM settings`);
     expect(categories).toBe(3);
-    expect(settings).toBe(7);
+    // 7 da SeedCatalog + `attachments.reporterMaxFiles` da AttachmentsIntake (feature 013).
+    expect(settings).toBe(8);
   });
 
   it('categoria: código fora do formato e ordem negativa são violação de CHECK', async () => {

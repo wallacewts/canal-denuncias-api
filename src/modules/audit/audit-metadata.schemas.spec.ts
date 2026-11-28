@@ -267,6 +267,47 @@ describe('Metadata por ação (AUDIT-05, D45)', () => {
     });
   });
 
+  describe('anexos (feature 013, T005)', () => {
+    it('aceita os formatos do contrato', () => {
+      for (const [action, metadata] of [
+        [AuditAction.ATTACHMENT_UPLOADED, { reportId: randomUUID(), mimeType: 'image/jpeg', sizeBytes: 1024 }],
+        [
+          AuditAction.ATTACHMENT_UPLOADED,
+          { reportId: randomUUID(), messageId: randomUUID(), mimeType: 'text/plain', sizeBytes: 1 },
+        ],
+        [AuditAction.ATTACHMENT_REJECTED, { reason: 'INFECTED' }],
+        [AuditAction.ATTACHMENT_REJECTED, { reason: 'TOO_LARGE' }],
+        [AuditAction.ATTACHMENT_REJECTED, { reason: 'EMPTY' }],
+        [AuditAction.ATTACHMENT_DOWNLOADED, { reportId: randomUUID() }],
+        [AuditAction.ATTACHMENT_INTEGRITY_FAILED, { reportId: randomUUID() }],
+        [AuditAction.ATTACHMENTS_VIEWED, { count: 0 }],
+        [AuditAction.ATTACHMENTS_VIEWED, { count: 7 }],
+      ] as const) {
+        expect(() => validateAuditMetadata(action, metadata), action).not.toThrow();
+      }
+    });
+
+    it.each([SHORT, LONG])('recusa texto, nome de arquivo, campo a mais e negativos, sem eco (%#)', (text) => {
+      for (const [action, metadata] of [
+        [AuditAction.ATTACHMENT_UPLOADED, { reportId: randomUUID(), mimeType: 'image/jpeg', sizeBytes: 1, name: text }],
+        [AuditAction.ATTACHMENT_UPLOADED, { reportId: randomUUID(), mimeType: text, sizeBytes: 1 }],
+        [AuditAction.ATTACHMENT_UPLOADED, { reportId: randomUUID(), mimeType: 'image/gif', sizeBytes: 1 }],
+        [AuditAction.ATTACHMENT_UPLOADED, { reportId: randomUUID(), mimeType: 'image/png', sizeBytes: -1 }],
+        [AuditAction.ATTACHMENT_REJECTED, { reason: text }],
+        [AuditAction.ATTACHMENT_REJECTED, { reason: 'INFECTED', signature: text }],
+        [AuditAction.ATTACHMENT_REJECTED, undefined],
+        [AuditAction.ATTACHMENT_DOWNLOADED, { reportId: text }],
+        [AuditAction.ATTACHMENT_DOWNLOADED, { reportId: randomUUID(), fileName: text }],
+        [AuditAction.ATTACHMENT_INTEGRITY_FAILED, { reportId: randomUUID(), hash: text }],
+        [AuditAction.ATTACHMENTS_VIEWED, { count: -1 }],
+        [AuditAction.ATTACHMENTS_VIEWED, { count: 1, names: text }],
+      ] as const) {
+        const error = rejection(action, metadata);
+        expect(JSON.stringify(error)).not.toContain(text);
+      }
+    });
+  });
+
   describe('ações da equipe (feature 005, T009)', () => {
     it('USER_CREATED aceita forced ausente (cadastro pela API) e presente (create-admin)', () => {
       expect(() => validateAuditMetadata(AuditAction.USER_CREATED, { roles: [Role.ANALYST] })).not.toThrow();

@@ -47,54 +47,54 @@ anexo.
 
 ## Phase 2: Foundational (bloqueia todas as histórias)
 
-- [ ] T004 [P] Teste antes em `src/config/env.schema.spec.ts`: `MAX_ATTACHMENT_BYTES` com teto de 26.214.400;
+- [x] T004 [P] Teste antes em `src/config/env.schema.spec.ts`: `MAX_ATTACHMENT_BYTES` com teto de 26.214.400;
       `CLAMAV_TIMEOUT_MS` (padrão 30.000, 1.000 a 120.000), `ATTACHMENT_INGEST_CONCURRENCY` (padrão 4, 1 a 32),
       `ATTACHMENT_ORPHAN_CHECK_DELAY_SECONDS` (padrão 3.600), `REPORTER_ATTACHMENT_RATE_LIMIT_*` (10/900, 30/60); recusa de
       zero e negativos
-- [ ] T005 [P] Teste antes em `src/modules/audit/audit-metadata.schemas.spec.ts` e `audit-action.enum.spec.ts`:
+- [x] T005 [P] Teste antes em `src/modules/audit/audit-metadata.schemas.spec.ts` e `audit-action.enum.spec.ts`:
       `ATTACHMENT_UPLOADED` `{ reportId, messageId?, mimeType, sizeBytes }`, `ATTACHMENT_REJECTED` `{ reason }` (7 códigos),
       `ATTACHMENT_DOWNLOADED` e `ATTACHMENT_INTEGRITY_FAILED` `{ reportId }`, `ATTACHMENTS_VIEWED` `{ count }` aceitos;
       texto, nome de arquivo, campo a mais e negativos recusados
-- [ ] T006 [P] Teste antes em `src/modules/catalog/settings-catalog.spec.ts` (ou o existente): unidade `COUNT`,
+- [x] T006 [P] Teste antes em `src/modules/catalog/settings-catalog.spec.ts` (ou o existente): unidade `COUNT`,
       `attachments.reporterMaxFiles` de 1 a 20, editada com `settings.sla`; e em `src/infra/auth/hmac-keys.spec.ts`: as
       finalidades `public-attachment-id` e `throttle-report-attachment` têm chaves distintas
-- [ ] T007 [P] Teste antes `src/modules/attachments/content-type.spec.ts`: PDF, PNG, JPEG reconhecidos pelos bytes com
+- [x] T007 [P] Teste antes `src/modules/attachments/content-type.spec.ts`: PDF, PNG, JPEG reconhecidos pelos bytes com
       qualquer nome; texto UTF-8 aceito; UTF-8 inválido, byte nulo, ZIP, executável PE/ELF, GIF, SVG → recusa
       `TYPE_NOT_ALLOWED`; 0 byte → `EMPTY`
-- [ ] T008 [P] Teste antes `src/modules/attachments/file-name.spec.ts`: caminho Windows/Unix reduzido ao nome, controle e
+- [x] T008 [P] Teste antes `src/modules/attachments/file-name.spec.ts`: caminho Windows/Unix reduzido ao nome, controle e
       U+202E removidos, NFC, extensão trocada pela do tipo real, corte em 255 mantendo a extensão, vazio → `anexo.<ext>`;
       `reporterFileName(seq, ext)` → `anexo-<seq>.<ext>`; `contentDisposition()` com `filename` ASCII e `filename*` UTF-8 percent-encoded, sem aspas nem quebra de linha
-- [ ] T009 [P] Teste antes `src/modules/attachments/metadata-scrubber.spec.ts` com amostras geradas no teste
+- [x] T009 [P] Teste antes `src/modules/attachments/metadata-scrubber.spec.ts` com amostras geradas no teste
       (`test/attachments/samples.ts` ou helpers locais): JPEG com EXIF/GPS/orientação → saída sem `exif`, `xmp`, `iptc`,
       `icc`, sem as coordenadas e com a orientação aplicada; PNG com chunk de texto → sem o texto; bytes depois do fim da
       imagem somem; imagem acima de 24 MP (`limitInputPixels`) → `TYPE_NOT_ALLOWED`; PDF com `/Author`, `/Producer`, XMP, revisão
       incremental com autor antigo, anotação com `/T`, JavaScript e arquivo embutido → saída sem nenhum deles, mesmo
       número de páginas; PDF cifrado ou corrompido → `TYPE_NOT_ALLOWED`; tipo da saída conferido de novo
-- [ ] T010 [P] Teste antes `src/infra/antivirus/clamav.client.spec.ts` contra `test/support/fake-clamd.ts` (servidor TCP
+- [x] T010 [P] Teste antes `src/infra/antivirus/clamav.client.spec.ts` contra `test/support/fake-clamd.ts` (servidor TCP
       local criado no teste): blocos `zINSTREAM` com tamanho big-endian e bloco final zero; `OK` → limpo; `FOUND` →
       infectado (sem expor a assinatura); conexão recusada, fechada no meio, erro de tamanho, resposta desconhecida e
       silêncio acima do tempo → `AntivirusUnavailableError`
-- [ ] T011 [P] Teste antes `src/modules/attachments/attachment-public-id.spec.ts`: determinístico, 22 caracteres
+- [x] T011 [P] Teste antes `src/modules/attachments/attachment-public-id.spec.ts`: determinístico, 22 caracteres
       base64url, diferente do UUID, sem prefixo comum previsível entre ids do mesmo milissegundo, muda com a chave
-- [ ] T012 `src/config/env.schema.ts` e `.env.example` (depois de T004); `docker-compose.dev.yml` só com
+- [x] T012 `src/config/env.schema.ts` e `.env.example` (depois de T004); `docker-compose.dev.yml` só com
       `CLAMAV_TIMEOUT_MS` no ambiente comum (sem recriar containers agora); `test/support/test-env.ts` apontando
       `CLAMAV_HOST`/`CLAMAV_PORT` para o `clamd` falso e números folgados de limite
-- [ ] T013 `src/modules/audit/audit-action.enum.ts` (+ `ATTACHMENTS_VIEWED`) e `audit-metadata.schemas.ts` (depois de
+- [x] T013 `src/modules/audit/audit-action.enum.ts` (+ `ATTACHMENTS_VIEWED`) e `audit-metadata.schemas.ts` (depois de
       T005); `src/modules/catalog/settings-catalog.ts` (unidade `COUNT`, chave nova) e `src/infra/auth/hmac-keys.ts`
       (finalidades novas) (depois de T006)
-- [ ] T014 Migration `src/database/migrations/<ts>-AttachmentsIntake.ts` (R11, data-model) com `down()` funcional, e
+- [x] T014 Migration `src/database/migrations/<ts>-AttachmentsIntake.ts` (R11, data-model) com `down()` funcional, e
       `src/modules/attachments/entities/attachment.entity.ts` (`uploadedById` com `Relation<User>`, `reporterSeq`,
       `originalNameEnc` nulo, CHECKs, `UNIQUE (report_id, reporter_seq)`, índice, FK composta; `messages` com `@Unique(['id','reportId'])` na entidade `Message`); remover duplicatas de enum geradas;
       `npm run dev:migrate`; `migration:generate` sem diferença; teste e2e em `test/attachments/schema.e2e-spec.ts`:
       CHECKs recusam autor inconsistente (denunciante com nome ou sem número, equipe sem nome ou com número), número
       repetido na denúncia, tipo fora da lista, `PENDING`, hash malformado, mensagem de outra denúncia
       (FK composta) e parâmetro fora de 1 a 20
-- [ ] T015 [P] `src/modules/attachments/content-type.ts`, `file-name.ts`, `attachment-public-id.ts`, `attachments-policy.ts`
+- [x] T015 [P] `src/modules/attachments/content-type.ts`, `file-name.ts`, `attachment-public-id.ts`, `attachments-policy.ts`
       (`ALLOWED_TYPES`, `STAFF_ATTACHMENT_CAP = 50`, `LIST_CAP = 100`) (depois de T007, T008, T011)
-- [ ] T016 [P] `src/modules/attachments/metadata-scrubber.ts` (R3) (depois de T009)
-- [ ] T017 [P] `src/infra/antivirus/clamav.client.ts` e `antivirus.module.ts` (R4, `CLAMAV_TIMEOUT_MS`) e
+- [x] T016 [P] `src/modules/attachments/metadata-scrubber.ts` (R3) (depois de T009)
+- [x] T017 [P] `src/infra/antivirus/clamav.client.ts` e `antivirus.module.ts` (R4, `CLAMAV_TIMEOUT_MS`) e
       `test/support/fake-clamd.ts` reutilizável pelos e2e (modos limpo, EICAR, mudo, erro, recusa) (depois de T010)
-- [ ] T018 `src/infra/queue/queue.module.ts` (+ `QUEUES.attachments`) e `test/support/factories.ts` (`createAttachment`:
+- [x] T018 `src/infra/queue/queue.module.ts` (+ `QUEUES.attachments`) e `test/support/factories.ts` (`createAttachment`:
       objeto cifrado de verdade no storage e linha coerente, por autor, com ou sem mensagem)
 
 **Checkpoint**: blocos puros testados, banco e configuração prontos.
@@ -107,7 +107,7 @@ anexo.
 
 **Independent Test**: spec, US1.
 
-- [ ] T019 [P] [US1] E2e `test/attachments/reporter-upload.e2e-spec.ts` (escrito antes, falhando): foto com GPS → 201 no
+- [x] T019 [P] [US1] E2e `test/attachments/reporter-upload.e2e-spec.ts` (escrito antes, falhando): foto com GPS → 201 no
       formato `PublicAttachment` (chaves exatas, só a data, id opaco, `messageId: null`, `name: 'anexo-1.jpg'`; o segundo
       `anexo-2.<ext>`), `original_name_enc` nulo e o nome enviado ausente do banco inteiro, do Redis e dos logs, objeto no
       storage cifrado sem os bytes originais, decifrado sem GPS (backlog); PDF com autor → sem autor; texto → `text/plain`; `.exe`
@@ -120,22 +120,22 @@ anexo.
       400 `ATTACHMENT_EMPTY`; sem credencial → 401; Vault fora → 503 e nada gravado; `ATTACHMENT_UPLOADED` e
       `ATTACHMENT_REJECTED` com ator `REPORTER`, IP e user-agent nulos e `reason` certo; `Cache-Control: no-store` em
       todas as respostas, inclusive de erro
-- [ ] T020 [P] [US1] E2e `test/attachments/ingest-failures.e2e-spec.ts`: falha forçada na transação depois do `put`
+- [x] T020 [P] [US1] E2e `test/attachments/ingest-failures.e2e-spec.ts`: falha forçada na transação depois do `put`
       (trilha ou banco) → objeto apagado; falha também no `delete` → o job `attachment-orphan-check` está agendado com só a
       `storageKey`; fila indisponível → 503 antes do `put`; dois envios simultâneos com uma vaga → um 201 e um 409, e só
       um objeto no storage; envio simultâneo a `→ CONCLUDED` → coerente (20 repetições); nenhum arquivo novo em
       `os.tmpdir()` nem no diretório de trabalho durante os envios
-- [ ] T021 [P] [US1] Teste obrigatório de memória do envio `test/attachments/upload-memory.e2e-spec.ts` (H1, M4,
+- [x] T021 [P] [US1] Teste obrigatório de memória do envio `test/attachments/upload-memory.e2e-spec.ts` (H1, M4,
       SC-006): 4 envios simultâneos de JPEG de 24 MP perto de 10 MB com o `clamd` falso; crescimento do RSS abaixo de
       520 MB; quinto envio simultâneo → 503 `ATTACHMENTS_BUSY`; imagem de 25 MP → 415
-- [ ] T022 [US1] `src/modules/attachments/upload-options.ts` (multer `memoryStorage`, limites, `defParamCharset`),
+- [x] T022 [US1] `src/modules/attachments/upload-options.ts` (multer `memoryStorage`, limites, `defParamCharset`),
       `upload-errors.ts` (mapeia erros do multer e do pipeline para `DomainError` com os códigos do contrato e grava
       `ATTACHMENT_REJECTED` quando couber) e `ingest-slot.interceptor.ts` (semáforo, 503 `ATTACHMENTS_BUSY`)
-- [ ] T023 [US1] `src/modules/attachments/attachment-ingest.service.ts` (R5): pré-checagem, tipo, antivírus, metadados,
+- [x] T023 [US1] `src/modules/attachments/attachment-ingest.service.ts` (R5): pré-checagem, tipo, antivírus, metadados,
       nome, job de órfão, um `withReportKey` com `sealText` do nome e `createEncryptStream` → `StorageService.put`,
       transação com `lockReport`, reconferência de status/quantidade/mensagem, `INSERT` `CLEAN` com `created_at` depois da
       trava, `ATTACHMENT_UPLOADED`; limpeza do objeto em falha; buffers zerados no fim
-- [ ] T024 [US1] `src/modules/attachments/attachments.schemas.ts` (`messageId` público opcional, 22 caracteres),
+- [x] T024 [US1] `src/modules/attachments/attachments.schemas.ts` (`messageId` público opcional, 22 caracteres),
       `attachments.responses.ts` (`publicAttachmentSchema`, `staffAttachmentSchema`, listas) e
       `reporter-attachments.controller.ts` com `@Post('attachments')` (`@PublicApi('me')`, `ReporterRoute()` por ora,
       `IngestSlotInterceptor` antes do `FileInterceptor`, `@ApiConsumes('multipart/form-data')`, `@ApiErrors` do
@@ -152,7 +152,7 @@ anexo.
 
 **Independent Test**: spec, US2.
 
-- [ ] T025 [P] [US2] E2e `test/attachments/staff-download.e2e-spec.ts` (antes, falhando): Gestora, Analista atribuída e
+- [x] T025 [P] [US2] E2e `test/attachments/staff-download.e2e-spec.ts` (antes, falhando): Gestora, Analista atribuída e
       DPO listam (ordem, `StaffAttachment` com `uploadedBy`, `scanStatus: 'CLEAN'`, instante exato, nome decifrado) com
       `ATTACHMENTS_VIEWED` antes da resposta; baixam com conteúdo igual ao guardado, tipo `octet-stream`, `Content-Disposition` com o nome (`anexo-N.ext` do denunciante), `nosniff`,
       `no-store`, `Content-Length`, e `ATTACHMENT_DOWNLOADED` antes do conteúdo; denúncia inexistente, Analista não
@@ -161,13 +161,13 @@ anexo.
       `:attachmentId` que não é UUID → 400; mais de 100 anexos na denúncia (inseridos direto no banco) → 500 genérico
       na lista (L2); expurgada → 410; sem sessão → 401; objeto adulterado, truncado e trocado por outro
       anexo → 500 genérico, nenhum byte de conteúdo, `ATTACHMENT_INTEGRITY_FAILED`; `Cache-Control: no-store` nos erros
-- [ ] T026 [P] [US2] Teste de memória em `test/attachments/download-memory.e2e-spec.ts`: 8 downloads simultâneos de
+- [x] T026 [P] [US2] Teste de memória em `test/attachments/download-memory.e2e-spec.ts`: 8 downloads simultâneos de
       arquivos de 10 MiB; o RSS não cresce acima de um teto fixo (fluxo, sem guardar o arquivo inteiro)
-- [ ] T027 [US2] `src/modules/attachments/attachment-download.service.ts` (R10: primeira leitura com sha256 e tamanho,
+- [x] T027 [US2] `src/modules/attachments/attachment-download.service.ts` (R10: primeira leitura com sha256 e tamanho,
       trilha de falha, `ATTACHMENT_DOWNLOADED`, segunda leitura com `createDecryptStream` no `withReportKey`, destruição da
       resposta e trilha em falha tardia) e `attachments.service.ts` (lista da equipe: `anexo-N.ext` do denunciante e nomes
       da equipe decifrados numa chamada ao Vault, teto 100)
-- [ ] T028 [US2] `src/modules/attachments/staff-attachments.controller.ts` (`@AdminApi('reports')`): `@Get(':id/attachments')`
+- [x] T028 [US2] `src/modules/attachments/staff-attachments.controller.ts` (`@AdminApi('reports')`): `@Get(':id/attachments')`
       e `@Get(':id/attachments/:attachmentId/content')` com `@Can(ReportsPolicy, 'readAny')`, `resolve` com `reports.read` e `content: true` antes de tudo, `StreamableFile` com os cabeçalhos; `npm run openapi:export`
 
 **Checkpoint**: a equipe examina as evidências dentro do escopo, com auditoria.

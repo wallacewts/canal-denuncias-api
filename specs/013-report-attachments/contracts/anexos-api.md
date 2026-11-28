@@ -2,7 +2,8 @@
 
 Erros no formato `ApiError` (D56): `{ statusCode, error, message, requestId, code?, details? }`; nos 400 de validação,
 `message` é a lista `{ path, code, message }`, sem valores recebidos (nunca o nome do arquivo). Toda resposta, inclusive
-de erro e de download, `Cache-Control: no-store`.
+de erro e de download, `Cache-Control: no-store`. Os 5xx saem com a mensagem genérica e sem `code`, exceto
+`ATTACHMENTS_BUSY` e `ANTIVIRUS_UNAVAILABLE`, que o front precisa distinguir.
 
 ## Envio (multipart, um arquivo por requisição)
 
@@ -12,18 +13,20 @@ ignorados para decidir o tipo.
 
 Recusas comuns (na ordem em que são conferidas):
 
-| Status | `code`                           | Quando                                                                             | Trilha                            |
-| ------ | -------------------------------- | ---------------------------------------------------------------------------------- | --------------------------------- |
-| 503    | `ATTACHMENTS_BUSY`               | teto de processamentos simultâneos; `Retry-After`; corpo não lido                  | —                                 |
-| 413    | `ATTACHMENT_TOO_LARGE`           | acima de `MAX_ATTACHMENT_BYTES` (padrão 10 MiB); `details: { maxBytes }`           | `ATTACHMENT_REJECTED` `TOO_LARGE` |
-| 400    | (validação) / `ATTACHMENT_EMPTY` | sem `file`, dois arquivos, parte extra, `messageId` malformado / arquivo de 0 byte | `EMPTY` só no arquivo vazio       |
-| 409    | `REPORT_CLOSED`                  | denúncia encerrada                                                                 | `REPORT_CLOSED`                   |
-| 409    | `ATTACHMENT_LIMIT_REACHED`       | quantidade máxima da denúncia; `details: { max }`                                  | `LIMIT_REACHED`                   |
-| 400    | `ATTACHMENT_MESSAGE_INVALID`     | `messageId` inexistente, de outra denúncia ou de outro autor                       | `INVALID_MESSAGE`                 |
-| 415    | `ATTACHMENT_TYPE_NOT_ALLOWED`    | conteúdo fora de PDF/PNG/JPEG/TXT, PDF cifrado, imagem não processável             | `TYPE_NOT_ALLOWED`                |
-| 422    | `ATTACHMENT_INFECTED`            | antivírus encontrou ameaça                                                         | `INFECTED`                        |
-| 503    | `ANTIVIRUS_UNAVAILABLE`          | antivírus fora do ar, lento ou com resposta inesperada (falha fechada)             | —                                 |
-| 503    | (sem `code`)                     | cofre de chaves, storage ou fila indisponíveis                                     | —                                 |
+| Status | `code`                        | Quando                                                                   | Trilha                            |
+| ------ | ----------------------------- | ------------------------------------------------------------------------ | --------------------------------- |
+| 503    | `ATTACHMENTS_BUSY`            | teto de processamentos simultâneos; `Retry-After`; corpo não lido        | —                                 |
+| 413    | `ATTACHMENT_TOO_LARGE`        | acima de `MAX_ATTACHMENT_BYTES` (padrão 10 MiB); `details: { maxBytes }` | `ATTACHMENT_REJECTED` `TOO_LARGE` |
+| 400    | `ATTACHMENT_UPLOAD_INVALID`   | sem `file`, dois arquivos, parte extra ou corpo que não é multipart      | —                                 |
+| 400    | (validação)                   | `messageId` fora do formato (lista `{ path, code, message }`)            | —                                 |
+| 400    | `ATTACHMENT_EMPTY`            | arquivo de 0 byte                                                        | `EMPTY`                           |
+| 409    | `REPORT_CLOSED`               | denúncia encerrada                                                       | `REPORT_CLOSED`                   |
+| 409    | `ATTACHMENT_LIMIT_REACHED`    | quantidade máxima da denúncia; `details: { max }`                        | `LIMIT_REACHED`                   |
+| 400    | `ATTACHMENT_MESSAGE_INVALID`  | `messageId` inexistente, de outra denúncia ou de outro autor             | `INVALID_MESSAGE`                 |
+| 415    | `ATTACHMENT_TYPE_NOT_ALLOWED` | conteúdo fora de PDF/PNG/JPEG/TXT, PDF cifrado, imagem não processável   | `TYPE_NOT_ALLOWED`                |
+| 422    | `ATTACHMENT_INFECTED`         | antivírus encontrou ameaça                                               | `INFECTED`                        |
+| 503    | `ANTIVIRUS_UNAVAILABLE`       | antivírus fora do ar, lento ou com resposta inesperada (falha fechada)   | —                                 |
+| 503    | (sem `code`)                  | cofre de chaves, storage ou fila indisponíveis                           | —                                 |
 
 ### `POST /api/public/v1/me/attachments`
 
@@ -74,7 +77,7 @@ StaffAttachment = {
   name: string,                                                     // mesma regra do PublicAttachment
   mimeType: 'application/pdf' | 'image/png' | 'image/jpeg' | 'text/plain',
   sizeBytes: number,
-  uploadedBy: { type: 'REPORTER' } | { type: 'STAFF', id: string, name: string },
+  uploadedBy: { type: 'REPORTER' } | { type: 'STAFF', user: { id: string, name: string } },
   messageId: string | null,                                         // UUID da mensagem
   scanStatus: 'CLEAN',                                              // só arquivos limpos são guardados
   createdAt: string                                                 // instante exato (ISO 8601 com fuso)
@@ -98,7 +101,8 @@ o mesmo 404 (sem `code`). 401/503 como as demais rotas do denunciante.
 
 **Diverge do backlog** (`GET /api/admin/v1/attachments/:id/content`): o escopo (`resolve` com `reports.read`, `content:
 true`) roda antes de qualquer consulta ao anexo. Denúncia inexistente ou fora do escopo: o 404 do `resolve` (com
-`ACCESS_DENIED`). Denúncia no escopo e anexo inexistente ou de outra denúncia: 404 com o mesmo corpo, sem `ACCESS_DENIED`.
+`ACCESS_DENIED`). Denúncia no escopo e anexo inexistente ou de outra denúncia: 404 (mensagem "Anexo não encontrado."), sem
+`ACCESS_DENIED`.
 `:attachmentId` que não é UUID: 400. 410 expurgada; 401 sem sessão; 403 sem `reports.read`.
 
 ## Interno (sem rota)

@@ -30,6 +30,9 @@ const FORCED: Record<string, string> = {
   // Idem para o acompanhamento (feature 010): o teste do limite usa números e prefixo próprios.
   TRACKING_RATE_LIMIT_PROTOCOL_LIMIT: '1000000',
   TRACKING_RATE_LIMIT_GLOBAL_LIMIT: '1000000',
+  // Filas isoladas por processo de teste (feature 013): um worker de teste nunca consome job do stack de dev, nem o
+  // contrário (o processador de órfãos apaga objetos do storage).
+  QUEUE_PREFIX: `test-${process.pid}`,
 };
 
 export function applyTestEnv(): void {

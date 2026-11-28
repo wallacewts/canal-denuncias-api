@@ -259,14 +259,14 @@ limit + 1`, `due_at` lido como inteiro de microssegundos) (depois do T025)
 
 ### Tests for User Story 5
 
-- [ ] T037 [US5] E2e `test/reports/no-leak.e2e-spec.ts` (R11; pode ser escrito junto com o T016, mas só fica verde
+- [x] T037 [US5] E2e `test/reports/no-leak.e2e-spec.ts` (R11; pode ser escrito junto com o T016, mas só fica verde
       depois do T036): marcadores longos e curtos (`XQZ`, `QZX7`) em cada campo de texto e em nome/papel dos
       envolvidos; com a `LogCapture`, varre as linhas de log da requisição e do processamento; `audit_logs` inteira
       (metadata e colunas de texto); respostas de erro forçado (validação, categoria inválida, Vault fora, colisão
       esgotada, conteúdo adulterado no detalhe); consulta direta a todas as tabelas do schema `public` por
       `row_to_json` (exceto a comparação binária de `content_enc`); a resposta da caixa; a chave em claro não aparece em
       lugar nenhum; nenhum `ip`/`user_agent` nas entradas do denunciante
-- [ ] T038 [US5] Corrigir qualquer vazamento apontado pelo T037 na origem (serviço, schema, log ou o filtro de erros
+- [x] T038 [US5] Corrigir qualquer vazamento apontado pelo T037 na origem (serviço, schema, log ou o filtro de erros
       em `src/common/http/`, que já inclui a correção do commit `2d66091`), sempre com um teste unitário ou e2e que
       reproduza o vazamento escrito antes e falhando primeiro
 

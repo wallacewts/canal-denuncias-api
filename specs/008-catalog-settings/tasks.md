@@ -91,21 +91,21 @@ uma categoria e conferir que some.
 
 ### Tests for User Story 1 ⚠️ (escrever antes, devem falhar)
 
-- [ ] T013 [P] [US1] E2e `test/catalog/public-categories.e2e-spec.ts`: as 3 iniciais na ordem de `sort_order`, só
+- [x] T013 [P] [US1] E2e `test/catalog/public-categories.e2e-spec.ts`: as 3 iniciais na ordem de `sort_order`, só
       `code`/`name`/`description`; categoria sem descrição com `description: null`; desativada some; empate de ordem
       desempatado pelo código; sem nenhuma ativa → `[]`; `Cache-Control: public, max-age=60`, sem `Set-Cookie`; com
       `X-Forwarded-For` e user-agent, nenhum log nem registro de trilha com IP ou user-agent (SC-002); a resposta passa
       pelo `toCategories` do portal (lido só para leitura de `canal-denuncias-web`, pulado sem o repositório) (SC-001)
-- [ ] T014 [P] [US1] Convenção em `test/conventions/public-routes.e2e-spec.ts`: lista explícita de rotas com cache
+- [x] T014 [P] [US1] Convenção em `test/conventions/public-routes.e2e-spec.ts`: lista explícita de rotas com cache
       público (só `GET /api/public/v1/categories`); toda outra rota pública e toda administrativa respondem `no-store`
 
 ### Implementation for User Story 1
 
-- [ ] T015 [US1] `CategoriesService.listPublic()` em `src/modules/catalog/categories.service.ts` (uma consulta, só
+- [x] T015 [US1] `CategoriesService.listPublic()` em `src/modules/catalog/categories.service.ts` (uma consulta, só
       ativas, `ORDER BY sort_order, code`) e `CategoriesPublicController` em
       `src/modules/catalog/categories-public.controller.ts` (`@PublicApi('categories')`, `GET`, `@PublicCache(60)`,
       `@ApiOkResponse` com a lista); registro no `src/modules/catalog/catalog.module.ts` (depois do T011–T014)
-- [ ] T016 [US1] `npm run openapi:export` e conferir `openapi/public.json` com o schema da lista (depois do T015)
+- [x] T016 [US1] `npm run openapi:export` e conferir `openapi/public.json` com o schema da lista (depois do T015)
 
 **Checkpoint**: o portal consome a rota real sem mudança.
 

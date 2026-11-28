@@ -1,13 +1,39 @@
-import { Controller, Get, type INestApplication } from '@nestjs/common';
-import { PATH_METADATA } from '@nestjs/common/constants.js';
+import { Controller, Get, RequestMethod, type INestApplication } from '@nestjs/common';
+import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants.js';
 import { DiscoveryModule, DiscoveryService, MetadataScanner } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import { API_AREA_METADATA, PublicApi } from '../../src/common/http/route-decorators.js';
+import { API_AREA_METADATA, PUBLIC_CACHE_METADATA, PublicApi } from '../../src/common/http/route-decorators.js';
 import { PublicFixtureModule } from '../support/fixtures/public-fixture.module.js';
 import { Role } from '../../src/common/enums/role.enum.js';
 import { testIdentity } from '../support/fake-identity.js';
 import { createTestApp, type TestApp } from '../support/test-app.js';
+
+/** Rotas com cache público (D64): só respostas iguais para todos. Rota nova aqui exige justificativa na revisão. */
+const PUBLIC_CACHE_ALLOWED = ['GET public/v1/categories'];
+
+/** Rotas registradas (de qualquer área) que carregam a marca `PublicCache`, como `MÉTODO caminho`. */
+function routesWithPublicCache(app: INestApplication): Array<{ key: string; area: unknown }> {
+  const discovery = app.get(DiscoveryService);
+  const scanner = new MetadataScanner();
+  const found: Array<{ key: string; area: unknown }> = [];
+  for (const wrapper of discovery.getControllers()) {
+    const type = wrapper.metatype as (new (...args: never[]) => object) | undefined;
+    if (!type) continue;
+    const base = String(Reflect.getMetadata(PATH_METADATA, type) ?? '');
+    for (const method of scanner.getAllMethodNames(type.prototype)) {
+      const handler = (type.prototype as Record<string, unknown>)[method] as object;
+      if (Reflect.getMetadata(PUBLIC_CACHE_METADATA, handler) === undefined) continue;
+      const verb = RequestMethod[Reflect.getMetadata(METHOD_METADATA, handler) as RequestMethod];
+      const path = String(Reflect.getMetadata(PATH_METADATA, handler) ?? '/');
+      found.push({
+        key: `${verb} ${[base, path].filter((p) => p && p !== '/').join('/')}`,
+        area: Reflect.getMetadata(API_AREA_METADATA, type),
+      });
+    }
+  }
+  return found;
+}
 
 /** Único parâmetro de caminho aceito em rota pública: o UUID aleatório do anexo (FR-023). */
 const ALLOWED_PUBLIC_PARAMS = new Set(['attachmentId']);
@@ -101,6 +127,19 @@ describe('Convenções das rotas públicas e administrativas (e2e)', () => {
       .expect(200);
     expect(res.headers['cache-control']).toBe('no-store');
     expect(res.headers['pragma']).toBe('no-cache');
+  });
+
+  it('cache público só nas rotas da lista, todas públicas e GET (D64)', () => {
+    const routes = routesWithPublicCache(t.app);
+    expect(routes.map((r) => r.key).sort()).toEqual([...PUBLIC_CACHE_ALLOWED].sort());
+    for (const route of routes) expect(route.area, route.key).toBe('public');
+  });
+
+  it('a rota com cache público responde public, max-age=60, sem Pragma e sem cookie', async () => {
+    const res = await request(t.app.getHttpServer()).get('/api/public/v1/categories').expect(200);
+    expect(res.headers['cache-control']).toBe('public, max-age=60');
+    expect(res.headers['pragma']).toBeUndefined();
+    expect(res.headers['set-cookie']).toBeUndefined();
   });
 
   it('requisição pública com X-Forwarded-For não deixa o IP em nenhuma linha de log', async () => {

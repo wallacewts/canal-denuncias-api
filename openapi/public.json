@@ -109,7 +109,61 @@
     "version": "0.0.1"
   },
   "openapi": "3.0.0",
-  "paths": {},
+  "paths": {
+    "/api/public/v1/categories": {
+      "get": {
+        "operationId": "CategoriesPublicController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "code": {
+                        "maxLength": 40,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "description": {
+                        "anyOf": [
+                          {
+                            "maxLength": 500,
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "name": {
+                        "maxLength": 80,
+                        "minLength": 1,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "name",
+                      "description"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Categorias ativas, na ordem de exibição; `description` é `null` quando vazia."
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    }
+  },
   "servers": [],
   "tags": [
     {

@@ -1,19 +1,21 @@
 <!--
 Sync Impact Report
-- Versão: 1.0.0 → 1.1.0 (MINOR: regra do princípio V ampliada com a exceção de retenção da trilha)
-- Princípios modificados:
-  V. Auditoria imutável (título mantido): a trilha continua append-only; passa a admitir uma única remoção, a de
-  partições inteiras depois do prazo de guarda (D49), por função restrita ao perfil de manutenção (D50), com âncora
-  conferida pela verificação da cadeia (D51)
+- Versão: 1.1.0 → 1.1.1 (PATCH: ajuste de redação nas restrições técnicas, sem mudar princípio)
+- Princípios modificados: nenhum
+- Restrições técnicas: "Identificadores UUID v7 gerados pelo banco" passa a "UUID v7, gerado pelo banco ou pela
+  aplicação quando a cifragem exigir o id antes de gravar (D44)". Alinha o texto à prática já decidida na D44
+  (feature 002): o id entra na AAD do conteúdo cifrado (`reports.content_enc:<id>`), então precisa existir antes do
+  INSERT. Divergência apontada pelo analyze da feature 009 (K1). A D13 continua valendo para registros sem cifragem.
 - Seções adicionadas: nenhuma
 - Seções removidas: nenhuma
 - Templates:
-  ✅ .specify/templates/plan-template.md (portão V cita a exceção de retenção)
-  ✅ .specify/templates/tasks-template.md (sem mudança: testes já obrigatórios para regras de auditoria)
+  ✅ .specify/templates/plan-template.md (sem mudança: o Constitution Check não cita a geração de ids)
   ✅ .specify/templates/spec-template.md (sem mudança)
+  ✅ .specify/templates/tasks-template.md (sem mudança)
   ✅ .specify/templates/checklist-template.md (sem mudança)
+  ✅ AGENTS.md e README.md (sem mudança: o AGENTS.md já manda gerar o id com `newRecordId()` antes da cifragem)
 - TODOs adiados: nenhum
-- Histórico: 1.0.0 (2026-11-27) primeira ratificação
+- Histórico: 1.0.0 (2026-11-27) primeira ratificação; 1.1.0 (2026-11-28) exceção de retenção da trilha no princípio V
 -->
 
 # Constituição da API do Canal de Denúncias
@@ -132,7 +134,8 @@ o mecanismo seja usado para apagar registros recentes.
 - Infraestrutura on-premise: PostgreSQL 18, HashiCorp Vault (Transit), Redis, storage S3-compatível e ClamAV.
 - Uma única empresa (sem multi-tenant).
 - Login da equipe com senha e MFA obrigatório por TOTP. Sessão expira após 15 min sem uso e 8 h no máximo.
-- Identificadores UUID v7 gerados pelo banco. Datas em `timestamptz`.
+- Identificadores UUID v7, gerado pelo banco ou pela aplicação quando a cifragem exigir o id antes de gravar (D44).
+  Datas em `timestamptz`.
 - Expurgo por crypto-shredding ao fim do prazo de retenção, mantendo só dados estatísticos.
 - Backups mantidos por tempo indeterminado (D26). O expurgo não os alcança, e isso DEVE constar no RIPD.
 
@@ -155,4 +158,4 @@ o mecanismo seja usado para apagar registros recentes.
   ampliar uma regra, PATCH para ajustes de redação.
 - Orientações do dia a dia ficam em `AGENTS.md` e `README.md`, que não podem contradizer esta constituição.
 
-**Version**: 1.1.0 | **Ratified**: 2026-11-27 | **Last Amended**: 2026-11-28
+**Version**: 1.1.1 | **Ratified**: 2026-11-27 | **Last Amended**: 2026-11-28

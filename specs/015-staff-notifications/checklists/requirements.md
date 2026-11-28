@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain
+- [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -33,5 +33,6 @@
 
 - Iteração 1 (2026-11-28): 15/16 itens ok. Dois marcadores [NEEDS CLARIFICATION] (avisos de revelação da 014; mensagem
   em denúncia sem responsável) enviados ao usuário com recomendação, junto com as dependências novas do plano.
+- Iteração 2 (2026-11-28): respostas do usuário aplicadas (US3 cenário 2, FR-009, FR-014, escopo da revelação); 16/16.
 - Nomes de fila, `jobPayloadSchema`, situação da pessoa e fuso são vocabulário fixado pelo backlog e pelo ADR (D30,
   D69, D100), não escolha de implementação.

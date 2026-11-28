@@ -4,7 +4,8 @@
 
 **Created**: 2026-11-28
 
-**Status**: Draft (aguardando as respostas das perguntas marcadas com [NEEDS CLARIFICATION] e das dependências do plano)
+**Status**: Approved (decisões do usuário em 2026-11-28: `nodemailer`, `@nestjs/event-emitter`, enfileirar depois do
+commit sem outbox, Gestoras para mensagem sem responsável, tipos e modelos da revelação nesta feature)
 
 **Input**: User description: "Próximo item do backlog: `docs/tarefas/13-notifications.md` (NOT-01 a NOT-03), mais a
 MSG-05 (`docs/tarefas/10-messages.md`, aviso de nova mensagem, que dependia do NOT-02) e o aviso ao atribuir citado na
@@ -20,9 +21,9 @@ denúncia. O e-mail diz só o tipo do aviso e traz um link genérico para o back
 que precisa pelas telas que já existem. O denunciante nunca recebe e-mail (D06).
 
 **Tarefas do backlog cobertas**: NOT-01, NOT-02 (nova denúncia, atribuição, mensagem do denunciante), NOT-03 e MSG-05.
-Os avisos de pedido e de decisão de revelação de identidade (NOT-02, IDV-02) dependem da feature 014, ainda em
-andamento: [NEEDS CLARIFICATION: entram nesta feature (modelos e destinatários prontos, ligação ao serviço da 014 por
-quem terminar depois) ou ficam inteiros para depois da 014?]
+Os avisos de pedido e de decisão de revelação de identidade (NOT-02, IDV-02) entram com os tipos de evento, os modelos e
+os destinatários (DPOs ativos; quem pediu); quem terminar por último entre a 014 e a 015 liga o serviço da revelação aos
+eventos (decisão do usuário).
 
 **O que já existe e não é reespecificado**:
 
@@ -108,8 +109,8 @@ conferir um e-mail para a responsável, sem o marcador nem nenhum dado da denún
 
 1. **Given** uma denúncia atribuída a uma Analista ativa, **When** o denunciante envia uma mensagem, **Then** a Analista
    recebe o e-mail "nova mensagem do denunciante".
-2. **Given** uma denúncia sem responsável, **When** o denunciante envia uma mensagem, **Then** [NEEDS CLARIFICATION: as
-   Gestoras ativas sem bloqueio na denúncia recebem o aviso, ou ninguém recebe?]
+2. **Given** uma denúncia sem responsável, **When** o denunciante envia uma mensagem, **Then** as
+   Gestoras ativas sem bloqueio ativo naquela denúncia recebem o aviso (decisão do usuário).
 3. **Given** mensagens da equipe, **When** enviadas, **Then** nenhum e-mail é gerado.
 4. **Given** a fila fora do ar, **When** o denunciante envia, **Then** a mensagem é gravada e a resposta dele não muda.
 
@@ -174,8 +175,11 @@ zero nos dois não recebe.
 - **FR-007**: Nova denúncia DEVE avisar todas as Gestoras de compliance ativas.
 - **FR-008**: Atribuição DEVE avisar a Analista atribuída, salvo quando ela mesma fez a atribuição; remoção da
   atribuição não avisa.
-- **FR-009**: Mensagem do denunciante DEVE avisar a responsável pela denúncia (ver US3, cenário 2, para denúncia sem
-  responsável); mensagem da equipe não avisa.
+- **FR-009**: Mensagem do denunciante DEVE avisar a responsável pela denúncia; sem responsável, as Gestoras ativas sem
+  bloqueio ativo na denúncia; mensagem da equipe não avisa.
+- **FR-014**: Pedido de revelação de identidade DEVE avisar os DPOs ativos sem bloqueio na denúncia, menos quem pediu;
+  decisão sobre o pedido DEVE avisar quem pediu, sem dizer se foi aprovado ou recusado. A ligação ao serviço da
+  revelação é feita por quem terminar por último entre a 014 e a 015.
 - **FR-010**: Um resumo diário DEVE rodar uma vez por dia no fuso `America/Sao_Paulo` (horário padrão 08:00,
   configurável pelo ambiente), uma única vez mesmo com várias instâncias, e enviar a cada Analista e Gestora ativa as
   quantidades de denúncias vencidas e a vencer em 24 h dentro do seu alcance (atribuição e bloqueio por conflito); quem
@@ -201,7 +205,8 @@ zero nos dois não recebe.
 
 - **Aviso (job)**: tipo do aviso, pessoa destinatária e o id do evento de origem (denúncia, atribuição ou mensagem) só
   para a idempotência; no resumo, as duas quantidades.
-- **Evento de domínio**: nova denúncia, denúncia atribuída, mensagem do denunciante, com ids apenas.
+- **Evento de domínio**: nova denúncia, denúncia atribuída, mensagem do denunciante, pedido e decisão de revelação, com
+  ids apenas.
 
 ## Success Criteria _(mandatory)_
 
@@ -221,4 +226,6 @@ zero nos dois não recebe.
   dia e pessoa).
 - "A vencer em 24 h": `agora ≤ prazo < agora + 24 h`; "vencida": `prazo < agora`; só status com prazo correndo.
 - O DPO não recebe o resumo (backlog: responsáveis e gestores).
-- A biblioteca de envio e o mecanismo de eventos são decididos no plano (dependências novas pedem confirmação).
+- Envio pelo `nodemailer` 10.6.1 e eventos pelo `@nestjs/event-emitter` 12.0.3, em versões exatas (decisão do usuário;
+  detalhes no plano). Sem outbox: um aviso pode se perder se a fila cair no instante do evento (risco aceito, o resumo
+  diário cobre os prazos).

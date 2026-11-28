@@ -17,7 +17,7 @@ e-mail (decisão D06).
 
 **Critérios de aceite**
 
-- [ ] Decidir entre `nodemailer` direto e o pacote oficial `@nestjs/mail` (registrar no ADR).
+- [x] Decidir entre `nodemailer` direto e o pacote oficial `@nestjs/mail` (registrar no ADR): `nodemailer` (D108).
 - [ ] Envio sempre pela fila `notifications`, com tentativas, `backoff` e `jobId` idempotente.
 - [ ] Modelos em português, texto puro, com um link genérico para o backoffice.
 - [ ] Nenhum e-mail contém protocolo, trecho de relato, categoria ou nome de envolvido. Teste que renderiza cada

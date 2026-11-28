@@ -167,12 +167,12 @@ sentOn }] }`; autor `REPORTER`/`TEAM`; nenhum nome, id de pessoa ou UUID interno
 
 ## Phase 8: Polish
 
-- [ ] T027 [P] E2e `test/messages/no-leak.e2e-spec.ts`: textos-marcador (longos e `XQZ`) nas quatro rotas, em sucesso e
+- [x] T027 [P] E2e `test/messages/no-leak.e2e-spec.ts`: textos-marcador (longos e `XQZ`) nas quatro rotas, em sucesso e
       em erro forçado (400, 409, 429, Vault fora); nada em logs capturados, `audit_logs.metadata`, corpos de erro, chaves
       do Redis e colunas em claro; nenhum IP ou user-agent na trilha das rotas públicas
-- [ ] T028 [P] Contrato `test/openapi/messages-contract.e2e-spec.ts`: respostas reais das quatro rotas validadas pelo
+- [x] T028 [P] Contrato `test/openapi/messages-contract.e2e-spec.ts`: respostas reais das quatro rotas validadas pelo
       schema publicado; `PublicMessage` com exatamente `id`, `author`, `body`, `sentOn` (o que o portal valida)
-- [ ] T029 [P] Convenções (`test/conventions/*`): rotas públicas novas sem parâmetro de caminho e fora de
+- [x] T029 [P] Convenções (`test/conventions/*`): rotas públicas novas sem parâmetro de caminho e fora de
       `PUBLIC_CACHE_ALLOWED`; administrativas com `@Can`, fora de `ANYONE_ALLOWED`; `policy-abilities` sem método novo
 - [ ] T030 [P] `AGENTS.md` e `README.md` (mensagens: cifragem, `REPORT_CLOSED`, id público opaco, só data, D82 em vigor,
       limite `REPORTER_MESSAGE_RATE_LIMIT_*` e teto, quem marca como lida, exceção de paginação da leitura pública)

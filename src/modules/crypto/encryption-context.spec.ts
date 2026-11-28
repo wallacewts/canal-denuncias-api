@@ -4,18 +4,16 @@ const ID = '019a2f1f-709b-777e-8662-bc1280bce2a3';
 const ID2 = '019a2f1f-709c-7aaa-8bbb-111122223333';
 
 describe('encryptionContext', () => {
-  it.each(ENCRYPTED_FIELDS.filter((f) => f !== 'report_access_blocks.reason_enc'))(
-    'monta "<tabela>.<campo>:<id>" em UTF-8 para %s',
-    (field) => {
-      const ctx = encryptionContext(field, ID);
-      expect(ctx.field).toBe(field);
-      expect(ctx.aad.toString('utf8')).toBe(`${field}:${ID}`);
-    },
-  );
+  it.each(ENCRYPTED_FIELDS)('monta "<tabela>.<campo>:<id>" em UTF-8 para %s', (field) => {
+    const ctx = encryptionContext(field, ID);
+    expect(ctx.field).toBe(field);
+    expect(ctx.aad.toString('utf8')).toBe(`${field}:${ID}`);
+  });
 
-  it('usa os dois ids, separados por ponto, na chave composta de report_access_blocks', () => {
-    const ctx = encryptionContext('report_access_blocks.reason_enc', ID, ID2);
-    expect(ctx.aad.toString('utf8')).toBe(`report_access_blocks.reason_enc:${ID}.${ID2}`);
+  it('motivo do bloqueio usa só o id do próprio bloqueio (D85): rebloqueio não reaproveita o contexto', () => {
+    const ctx = encryptionContext('report_access_blocks.reason_enc', ID);
+    expect(ctx.aad.toString('utf8')).toBe(`report_access_blocks.reason_enc:${ID}`);
+    expect(() => encryptionContext('report_access_blocks.reason_enc', ID, ID2)).toThrow();
   });
 
   it('recusa id que não é UUID (inclusive curto)', () => {
@@ -26,7 +24,6 @@ describe('encryptionContext', () => {
 
   it('recusa quantidade errada de ids', () => {
     expect(() => encryptionContext('messages.body_enc', ID, ID2)).toThrow();
-    expect(() => encryptionContext('report_access_blocks.reason_enc', ID)).toThrow();
   });
 
   it('recusa campo fora da lista, mesmo se o tipo for contornado', () => {

@@ -10,7 +10,7 @@ import { allowsReport, reportScope, type ReportAbility, type ReportAccessFacts }
 
 /**
  * Uma única consulta, com a mesma forma exista ou não a denúncia (D59): a linha de `VALUES` sempre volta, e as duas
- * buscas são por chave (PK de `reports`, PK composta de `report_access_blocks`). Nenhum conteúdo é lido.
+ * buscas são por chave (PK de `reports`, índice único parcial do bloqueio ativo, D85). Nenhum conteúdo é lido.
  */
 const FACTS_SQL = `
   SELECT r.id IS NOT NULL AS exists,
@@ -19,7 +19,7 @@ const FACTS_SQL = `
          b.user_id IS NOT NULL AS blocked
     FROM (VALUES ($1::uuid)) AS q(id)
     LEFT JOIN reports r ON r.id = q.id
-    LEFT JOIN report_access_blocks b ON b.report_id = q.id AND b.user_id = $2::uuid`;
+    LEFT JOIN report_access_blocks b ON b.report_id = q.id AND b.user_id = $2::uuid AND b.released_at IS NULL`;
 
 interface FactsRow {
   exists: boolean;

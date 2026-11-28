@@ -115,6 +115,14 @@ describe('Acesso a uma denúncia por id (e2e)', () => {
     expect(last.metadata).toEqual({ code: 'reports.read', reason: 'OUT_OF_SCOPE' });
   });
 
+  it('bloqueio encerrado (D85) não nega: o acesso do perfil volta', async () => {
+    const { id } = await createBareReport(ds, { assignedToId: analystA.id });
+    for (const who of [manager, dpo, analystA]) {
+      await blockReport(ds, id, who.id, manager.id, { releasedAt: new Date(), releasedById: manager.id });
+    }
+    for (const who of [manager, dpo, analystA]) await get(who, id).expect(200);
+  });
+
   it('expurgada: 410 REPORT_SHREDDED dentro do escopo, 404 fora dele (D59)', async () => {
     const { id } = await createBareReport(ds, { assignedToId: analystA.id, shreddedAt: new Date() });
     const gone = await get(analystA, id).expect(410);

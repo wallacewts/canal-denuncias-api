@@ -36,14 +36,9 @@ export async function insertReport(
   assignedTo: string | null,
   status = 'RECEIVED',
 ): Promise<string> {
-  const { createCategory, testProtocol, TEST_ACCESS_KEY_HASH } = await import('../support/factories.js');
-  const category = await createCategory(ds);
-  const rows = (await ds.query(
-    `INSERT INTO reports (protocol, access_key_hash, reporter_type, category_id, assigned_to_id, status)
-     VALUES ($4, $5, 'EMPLOYEE', $1, $2, $3) RETURNING id`,
-    [category.id, assignedTo, status, testProtocol(), TEST_ACCESS_KEY_HASH],
-  )) as Array<{ id: string }>;
-  return rows[0].id;
+  // Pela fábrica: cumpre os CHECKs de encerramento e expurgo (feature 011) nos status encerrados.
+  const { createBareReport } = await import('../support/factories.js');
+  return (await createBareReport(ds, { assignedToId: assignedTo, status })).id;
 }
 
 /** Deixa só os Administradores indicados ativos (os demais são desativados direto no banco). */

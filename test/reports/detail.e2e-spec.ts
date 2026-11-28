@@ -153,7 +153,8 @@ describe('GET /api/admin/v1/reports/:id (e2e)', () => {
   it('encerrada: outcome e closedAt preenchidos', async () => {
     const id = await report();
     await ds.query(
-      `UPDATE reports SET status = 'CONCLUDED', outcome = 'SUBSTANTIATED', closed_at = '2026-11-20T10:00:00Z'
+      `UPDATE reports SET status = 'CONCLUDED', outcome = 'SUBSTANTIATED', closed_at = '2026-11-20T10:00:00Z',
+                          retention_until = '2031-11-20T10:00:00Z', due_at = NULL
         WHERE id = $1`,
       [id],
     );

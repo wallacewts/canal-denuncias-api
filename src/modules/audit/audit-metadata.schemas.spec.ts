@@ -203,6 +203,43 @@ describe('Metadata por ação (AUDIT-05, D45)', () => {
     });
   });
 
+  describe('gestão do caso (feature 011, T005)', () => {
+    it('aceita os formatos do contrato', () => {
+      const userId = randomUUID();
+      for (const [action, metadata] of [
+        [AuditAction.REPORT_ACCESS_BLOCKED, { userId, self: false }],
+        [AuditAction.REPORT_ACCESS_BLOCKED, { userId, self: true }],
+        [AuditAction.REPORT_ACCESS_UNBLOCKED, { userId }],
+        [AuditAction.REPORT_ACCESS_BLOCKS_VIEWED, { count: 0 }],
+        [AuditAction.INTERNAL_NOTE_CREATED, { reportId: randomUUID() }],
+        [AuditAction.INTERNAL_NOTES_VIEWED, { count: 12 }],
+        [AuditAction.REPORT_STATUS_CHANGED, { from: 'IN_TRIAGE', to: 'INVALID' }],
+        [AuditAction.REPORT_STATUS_CHANGED, { from: 'AWAITING_REPORTER', to: 'CONCLUDED', outcome: 'SUBSTANTIATED' }],
+        [AuditAction.REPORT_PRIORITY_CHANGED, { to: 'HIGH' }],
+        [AuditAction.REPORT_PRIORITY_CHANGED, { from: 'LOW', to: 'HIGH' }],
+      ] as const) {
+        expect(() => validateAuditMetadata(action, metadata), action).not.toThrow();
+      }
+    });
+
+    it.each([SHORT, LONG])('recusa motivo, nota, justificativa e campo desconhecido, sem eco (%#)', (text) => {
+      const userId = randomUUID();
+      for (const [action, metadata] of [
+        [AuditAction.REPORT_ACCESS_BLOCKED, { userId, self: false, reason: text }],
+        [AuditAction.REPORT_ACCESS_BLOCKED, { userId }],
+        [AuditAction.REPORT_ACCESS_UNBLOCKED, { userId, reason: text }],
+        [AuditAction.REPORT_ACCESS_BLOCKS_VIEWED, { count: 1, reason: text }],
+        [AuditAction.INTERNAL_NOTE_CREATED, { reportId: randomUUID(), body: text }],
+        [AuditAction.INTERNAL_NOTE_CREATED, { reportId: text }],
+        [AuditAction.INTERNAL_NOTES_VIEWED, { count: -1 }],
+        [AuditAction.REPORT_STATUS_CHANGED, { from: 'IN_TRIAGE', to: 'INVALID', justification: text }],
+      ] as const) {
+        const error = rejection(action, metadata);
+        expect(JSON.stringify(error)).not.toContain(text);
+      }
+    });
+  });
+
   describe('ações da equipe (feature 005, T009)', () => {
     it('USER_CREATED aceita forced ausente (cadastro pela API) e presente (create-admin)', () => {
       expect(() => validateAuditMetadata(AuditAction.USER_CREATED, { roles: [Role.ANALYST] })).not.toThrow();

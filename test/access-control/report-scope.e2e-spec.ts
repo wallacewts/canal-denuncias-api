@@ -5,7 +5,7 @@ import { paginate } from '../../src/common/pagination/cursor.js';
 import type { StaffUser } from '../../src/infra/auth/staff-user.js';
 import { ReportsPolicy } from '../../src/modules/access-control/policies/reports.policy.js';
 import { ReportAccessService } from '../../src/modules/access-control/report-access.service.js';
-import { scopeReportsFor } from '../../src/modules/access-control/report-scope.js';
+import { scopePredicateSql, scopeReportsFor } from '../../src/modules/access-control/report-scope.js';
 import { runAsSystem } from '../../src/modules/audit/audit-context.js';
 import { Report } from '../../src/modules/reports/entities/report.entity.js';
 import { blockReport, createBareReport, createCategory, createUser } from '../support/factories.js';
@@ -30,6 +30,20 @@ describe('scopeReportsFor: escopo no WHERE (e2e)', () => {
       among,
     });
     return (await qb.getMany()).map((r) => r.id).sort();
+  };
+
+  /** Ids que um UPDATE condicionado pelo `scopePredicateSql` alcança (sem mudar nada de fato). */
+  const updatable = async (user: StaffUser, among: string[]): Promise<string[]> => {
+    const predicate = scopePredicateSql(user, 'reports.list', 'reports');
+    const result = await ds
+      .createQueryBuilder()
+      .update(Report)
+      .set({ updatedAt: () => 'updated_at' })
+      .where('id = ANY(:among)', { among })
+      .andWhere(predicate.sql, predicate.params)
+      .returning('id')
+      .execute();
+    return (result.raw as Array<{ id: string }>).map((r) => r.id).sort();
   };
 
   beforeAll(async () => {
@@ -89,7 +103,12 @@ describe('scopeReportsFor: escopo no WHERE (e2e)', () => {
       const assignee = next() < 0.2 ? null : users[Math.floor(next() * users.length)].id;
       const { id } = await createBareReport(ds, { assignedToId: assignee, categoryId: category.id });
       ids.push(id);
-      for (const u of users) if (next() < 0.15) await blockReport(ds, id, u.id);
+      for (const u of users) {
+        const draw = next();
+        // Bloqueio ativo nega; bloqueio encerrado (D85) não conta para nada.
+        if (draw < 0.15) await blockReport(ds, id, u.id);
+        else if (draw < 0.3) await blockReport(ds, id, u.id, u.id, { releasedAt: new Date(), releasedById: u.id });
+      }
     }
 
     const access = t.app.get(ReportAccessService);
@@ -111,6 +130,8 @@ describe('scopeReportsFor: escopo no WHERE (e2e)', () => {
         if (policy.read(user, loaded)) allowed.push(id);
       }
       expect(await listed(user, ids), user.roles.join('+')).toEqual(allowed.sort());
+      // Terceiro intérprete (D81): o mesmo predicado no WHERE de um UPDATE condicionado afeta exatamente as mesmas.
+      expect(await updatable(user, ids), `UPDATE ${user.roles.join('+')}`).toEqual(allowed.sort());
     }
   });
 

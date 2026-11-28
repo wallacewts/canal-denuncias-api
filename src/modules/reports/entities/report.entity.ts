@@ -41,6 +41,14 @@ import { User } from '../../users/entities/user.entity.js';
 // desfecho obrigatório em CONCLUDED.
 @Check('CHK_reports_reply_due_at_awaiting', `("status" = 'AWAITING_REPORTER') = ("reply_due_at" IS NOT NULL)`)
 @Check('CHK_reports_concluded_has_outcome', `"status" <> 'CONCLUDED' OR "outcome" IS NOT NULL`)
+// Gestão do caso (feature 011, migration CaseManagement, D83): encerramento e expurgo só (e sempre) em encerrada; prazo
+// da equipe só nos status com prazo correndo.
+@Check(
+  'CHK_reports_closed_at_when_closed',
+  `("status" IN ('CONCLUDED', 'INVALID', 'ARCHIVED')) = ("closed_at" IS NOT NULL)`,
+)
+@Check('CHK_reports_retention_when_closed', `"closed_at" IS NULL OR "retention_until" IS NOT NULL`)
+@Check('CHK_reports_due_at_open', `"due_at" IS NULL OR "status" IN ('RECEIVED', 'IN_TRIAGE', 'UNDER_INVESTIGATION')`)
 export class Report {
   @UuidV7PrimaryColumn()
   id: string;

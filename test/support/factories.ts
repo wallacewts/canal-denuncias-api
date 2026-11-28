@@ -17,6 +17,9 @@ const unique = () => `${Date.now().toString(36)}${(sequence++).toString(36)}${ra
 
 const CROCKFORD = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 
+/** Status encerrados: com `closed_at` e `retention_until` obrigatórios (CHECKs da feature 011, D83). */
+const CLOSED_STATUSES = ['CONCLUDED', 'INVALID', 'ARCHIVED'];
+
 /** Protocolo válido para o CHECK do banco (`DV-XXXXX-XXXXX`, Crockford), sorteado: só para dados de teste. */
 export function testProtocol(): string {
   const part = () => Array.from(randomBytes(5), (b) => CROCKFORD[b % 32]).join('');
@@ -115,6 +118,9 @@ export async function createBareReport(
     outcome?: string | null;
     replyDueAt?: Date | null;
     receivedAt?: Date;
+    /** Gestão do caso (feature 011, D83): encerramento e expurgo; preenchidos sozinhos nos status encerrados. */
+    closedAt?: Date | null;
+    retentionUntil?: Date | null;
   } = {},
 ): Promise<{ id: string }> {
   const categoryId = options.categoryId ?? (await createCategory(ds)).id;
@@ -125,11 +131,20 @@ export async function createBareReport(
       : options.status === 'AWAITING_REPORTER'
         ? defaultReplyDueAt()
         : null;
+  // CHECKs da feature 011 (D83): encerrada sempre com `closed_at` e `retention_until`.
+  const closed = CLOSED_STATUSES.includes(options.status ?? '');
+  const closedAt = options.closedAt !== undefined ? options.closedAt : closed ? new Date() : null;
+  const retentionUntil =
+    options.retentionUntil !== undefined
+      ? options.retentionUntil
+      : closed
+        ? new Date((closedAt ?? new Date()).getTime() + 365 * 86_400_000)
+        : null;
   const [row] = (await ds.query(
     `INSERT INTO reports (protocol, access_key_hash, reporter_type, category_id, assigned_to_id, shredded_at, due_at,
-                          status, priority, outcome, reply_due_at, received_at)
+                          status, priority, outcome, reply_due_at, received_at, closed_at, retention_until)
      VALUES ($1, $2, $3, $4, $5, $6, $7, COALESCE($8::report_status, 'RECEIVED'), $9::priority, $10::report_outcome,
-             $11, COALESCE($12::timestamptz, now()))
+             $11, COALESCE($12::timestamptz, now()), $13, $14)
      RETURNING id::text AS id`,
     [
       testProtocol(),
@@ -144,6 +159,8 @@ export async function createBareReport(
       options.outcome ?? null,
       replyDueAt,
       options.receivedAt ?? null,
+      closedAt,
+      retentionUntil,
     ],
   )) as Array<{ id: string }>;
   return { id: row.id };
@@ -172,16 +189,45 @@ export async function addStatusHistory(
   }
 }
 
-/** Conflito de interesse: a pessoa fica impedida de acessar a denúncia (quem marca é a própria pessoa no teste). */
+/**
+ * Conflito de interesse: a pessoa fica impedida de acessar a denúncia (quem marca é a própria pessoa no teste). Com
+ * `releasedAt`, o bloqueio já nasce encerrado (D85: encerrado não nega). Devolve o id do bloqueio.
+ */
 export async function blockReport(
   ds: DataSource,
   reportId: string,
   userId: string,
   createdById = userId,
+  options: { releasedAt?: Date; releasedById?: string; reasonEnc?: Buffer; createdAt?: Date } = {},
+): Promise<string> {
+  const [row] = (await ds.query(
+    `INSERT INTO report_access_blocks (report_id, user_id, created_by_id, released_at, released_by_id, reason_enc,
+                                       created_at)
+     VALUES ($1, $2, $3, $4, $5, $6, COALESCE($7::timestamptz, now())) RETURNING id::text AS id`,
+    [
+      reportId,
+      userId,
+      createdById,
+      options.releasedAt ?? null,
+      options.releasedAt ? (options.releasedById ?? createdById) : null,
+      options.reasonEnc ?? null,
+      options.createdAt ?? null,
+    ],
+  )) as Array<{ id: string }>;
+  return row.id;
+}
+
+/** Atribuição aberta preparada direto no banco (feature 011): linha em `report_assignments` e `assigned_to_id`. */
+export async function assignReport(
+  ds: DataSource,
+  reportId: string,
+  userId: string,
+  assignedById: string,
 ): Promise<void> {
-  await ds.query(`INSERT INTO report_access_blocks (report_id, user_id, created_by_id) VALUES ($1, $2, $3)`, [
+  await ds.query(`INSERT INTO report_assignments (report_id, user_id, assigned_by_id) VALUES ($1, $2, $3)`, [
     reportId,
     userId,
-    createdById,
+    assignedById,
   ]);
+  await ds.query(`UPDATE reports SET assigned_to_id = $2 WHERE id = $1`, [reportId, userId]);
 }

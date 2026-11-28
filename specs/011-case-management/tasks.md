@@ -27,9 +27,9 @@ claro; nenhuma habilidade, perfil ou método de política novo.
 
 ## Phase 1: Setup
 
-- [ ] T001 Registrar em `docs/adr/README.md`, depois da D79 (conferir antes), com status "Decidido", D80 a D86 conforme a
+- [x] T001 Registrar em `docs/adr/README.md`, depois da D79 (conferir antes), com status "Decidido", D80 a D86 conforme a
       tabela de `plan.md` e as respostas do usuário (em especial a D82); mesmas larguras de coluna
-- [ ] T002 [P] `docs/tarefas/10-messages.md` (MSG-03 passa a exigir a mensagem da equipe para `AWAITING_REPORTER`:
+- [x] T002 [P] `docs/tarefas/10-messages.md` (MSG-03 passa a exigir a mensagem da equipe para `AWAITING_REPORTER`:
       pré-condição, 400 `REPORTER_MESSAGE_REQUIRED` e `unmet: 'REPORTER_MESSAGE'`; MSG-01 usa `CaseTransitions.apply`);
       `specs/007-access-control-policies/contracts/access-control.md` (comentário: notas lidas com `readAny`; terceiro
       intérprete do escopo); `docs/tarefas/README.md` (tabela "Decisões tomadas" com as respostas do usuário; pontos 4 e 5 do front
@@ -40,34 +40,34 @@ claro; nenhuma habilidade, perfil ou método de política novo.
 
 ## Phase 2: Foundational
 
-- [ ] T003 [P] Teste antes da migration `test/case-management/constraints.e2e-spec.ts`: segunda atribuição aberta
+- [x] T003 [P] Teste antes da migration `test/case-management/constraints.e2e-spec.ts`: segunda atribuição aberta
       recusada; segundo bloqueio ativo da mesma pessoa recusado e rebloqueio depois de encerrar aceito; CHECKs de
       encerramento (`released_at`/`released_by_id`) em atribuições e bloqueios; `closed_at` em aberta e ausente em
       encerrada recusados; encerrada sem `retention_until` recusada; `due_at` em `AWAITING_REPORTER` ou encerrada
       recusado; preenchimento defensivo (linhas preparadas entre `down()` e `up()`); `down()` restaura a PK composta
-- [ ] T004 [P] Teste antes em `test/access-control/report-scope.e2e-spec.ts` e no unitário de
+- [x] T004 [P] Teste antes em `test/access-control/report-scope.e2e-spec.ts` e no unitário de
       `src/modules/access-control/report-scope.spec.ts`: bloqueio encerrado não nega; concordância exaustiva entre
       `allowsReport`, `scopeReportsFor` e o novo `scopePredicateSql` (UPDATE condicionado) com bloqueios ativos e
       encerrados; `test/access-control/report-access.e2e-spec.ts` (resolve ignora bloqueio encerrado)
-- [ ] T005 [P] Teste antes em `src/modules/crypto/encryption-context.spec.ts` (`report_access_blocks.reason_enc` com um
+- [x] T005 [P] Teste antes em `src/modules/crypto/encryption-context.spec.ts` (`report_access_blocks.reason_enc` com um
       id) e em `src/modules/audit/audit-metadata.schemas.spec.ts` (metadata de `REPORT_ACCESS_BLOCKED`,
       `REPORT_ACCESS_UNBLOCKED`, `INTERNAL_NOTE_CREATED`, `INTERNAL_NOTES_VIEWED`, nova `REPORT_ACCESS_BLOCKS_VIEWED`;
       texto recusado)
-- [ ] T006 Migration à mão `src/database/migrations/1796400000000-CaseManagement.ts` (R9) e entidades
+- [x] T006 Migration à mão `src/database/migrations/1796400000000-CaseManagement.ts` (R9) e entidades
       `src/modules/case-management/entities/report-assignment.entity.ts` e `report-access-block.entity.ts` (id,
       `releasedAt`, `releasedById`, índices parciais, `@Check`s) e `src/modules/reports/entities/report.entity.ts` (3
       `@Check`); `npm run dev:migrate`; `migration:generate` sem diferença (depois de T003)
-- [ ] T007 `src/modules/access-control/report-scope.ts` (`scopePredicateSql`; `scopeReportsFor` passa a usá-lo; só
+- [x] T007 `src/modules/access-control/report-scope.ts` (`scopePredicateSql`; `scopeReportsFor` passa a usá-lo; só
       bloqueio ativo) e `FACTS_SQL` em `src/modules/access-control/report-access.service.ts` (depois de T004, T006)
-- [ ] T008 `src/modules/crypto/encryption-context.ts`, `src/modules/audit/audit-action.enum.ts` e
+- [x] T008 `src/modules/crypto/encryption-context.ts`, `src/modules/audit/audit-action.enum.ts` e
       `src/modules/audit/audit-metadata.schemas.ts` (depois de T005)
 - [ ] T009 [P] Fábricas em `test/support/factories.ts`: `blockReport` com id, motivo opcional e `releasedAt`;
       `assignReport(ds, reportId, userId, by)` (atribuição aberta + `assigned_to_id`); `createBareReport` coerente com os CHECKs novos (`closed_at`, `retention_until`, `due_at` por status);
       `test/support/factories.e2e-spec.ts` atualizado; `test/case-management/support.ts` (`createCaseApp()` com
       `REPORTS_CLOCK` substituível, sessões de Gestora, Analistas, DPO e Administrador, `caseState()` helper)
-- [ ] T010 [P] Teste antes `src/modules/retention/retention-policy.spec.ts` (por desfecho e invalidação, a partir do
+- [x] T010 [P] Teste antes `src/modules/retention/retention-policy.spec.ts` (por desfecho e invalidação, a partir do
       encerramento, dias corridos UTC, limites 30 e 3.650)
-- [ ] T011 `src/modules/retention/retention-policy.ts` (RET-01) e export no `retention.module.ts` (depois de T010)
+- [x] T011 `src/modules/retention/retention-policy.ts` (RET-01) e export no `retention.module.ts` (depois de T010)
 
 ---
 
@@ -80,7 +80,7 @@ claro; nenhuma habilidade, perfil ou método de política novo.
 - [ ] T014 [P] [US1] E2e `test/case-management/transitions.e2e-spec.ts`: cada transição da tabela pela rota com o perfil
       certo; recusas 409 `INVALID_TRANSITION` (com `details` só códigos), 403 (Analista em triagem, DPO, Administrador sem
       perfil), 404 (não atribuída, bloqueado), 400 de cada requisito e pré-condição; `UNDER_INVESTIGATION →
-  AWAITING_REPORTER` aceita sem mensagem (D82); prazos e `reply_due_at` pelo relógio;
+AWAITING_REPORTER` aceita sem mensagem (D82); prazos e `reply_due_at` pelo relógio;
       encerramento e expurgo; arquivamento mantém datas e desfecho; prazos e expurgo não mudam depois de alterar os
       parâmetros (SettingsService invalidado); histórico com justificativa cifrada (abre com a DEK no teste) e ator;
       `REPORT_STATUS_CHANGED` com `from`, `to`, `outcome`; resposta `ReportCaseState`; 410 com justificativa em expurgada;

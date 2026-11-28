@@ -31,8 +31,12 @@ describe('Migration ReporterTracking (e2e)', () => {
   const insert = (status: string, replyDueAt: string | null, outcome: string | null = null) =>
     pgCode(
       sql(
-        `INSERT INTO reports (protocol, access_key_hash, reporter_type, category_id, status, reply_due_at, outcome)
-         VALUES ($1, $2, 'EMPLOYEE', $3, $4::report_status, $5, $6::report_outcome)`,
+        // Encerradas com `closed_at` e `retention_until` (CHECKs da feature 011, D83).
+        `INSERT INTO reports (protocol, access_key_hash, reporter_type, category_id, status, reply_due_at, outcome,
+                              closed_at, retention_until)
+         VALUES ($1, $2, 'EMPLOYEE', $3, $4::report_status, $5, $6::report_outcome,
+                 CASE WHEN $4 IN ('CONCLUDED', 'INVALID', 'ARCHIVED') THEN now() END,
+                 CASE WHEN $4 IN ('CONCLUDED', 'INVALID', 'ARCHIVED') THEN now() + interval '365 days' END)`,
         [testProtocol(), TEST_ACCESS_KEY_HASH, categoryId, status, replyDueAt, outcome],
       ),
     );

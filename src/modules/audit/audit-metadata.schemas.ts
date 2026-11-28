@@ -51,6 +51,12 @@ const SPECIFIC: Partial<Record<AuditAction, z.ZodType>> = {
   [AuditAction.REPORT_PRIORITY_CHANGED]: z.strictObject({ from: z.enum(Priority).optional(), to: z.enum(Priority) }),
   [AuditAction.REPORT_ASSIGNED]: z.strictObject({ userId: z.uuid() }),
   [AuditAction.REPORT_UNASSIGNED]: z.strictObject({ userId: z.uuid() }),
+  // Gestão do caso (feature 011): só ids, booleanos e contagens; nunca motivo, nota ou justificativa.
+  [AuditAction.REPORT_ACCESS_BLOCKED]: z.strictObject({ userId: z.uuid(), self: z.boolean() }),
+  [AuditAction.REPORT_ACCESS_UNBLOCKED]: z.strictObject({ userId: z.uuid() }),
+  [AuditAction.REPORT_ACCESS_BLOCKS_VIEWED]: z.strictObject({ count: count() }),
+  [AuditAction.INTERNAL_NOTE_CREATED]: z.strictObject({ reportId: z.uuid() }),
+  [AuditAction.INTERNAL_NOTES_VIEWED]: z.strictObject({ count: count() }),
   [AuditAction.REPORT_LIST_VIEWED]: z.strictObject({
     filters: z.strictObject({
       status: z.enum(ReportStatus).optional(),

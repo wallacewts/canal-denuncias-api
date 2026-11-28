@@ -18,8 +18,11 @@ export const ENCRYPTED_FIELDS = [
 
 export type EncryptedField = (typeof ENCRYPTED_FIELDS)[number];
 
-/** Campos de registros com chave primária composta: quantos ids o contexto leva. */
-const ID_COUNT: Partial<Record<EncryptedField, number>> = { 'report_access_blocks.reason_enc': 2 };
+/**
+ * Campos de registros com chave primária composta: quantos ids o contexto leva. Hoje nenhum: o motivo do bloqueio passou
+ * a usar o id do próprio bloqueio (D85), para que um rebloqueio não aceite o motivo de outro período.
+ */
+const ID_COUNT: Partial<Record<EncryptedField, number>> = {};
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 

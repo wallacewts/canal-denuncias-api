@@ -91,13 +91,13 @@ certa e recusa outra (quickstart, cenário 3).
 
 ### Tests for User Story 2 (escritos antes, falhando primeiro)
 
-- [ ] T011 [P] [US2] Teste em `src/modules/reports/protocol.spec.ts`: em 10.000 amostras, protocolo casa
+- [x] T011 [P] [US2] Teste em `src/modules/reports/protocol.spec.ts`: em 10.000 amostras, protocolo casa
       `^DV-[0-9A-HJKMNP-TV-Z]{5}-[0-9A-HJKMNP-TV-Z]{5}$` e cabe em 16; chave casa
       `^[0-9A-HJKMNP-TV-Z]{4}(-[0-9A-HJKMNP-TV-Z]{4}){6}$`; todo símbolo do alfabeto aparece em cada posição; nenhum
       I, L, O, U; 1.000 protocolos gerados em sequência não formam sequência monotônica (nem crescente nem decrescente) e
       nenhum contém trechos do id da denúncia nem da data; `canonicalAccessKey` tira hífens e espaços e passa para
       maiúsculas; o gerador usa `crypto.randomInt` (espião)
-- [ ] T012 [P] [US2] Teste em `src/modules/crypto/access-key-hasher.spec.ts`: `hash()` devolve PHC
+- [x] T012 [P] [US2] Teste em `src/modules/crypto/access-key-hasher.spec.ts`: `hash()` devolve PHC
       `$argon2id$v=19$m=19456,t=2,p=1$<sal>$<hash>` com sal diferente a cada chamada; `verify()` verdadeiro para a
       mesma forma canônica e falso para outra chave, para outra caixa/hífen sem canonizar, para string malformada, com
       parâmetros fora da faixa aceita ou de outro algoritmo (sem lançar e sem citar valores); nada registrado em log;
@@ -105,10 +105,10 @@ certa e recusa outra (quickstart, cenário 3).
 
 ### Implementation for User Story 2
 
-- [ ] T013 [US2] `src/modules/reports/protocol.ts`: alfabeto Crockford, `generateProtocol()`, `generateAccessKey()`
+- [x] T013 [US2] `src/modules/reports/protocol.ts`: alfabeto Crockford, `generateProtocol()`, `generateAccessKey()`
       (28 caracteres em 7 grupos de 4), `canonicalAccessKey()` e um provider injetável `ReportCredentials` que os
       embrulha (substituível em teste para forçar colisão) (R2) (depois do T011)
-- [ ] T014 [US2] `src/modules/crypto/access-key-hasher.ts` (`hash`, `verify`, PHC, `timingSafeEqual`, parâmetros de R1)
+- [x] T014 [US2] `src/modules/crypto/access-key-hasher.ts` (`hash`, `verify`, PHC, `timingSafeEqual`, parâmetros de R1)
       e exportação pelo `src/modules/crypto/crypto.module.ts` (depois do T012)
 
 **Checkpoint**: credenciais do denunciante prontas e reutilizáveis pela PUB-01.

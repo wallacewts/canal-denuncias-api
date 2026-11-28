@@ -169,6 +169,7 @@
                 "ATTACHMENT_REJECTED",
                 "ATTACHMENT_DOWNLOADED",
                 "ATTACHMENT_INTEGRITY_FAILED",
+                "ATTACHMENTS_VIEWED",
                 "IDENTITY_REVEAL_REQUESTED",
                 "IDENTITY_REVEAL_APPROVED",
                 "IDENTITY_REVEAL_REJECTED",
@@ -261,7 +262,277 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "items": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "action": {
+                            "enum": [
+                              "AUTH_SIGNED_IN",
+                              "AUTH_LOGIN_FAILED",
+                              "AUTH_SIGNED_OUT",
+                              "AUTH_MFA_ENROLLED",
+                              "AUTH_MFA_FAILED",
+                              "AUTH_RECOVERY_CODE_USED",
+                              "AUTH_PASSWORD_CHANGED",
+                              "AUTH_PASSWORD_CHANGE_FAILED",
+                              "AUTH_SESSION_REVOKED",
+                              "USER_CREATED",
+                              "USER_UPDATED",
+                              "USER_STATUS_CHANGED",
+                              "USER_ROLES_CHANGED",
+                              "USER_MFA_RESET",
+                              "ACCESS_DENIED",
+                              "CATEGORY_CREATED",
+                              "CATEGORY_UPDATED",
+                              "SETTING_UPDATED",
+                              "REPORT_CREATED",
+                              "REPORT_LIST_VIEWED",
+                              "REPORT_VIEWED",
+                              "REPORT_STATUS_CHANGED",
+                              "REPORT_PRIORITY_CHANGED",
+                              "REPORT_ASSIGNED",
+                              "REPORT_UNASSIGNED",
+                              "REPORT_ACCESS_BLOCKED",
+                              "REPORT_ACCESS_UNBLOCKED",
+                              "REPORT_ACCESS_BLOCKS_VIEWED",
+                              "INTERNAL_NOTE_CREATED",
+                              "INTERNAL_NOTES_VIEWED",
+                              "REPORTER_ACCESS_GRANTED",
+                              "REPORTER_ACCESS_DENIED",
+                              "REPORTER_REPORT_VIEWED",
+                              "MESSAGE_SENT",
+                              "MESSAGES_VIEWED",
+                              "ATTACHMENT_UPLOADED",
+                              "ATTACHMENT_REJECTED",
+                              "ATTACHMENT_DOWNLOADED",
+                              "ATTACHMENT_INTEGRITY_FAILED",
+                              "ATTACHMENTS_VIEWED",
+                              "IDENTITY_REVEAL_REQUESTED",
+                              "IDENTITY_REVEAL_APPROVED",
+                              "IDENTITY_REVEAL_REJECTED",
+                              "IDENTITY_REVEALED",
+                              "LEGAL_HOLD_CHANGED",
+                              "REPORT_SHREDDED",
+                              "RETENTION_RUN",
+                              "KEYS_REWRAPPED",
+                              "KEYS_REWRAP_RUN",
+                              "AUDIT_LOG_VIEWED",
+                              "AUDIT_CHAIN_VERIFIED",
+                              "AUDIT_LOG_PURGED",
+                              "REPORTING_VIEWED",
+                              "REPORTING_EXPORTED"
+                            ],
+                            "type": "string"
+                          },
+                          "actorType": {
+                            "enum": [
+                              "STAFF",
+                              "REPORTER",
+                              "SYSTEM"
+                            ],
+                            "type": "string"
+                          },
+                          "actorUserId": {
+                            "anyOf": [
+                              {
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "id": {
+                            "pattern": "^\\d{1,19}$",
+                            "type": "string"
+                          },
+                          "ip": {
+                            "anyOf": [
+                              {
+                                "maxLength": 64,
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "metadata": {
+                            "anyOf": [
+                              {
+                                "additionalProperties": {
+                                  "anyOf": [
+                                    {
+                                      "type": [
+                                        "string",
+                                        "number",
+                                        "boolean",
+                                        "null"
+                                      ]
+                                    },
+                                    {
+                                      "items": {
+                                        "type": [
+                                          "string",
+                                          "number",
+                                          "boolean",
+                                          "null"
+                                        ]
+                                      },
+                                      "type": "array"
+                                    },
+                                    {
+                                      "additionalProperties": {
+                                        "type": [
+                                          "string",
+                                          "number",
+                                          "boolean",
+                                          "null"
+                                        ]
+                                      },
+                                      "propertyNames": {
+                                        "type": "string"
+                                      },
+                                      "type": "object"
+                                    }
+                                  ]
+                                },
+                                "propertyNames": {
+                                  "type": "string"
+                                },
+                                "type": "object"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "occurredAt": {
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                            "type": "string"
+                          },
+                          "resourceId": {
+                            "anyOf": [
+                              {
+                                "pattern": "^[A-Za-z0-9_.:-]{1,64}$",
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "resourceType": {
+                            "enum": [
+                              "user",
+                              "session",
+                              "category",
+                              "setting",
+                              "report",
+                              "message",
+                              "attachment",
+                              "identity",
+                              "internal_note",
+                              "kek",
+                              "audit_log",
+                              "reporting",
+                              "system"
+                            ],
+                            "type": "string"
+                          },
+                          "result": {
+                            "enum": [
+                              "SUCCESS",
+                              "DENIED",
+                              "FAILURE"
+                            ],
+                            "type": "string"
+                          },
+                          "userAgent": {
+                            "anyOf": [
+                              {
+                                "maxLength": 255,
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "occurredAt",
+                          "actorType",
+                          "actorUserId",
+                          "action",
+                          "resourceType",
+                          "resourceId",
+                          "result",
+                          "ip",
+                          "userAgent",
+                          "metadata"
+                        ],
+                        "type": "object"
+                      },
+                      "maxItems": 100,
+                      "type": "array"
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Página da trilha em ordem decrescente de id; `nextCursor` nulo na última página."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "filtro inválido (campo desconhecido, enum, UUID, data, período ou cursor)"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "sessão ausente ou expirada"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "sem a habilidade audit.read"
           }
         },
         "tags": [
@@ -275,7 +546,73 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "anchoredAt": {
+                      "anyOf": [
+                        {
+                          "pattern": "^\\d{1,19}$",
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "checked": {
+                      "maximum": 9007199254740991,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "firstBrokenId": {
+                      "anyOf": [
+                        {
+                          "pattern": "^\\d{1,19}$",
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "checked",
+                    "firstBrokenId",
+                    "anchoredAt"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Resultado da verificação da cadeia de hash (ok, registros conferidos, primeiro quebrado, âncora)."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "sessão ausente ou expirada"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "sem a habilidade audit.read, ou escrita de outra origem (proteção por origem)"
           }
         },
         "tags": [

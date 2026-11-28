@@ -179,14 +179,14 @@ AWAITING_REPORTER` aceita sem mensagem (D82); prazos e `reply_due_at` pelo reló
 
 ## Phase 9: Polish
 
-- [ ] T033 [P] E2e `test/case-management/no-leak.e2e-spec.ts`: textos-marcador (longos e `XQZ`) em justificativa, nota e
+- [x] T033 [P] E2e `test/case-management/no-leak.e2e-spec.ts`: textos-marcador (longos e `XQZ`) em justificativa, nota e
       motivo, em sucesso e em erro forçado; nada em logs capturados, `audit_logs.metadata`, corpos de erro e colunas em
       claro
-- [ ] T034 [P] Convenções (`test/conventions/*`): rotas novas declaram `@Can`, nenhuma em `ANYONE_ALLOWED`, `@AdminApi`;
+- [x] T034 [P] Convenções (`test/conventions/*`): rotas novas declaram `@Can`, nenhuma em `ANYONE_ALLOWED`, `@AdminApi`;
       `policy-abilities` sem método novo
-- [ ] T035 [P] `AGENTS.md` e `README.md` (máquina de estados, `REPORT_CHANGED`, trava denúncia → pessoa, bloqueio com
+- [x] T035 [P] `AGENTS.md` e `README.md` (máquina de estados, `REPORT_CHANGED`, trava denúncia → pessoa, bloqueio com
       encerramento lógico, exceções de paginação, `CaseTransitions` para a MSG-01)
-- [ ] T036 [P] `docs/tarefas/09-case-management.md` e `14-retention.md`: critérios marcados e nota do que as próximas
+- [x] T036 [P] `docs/tarefas/09-case-management.md` e `14-retention.md`: critérios marcados e nota do que as próximas
       tarefas reaproveitam (MSG-01 `CaseTransitions.apply`, MSG-03 libera `AWAITING_REPORTER`, CASE-08 lê `reply_due_at`)
 - [ ] T037 Validação final: lint, typecheck, test, test:e2e (uma suíte por vez), test:timing (isolado, sem regressão do
       404 da feature 007), build, cobertura ≥ 80% em `src/modules/case-management` e `src/modules/retention`,

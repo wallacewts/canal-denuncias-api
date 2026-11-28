@@ -19,10 +19,10 @@ Função usada pela máquina de estados (CASE-01) ao encerrar.
 
 **Critérios de aceite**
 
-- [ ] `INVALID` → `retention.invalidDays`; `UNSUBSTANTIATED` → `retention.unsubstantiatedDays`; `SUBSTANTIATED` e
+- [x] `INVALID` → `retention.invalidDays`; `UNSUBSTANTIATED` → `retention.unsubstantiatedDays`; `SUBSTANTIATED` e
       `PARTIALLY_SUBSTANTIATED` → `retention.substantiatedDays`, contados a partir de `closed_at`.
-- [ ] Testes unitários por desfecho.
-- [ ] Prazos lidos pelo `SettingsService` (feature 008) no momento do encerramento; `retention_until` gravado nunca é
+- [x] Testes unitários por desfecho.
+- [x] Prazos lidos pelo `SettingsService` (feature 008) no momento do encerramento; `retention_until` gravado nunca é
       recalculado quando o DPO muda um prazo de retenção (D65, decidido em 28/11/2026). Prazos entre 30 e 3.650 dias.
 
 ### RET-02 · Job de expurgo

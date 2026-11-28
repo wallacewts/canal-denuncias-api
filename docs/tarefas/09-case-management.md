@@ -14,6 +14,13 @@ histórico.
 > - Escritas respondem `ReportCaseState`; o detalhe (REP-04) ganha `replyDueAt`, `retentionUntil` e `allowedTransitions`.
 > - Rotas a mais: `GET /reports/:id/assignable-users` e `GET /reports/:id/access-blocks` (ativos, com motivo, só Gestora).
 > - Bloqueio removido é encerrado (`released_at`), não apagado (D85). RET-01 feita junto (D83). CASE-08 fica fora.
+>
+> **Como as próximas tarefas reaproveitam:** MSG-01 chama `CaseTransitions.apply(manager, { reportId, from:
+'AWAITING_REPORTER', to: 'UNDER_INVESTIGATION', actor: { type: 'REPORTER' } })` na transação da mensagem (409
+> `REPORT_CHANGED` se o status já mudou); MSG-03 acrescenta a pré-condição `REPORTER_MESSAGE` à regra de
+> `UNDER_INVESTIGATION → AWAITING_REPORTER` em `report-state-machine.ts` (e o `unmet`/400 correspondentes); CASE-08 lê
+> `reports.reply_due_at` (proposta: vencimento calculado na leitura, sem job); textos novos com a DEK da denúncia pelo
+> `CaseTextCipher`.
 
 ---
 
@@ -36,13 +43,13 @@ histórico.
 
 **Critérios de aceite**
 
-- [ ] Tabela de transições em código, numa função pura, com testes para cada transição válida e inválida.
-- [ ] A mudança é um `UPDATE ... WHERE id = :id AND status = :de` e confere as linhas afetadas. Duas transições
+- [x] Tabela de transições em código, numa função pura, com testes para cada transição válida e inválida.
+- [x] A mudança é um `UPDATE ... WHERE id = :id AND status = :de` e confere as linhas afetadas. Duas transições
       simultâneas: uma vence e a outra recebe 409.
-- [ ] Na mesma transação: atualiza status, `due_at` (CAT-04), `closed_at` e `retention_until` (RET-01) quando encerra,
+- [x] Na mesma transação: atualiza status, `due_at` (CAT-04), `closed_at` e `retention_until` (RET-01) quando encerra,
       grava `report_status_history` (justificativa cifrada com a DEK da denúncia) e grava a auditoria.
-- [ ] A CHECK `report_outcome_only_when_closed` é respeitada: desfecho só em `CONCLUDED`.
-- [ ] Ao entrar em `AWAITING_REPORTER`, grava `reports.reply_due_at` com `computeDeadlines(...).reporterReplyDueAt` no
+- [x] A CHECK `report_outcome_only_when_closed` é respeitada: desfecho só em `CONCLUDED`.
+- [x] Ao entrar em `AWAITING_REPORTER`, grava `reports.reply_due_at` com `computeDeadlines(...).reporterReplyDueAt` no
       mesmo `UPDATE`; ao sair, volta a nulo (CHECK `CHK_reports_reply_due_at_awaiting`, D78). Concluir exige desfecho
       (CHECK `CHK_reports_concluded_has_outcome`, D78).
 
@@ -55,7 +62,7 @@ histórico.
 
 **Critérios de aceite**
 
-- [ ] Transição inválida: 409 com o código do motivo. Falta de requisito (desfecho, justificativa, responsável): 400.
+- [x] Transição inválida: 409 com o código do motivo. Falta de requisito (desfecho, justificativa, responsável): 400.
 
 ### CASE-03 · Atribuição
 
@@ -68,10 +75,10 @@ histórico.
 
 **Critérios de aceite**
 
-- [ ] Só aceita usuário ativo com perfil `ANALYST` e sem bloqueio por conflito naquela denúncia.
-- [ ] A atribuição trava a linha do analista (`SELECT … FOR SHARE`) e confere status e perfil na mesma transação,
+- [x] Só aceita usuário ativo com perfil `ANALYST` e sem bloqueio por conflito naquela denúncia.
+- [x] A atribuição trava a linha do analista (`SELECT … FOR SHARE`) e confere status e perfil na mesma transação,
       para não escapar da regra que impede desativar quem tem denúncias abertas atribuídas (feature 005, research R4).
-- [ ] Fecha a atribuição anterior (`released_at`) e abre a nova, na mesma transação.
+- [x] Fecha a atribuição anterior (`released_at`) e abre a nova, na mesma transação.
 - [ ] Gera notificação para o analista quando NOT-02 estiver pronta.
 
 ### CASE-04 · Prioridade
@@ -93,10 +100,10 @@ histórico.
 
 **Critérios de aceite**
 
-- [ ] Motivo cifrado com a DEK da denúncia.
-- [ ] Bloquear o responsável atual desfaz a atribuição na mesma transação.
-- [ ] Quem declara conflito sobre si mesmo perde o acesso na hora.
-- [ ] Só remove bloqueio quem tem perfil de gestor e não está bloqueado naquela denúncia.
+- [x] Motivo cifrado com a DEK da denúncia.
+- [x] Bloquear o responsável atual desfaz a atribuição na mesma transação.
+- [x] Quem declara conflito sobre si mesmo perde o acesso na hora.
+- [x] Só remove bloqueio quem tem perfil de gestor e não está bloqueado naquela denúncia.
 
 ### CASE-06 · Notas internas
 
@@ -108,8 +115,8 @@ histórico.
 
 **Critérios de aceite**
 
-- [ ] Texto até 5.000 caracteres, cifrado com AAD `internal_notes.body_enc:<id>`.
-- [ ] Nenhuma rota pública expõe notas (teste).
+- [x] Texto até 5.000 caracteres, cifrado com AAD `internal_notes.body_enc:<id>`.
+- [x] Nenhuma rota pública expõe notas (teste).
 
 ### CASE-07 · Histórico
 
@@ -120,7 +127,7 @@ histórico.
 
 **Critérios de aceite**
 
-- [ ] Linha do tempo única com mudanças de status (com justificativa decifrada), atribuições e bloqueios.
+- [x] Linha do tempo única com mudanças de status (com justificativa decifrada), atribuições e bloqueios.
 
 ### CASE-08 · Prazo de resposta do denunciante
 

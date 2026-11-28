@@ -130,6 +130,17 @@ Regras que não podem ser quebradas:
   denúncia só do servidor); módulo com rota do denunciante importa o `PublicTrackingModule`. Sem Redis, 503, nunca
   libera (D79). A abertura do acesso faz o mesmo trabalho em toda recusa (1 consulta, 1 argon2id com hash fictício, 1
   registro na trilha) e responde o mesmo 401 (D75, `test:timing`).
+- Gestão do caso (feature 011, D80 a D86; contrato em `specs/011-case-management/contracts/gestao-caso-api.md`):
+  transição de status só pela tabela de `src/modules/case-management/report-state-machine.ts` (habilidade por
+  transição) e só pelo `CaseTransitions.apply` (gravação condicionada ao status lido, ao escopo de quem pede pelo
+  `scopePredicateSql` e às pré-condições; nenhuma linha → 409 `REPORT_CHANGED`); prazos pelo `computeDeadlines` e
+  expurgo pelo `retentionUntil` (`src/modules/retention/retention-policy.ts`) na mesma transação, nunca recalculados. A
+  MSG-01 usa o `CaseTransitions.apply` com ator denunciante (só a volta de `AWAITING_REPORTER`); a MSG-03 acrescenta a
+  exigência de mensagem da equipe antes de `AWAITING_REPORTER` (D82). Escrita que mexe em mais de uma tabela trava a
+  denúncia (`lockReport`) antes da pessoa (`FOR SHARE`). Bloqueio por conflito só é encerrado (`released_at`), nunca
+  apagado; escopo e `resolve` olham só os ativos; o motivo é cifrado com AAD pelo id do bloqueio. Escritas do caso
+  respondem `ReportCaseState` (pelo `case-state.ts`, só funções puras, para o detalhe usar sem ciclo de módulo).
+  Exceções ao `paginate()`: analistas elegíveis (`LIMIT 500`, por nome) e a linha do tempo (teto de 1.000 eventos).
 - Status público do denunciante só por `src/modules/public-tracking/public-status.ts` (`ARCHIVED` herda o anterior,
   D77); a regra de "ainda pode responder" é `reporterCanReply` (a MSG-01 usa a mesma). `reports.reply_due_at` existe se,
   e somente se, `AWAITING_REPORTER`, e `CONCLUDED` exige desfecho (CHECKs, D78): a transição de status grava e limpa.

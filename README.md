@@ -181,6 +181,8 @@ para retenção, de 30 a 3.650 dias). Cada valor é validado contra o catálogo 
 (`src/modules/catalog/settings-catalog.ts`) também na inicialização: um parâmetro ausente ou inválido no banco (por
 exemplo, alterado à mão) impede a API de subir, com o erro `SETTING_INVALID` e o nome da chave no log, sem o valor.
 Corrija o valor no banco, dentro dos limites, e suba de novo. Mudança de retenção só vale para encerramentos futuros.
+Os prazos da denúncia (`due_at`, `reply_due_at`) e a data de expurgo (`retention_until`) são gravados na mudança de
+status (feature 011) e não são recalculados quando um parâmetro muda.
 
 ## Scripts
 
@@ -229,6 +231,7 @@ Corrija o valor no banco, dentro dos limites, e suba de novo. Mudança de reten�
 | `AuditImmutability`    | Triggers que bloqueiam `UPDATE`/`DELETE`/`TRUNCATE` em `audit_logs` + `REVOKE` para `app_runtime`                                                                  |
 | `SeedCatalog`          | 3 categorias e valores padrão de SLA e retenção                                                                                                                    |
 | `AuditLogPartitioning` | `audit_logs` particionada por mês, `audit_purges` e as funções de manutenção (D48 a D51); operação em [`docs/deploy/audit/README.md`](docs/deploy/audit/README.md) |
+| `CaseManagement`       | Atribuição aberta única com autor do encerramento, bloqueio por conflito com id próprio e encerramento lógico, CHECKs de encerramento, expurgo e prazo (D83 a D85) |
 
 ## Variáveis de ambiente
 
@@ -280,6 +283,8 @@ O proxy reverso também protege o anonimato do denunciante. Use a configuração
   guardado no Redis só como HMAC por 15 minutos; o limite de tentativas conta por protocolo (HMAC) e no total, nunca por
   IP (`TRACKING_RATE_LIMIT_*`); protocolo inexistente, chave errada e denúncia expurgada têm a mesma resposta e o mesmo
   tempo.
+- **Gestão do caso sem texto fora do cofre** (feature 011): justificativas de mudança de status, notas internas e
+  motivos de conflito de interesse são cifrados com a chave da denúncia; a trilha recebe só ids, códigos e contagens.
 - **Nenhuma telemetria sai para serviços externos.** O projeto foi gerado com o NestJS Observe, que foi removido de
   propósito.
 

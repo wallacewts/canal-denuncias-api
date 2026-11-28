@@ -135,12 +135,24 @@ Regras que não podem ser quebradas:
   transição) e só pelo `CaseTransitions.apply` (gravação condicionada ao status lido, ao escopo de quem pede pelo
   `scopePredicateSql` e às pré-condições; nenhuma linha → 409 `REPORT_CHANGED`); prazos pelo `computeDeadlines` e
   expurgo pelo `retentionUntil` (`src/modules/retention/retention-policy.ts`) na mesma transação, nunca recalculados. A
-  MSG-01 usa o `CaseTransitions.apply` com ator denunciante (só a volta de `AWAITING_REPORTER`); a MSG-03 acrescenta a
-  exigência de mensagem da equipe antes de `AWAITING_REPORTER` (D82). Escrita que mexe em mais de uma tabela trava a
-  denúncia (`lockReport`) antes da pessoa (`FOR SHARE`). Bloqueio por conflito só é encerrado (`released_at`), nunca
+  MSG-01 usa o `CaseTransitions.apply` com ator denunciante (só a volta de `AWAITING_REPORTER`); `AWAITING_REPORTER`
+  exige mensagem da equipe depois da última entrada em investigação, pelo fragmento único
+  `staffMessageSinceInvestigationSql` (estado do caso, detalhe e gravação condicionada; 400 `REPORTER_MESSAGE_REQUIRED`,
+  D82, D89). Escrita que mexe em mais de uma tabela trava a denúncia (`lockReport`) antes da pessoa (`FOR SHARE`). Bloqueio por conflito só é encerrado (`released_at`), nunca
   apagado; escopo e `resolve` olham só os ativos; o motivo é cifrado com AAD pelo id do bloqueio. Escritas do caso
   respondem `ReportCaseState` (pelo `case-state.ts`, só funções puras, para o detalhe usar sem ciclo de módulo).
   Exceções ao `paginate()`: analistas elegíveis (`LIMIT 500`, por nome) e a linha do tempo (teto de 1.000 eventos).
+- Mensagens (feature 012, D87 a D91; contrato em `specs/012-report-messages/contracts/mensagens-api.md`): texto só
+  cifrado com a DEK da denúncia pelo `CaseTextCipher` (AAD `messages.body_enc:<id>`), antes da transação; na transação,
+  `lockReport` e a conferência do status (denunciante pela `reporterCanReply`, equipe por `isOpen`; 409 `REPORT_CLOSED`),
+  `created_at` lido do relógio depois da trava. Rota pública devolve autor em código (`REPORTER`/`TEAM`), só a data
+  (`toReporterDate`) e o id público opaco (`messagePublicId`, HMAC `public-message-id`), nunca o UUID v7 nem nome da
+  equipe; a equipe vê o instante exato (risco aceito, D87) e só `read`, nunca o instante da leitura. Só quem tem
+  `reports.treat` marca como lidas as do denunciante; o DPO não. Envio do denunciante pelo `ReporterMessageRoute()`
+  (credencial e depois o limite por denúncia com HMAC `throttle-report` e global, `REPORTER_MESSAGE_RATE_LIMIT_*`, 429
+  `TOO_MANY_MESSAGES`, sem trilha) e teto de 500 mensagens do denunciante (409 `MESSAGE_LIMIT_REACHED`). Exceção ao
+  `paginate()`: a leitura pública (teto de 2.000). Testes de mensagens usam `createMessagesApp()` (limite folgado com
+  prefixo próprio); o do limite, prefixo e números próprios.
 - Status público do denunciante só por `src/modules/public-tracking/public-status.ts` (`ARCHIVED` herda o anterior,
   D77); a regra de "ainda pode responder" é `reporterCanReply` (a MSG-01 usa a mesma). `reports.reply_due_at` existe se,
   e somente se, `AWAITING_REPORTER`, e `CONCLUDED` exige desfecho (CHECKs, D78): a transição de status grava e limpa.

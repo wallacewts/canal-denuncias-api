@@ -285,6 +285,9 @@ O proxy reverso também protege o anonimato do denunciante. Use a configuração
   tempo.
 - **Gestão do caso sem texto fora do cofre** (feature 011): justificativas de mudança de status, notas internas e
   motivos de conflito de interesse são cifrados com a chave da denúncia; a trilha recebe só ids, códigos e contagens.
+- **Mensagens sem rastro de horário para o denunciante** (feature 012): o texto é cifrado com a chave da denúncia; o
+  denunciante vê a equipe só como `TEAM` ("Equipe de apuração" no front), só datas e um id opaco (o UUID v7 embute o
+  horário); o limite de envio conta por denúncia (HMAC) e no total, nunca por IP (`REPORTER_MESSAGE_RATE_LIMIT_*`).
 - **Nenhuma telemetria sai para serviços externos.** O projeto foi gerado com o NestJS Observe, que foi removido de
   propósito.
 

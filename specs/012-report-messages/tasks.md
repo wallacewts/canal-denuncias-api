@@ -174,9 +174,9 @@ sentOn }] }`; autor `REPORTER`/`TEAM`; nenhum nome, id de pessoa ou UUID interno
       schema publicado; `PublicMessage` com exatamente `id`, `author`, `body`, `sentOn` (o que o portal valida)
 - [x] T029 [P] Convenções (`test/conventions/*`): rotas públicas novas sem parâmetro de caminho e fora de
       `PUBLIC_CACHE_ALLOWED`; administrativas com `@Can`, fora de `ANYONE_ALLOWED`; `policy-abilities` sem método novo
-- [ ] T030 [P] `AGENTS.md` e `README.md` (mensagens: cifragem, `REPORT_CLOSED`, id público opaco, só data, D82 em vigor,
+- [x] T030 [P] `AGENTS.md` e `README.md` (mensagens: cifragem, `REPORT_CLOSED`, id público opaco, só data, D82 em vigor,
       limite `REPORTER_MESSAGE_RATE_LIMIT_*` e teto, quem marca como lida, exceção de paginação da leitura pública)
-- [ ] T031 [P] `docs/tarefas/10-messages.md`: critérios marcados e nota do que fica (MSG-05 com NOT-02; anexos em
+- [x] T031 [P] `docs/tarefas/10-messages.md`: critérios marcados e nota do que fica (MSG-05 com NOT-02; anexos em
       mensagem com ATT-02)
 - [ ] T032 Validação final: lint, typecheck, test, test:e2e (uma suíte por vez), test:timing (isolado), build, cobertura
       ≥ 80% em `src/modules/messages` (limiar no `vitest.config.coverage.ts`), `migration:generate` sem diferença,

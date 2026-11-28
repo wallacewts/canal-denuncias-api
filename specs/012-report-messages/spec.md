@@ -222,8 +222,8 @@ denúncia.
 - Analista retirada ou bloqueada depois de enviar: as mensagens continuam com o nome dela para a equipe; o denunciante
   nunca viu o nome.
 - Pessoa da equipe desativada: as mensagens dela continuam com o nome.
-- Mensagem com caracteres de vários bytes: o limite de 5.000 conta caracteres como o portal conta; o corpo cabe no
-  limite de 256 kB (D70).
+- Mensagem com caracteres de vários bytes: o limite de 5.000 conta caracteres (pontos de código, como o zod); o portal
+  conta unidades UTF-16 e é mais estrito, então nada que ele aceite é recusado; o corpo cabe no limite de 256 kB (D70).
 - Denúncia expurgada: o denunciante já recebe 401 na guarda; a equipe recebe 410 nas duas rotas.
 - Credencial expira entre abrir a tela e enviar: 401; o texto não enviado fica só no navegador (PTRK-02).
 - Falha ao gravar a trilha ou a transição: a operação inteira é desfeita (mensagem incluída).

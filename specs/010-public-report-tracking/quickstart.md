@@ -37,7 +37,7 @@
    `audit_logs`, corpos de erro e chaves do Redis. E2e: `test/public-tracking/no-leak.e2e-spec.ts`.
 10. **Contrato**: `npm run openapi:export`; respostas reais × `openapi/public.json` e × `toAccessGrant` /
     `toTrackingReport` do portal; convenção de rotas públicas verde.
-11. **Desempenho (SC-008, fora do CI)**: 20 aberturas e 20 consultas seguidas contra a API de dev; p95 ≤ 1 s cada.
+11. **Desempenho (SC-008, fora do CI)**: 10 aberturas (o limite por protocolo é 10) e 20 consultas seguidas contra a API de dev; p95 ≤ 1 s cada.
 12. **Qualidade**: `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:e2e` (uma suíte por vez),
     `npm run test:timing` (isolado), `npm run build`, cobertura ≥ 80% em `src/modules/public-tracking`.
 

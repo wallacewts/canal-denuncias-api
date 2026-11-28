@@ -276,6 +276,10 @@ O proxy reverso também protege o anonimato do denunciante. Use a configuração
   cabeçalhos, query string e corpo de todas as requisições (veja `src/config/logger.config.ts` e o teste ao lado).
 - **Nenhuma rota leva protocolo, chave ou dado pessoal no caminho da URL.** Esses dados vão no corpo da requisição.
 - **Conteúdo de denúncia nunca vai para log, auditoria (`metadata`) ou mensagem de erro.**
+- **Acompanhamento do denunciante sem rastro** (feature 010): a credencial do acompanhamento é um valor aleatório opaco,
+  guardado no Redis só como HMAC por 15 minutos; o limite de tentativas conta por protocolo (HMAC) e no total, nunca por
+  IP (`TRACKING_RATE_LIMIT_*`); protocolo inexistente, chave errada e denúncia expurgada têm a mesma resposta e o mesmo
+  tempo.
 - **Nenhuma telemetria sai para serviços externos.** O projeto foi gerado com o NestJS Observe, que foi removido de
   propósito.
 

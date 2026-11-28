@@ -1,7 +1,9 @@
+import { randomBytes } from 'node:crypto';
 import request from 'supertest';
 import type { DynamicModule, Type } from '@nestjs/common';
 import { REPORTS_CLOCK } from '../../src/modules/reports/reports-clock.js';
 import { REPORTER_SESSION_TTL } from '../../src/modules/public-tracking/reporter-session-policy.js';
+import { TRACKING_RATE_LIMITS } from '../../src/modules/public-tracking/tracking-rate-limits.js';
 import { createTestApp, type TestApp } from '../support/test-app.js';
 
 export const SESSIONS_URL = '/api/public/v1/tracking/sessions';
@@ -28,6 +30,17 @@ export function createTrackingApp(options: TrackingAppOptions = {}): Promise<Tes
     vault: 'api',
     imports: options.imports,
     overrides: [
+      // Prefixo próprio e números folgados: o Redis é compartilhado com a API de desenvolvimento (e com o front), e o
+      // contador global com o prefixo real bloquearia o acompanhamento de quem usa o ambiente. O teste do limite
+      // substitui com números próprios.
+      {
+        provide: TRACKING_RATE_LIMITS,
+        useValue: {
+          prefix: `tracking-test-${randomBytes(4).toString('hex')}`,
+          protocol: { limit: 1_000_000, ttlMs: 60_000 },
+          global: { limit: 1_000_000, ttlMs: 60_000 },
+        },
+      },
       ...(options.clock ? [{ provide: REPORTS_CLOCK, useValue: options.clock }] : []),
       ...(options.ttlMs ? [{ provide: REPORTER_SESSION_TTL, useValue: options.ttlMs }] : []),
       ...(options.overrides ?? []),

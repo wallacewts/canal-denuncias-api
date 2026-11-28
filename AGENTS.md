@@ -78,7 +78,9 @@ Regras que não podem ser quebradas:
   entrada faz as mesmas consultas numa transação (tempo constante, `npm run test:timing`).
 - Números do bloqueio progressivo e do limite de tentativas só pelo ambiente (`LOGIN_LOCKOUT_*`, `AUTH_RATE_LIMIT_*`);
   chave de HMAC só pelas chaves por finalidade de `src/infra/auth/hmac-keys.ts` (nada de e-mail em claro no Redis).
-  Rota nova de entrada passa pelo `AuthThrottleGuard`.
+  Rota nova de entrada da equipe passa pelo `AuthThrottleGuard`. Exceção: a entrada pública do acompanhamento
+  (`POST /api/public/v1/tracking/sessions`) usa só o `TrackingThrottleGuard` (por protocolo com HMAC e global, nunca por
+  IP; números em `TRACKING_RATE_LIMIT_*`, D76).
 - Habilidade nova só no catálogo `src/modules/access-control/abilities.ts` (D55), no formato
   `^[a-z][a-z-]*\.[a-z][a-z-]*$`; políticas consultam `hasAbility`, nunca o perfil direto. O `GET /me` devolve o
   catálogo: renomear ou remover um código quebra o front. Mudou a matriz do ACL-01, mude o catálogo junto (teste).
@@ -121,6 +123,16 @@ Regras que não podem ser quebradas:
   sempre sobre `canonicalAccessKey()` (maiúsculas, sem hífens nem espaços). A chave em claro sai só na resposta 201 do
   envio: nunca em log, trilha, erro ou outra resposta; no banco, só o hash (CHECK `$argon2id$`). Protocolo e chave só
   pelo `ReportCredentials` (`src/modules/reports/protocol.ts`, D68).
+- Acompanhamento do denunciante (feature 010): credencial opaca (256 bits, base64url) só pelo `ReporterSessions`
+  (`src/modules/public-tracking/reporter-sessions.ts`), guardada no Redis só como HMAC (finalidade `reporter-session`)
+  com o id da denúncia, 15 min sem renovação (`reporter-session-policy.ts`, D74); nada de JWT nem
+  `REPORTER_TOKEN_SECRET`. Rota do denunciante só com `ReporterRoute()` e `@Reporter()` (Bearer, nunca cookie; id da
+  denúncia só do servidor); módulo com rota do denunciante importa o `PublicTrackingModule`. Sem Redis, 503, nunca
+  libera (D79). A abertura do acesso faz o mesmo trabalho em toda recusa (1 consulta, 1 argon2id com hash fictício, 1
+  registro na trilha) e responde o mesmo 401 (D75, `test:timing`).
+- Status público do denunciante só por `src/modules/public-tracking/public-status.ts` (`ARCHIVED` herda o anterior,
+  D77); a regra de "ainda pode responder" é `reporterCanReply` (a MSG-01 usa a mesma). `reports.reply_due_at` existe se,
+  e somente se, `AWAITING_REPORTER`, e `CONCLUDED` exige desfecho (CHECKs, D78): a transição de status grava e limpa.
 - Datas mostradas ao denunciante e nas exportações só por `toReporterDate()` (`src/common/time/reporter-date.ts`,
   `America/Sao_Paulo`, D69); o banco guarda o instante exato em `timestamptz`. Relógio das denúncias nos testes:
   `REPORTS_CLOCK`.

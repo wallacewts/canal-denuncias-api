@@ -133,14 +133,14 @@ chave e credencial nunca na URL nem em log; `src/common/http` não muda; nenhum 
 
 ## Phase 8: Polish
 
-- [ ] T034 [P] E2e `test/public-tracking/no-leak.e2e-spec.ts` (logs, `audit_logs`, corpos de erro, chaves do Redis)
-- [ ] T035 [P] Convenções (`test/conventions/*`) verdes; ajustar só se a regra mudar
-- [ ] T036 [P] `AGENTS.md` e `README.md` (D74 a D79; exceção do `AuthThrottleGuard`; variáveis novas; sem
+- [x] T034 [P] E2e `test/public-tracking/no-leak.e2e-spec.ts` (logs, `audit_logs`, corpos de erro, chaves do Redis)
+- [x] T035 [P] Convenções (`test/conventions/*`) verdes; ajustar só se a regra mudar
+- [x] T036 [P] `AGENTS.md` e `README.md` (D74 a D79; exceção do `AuthThrottleGuard`; variáveis novas; sem
       `REPORTER_TOKEN_SECRET`)
-- [ ] T037 [P] `docs/tarefas/08-public-tracking.md`: critérios marcados e nota do que as próximas tarefas reaproveitam
-- [ ] T038 Validação final: lint, typecheck, test, test:e2e (uma suíte por vez), test:timing (isolado), build,
+- [x] T037 [P] `docs/tarefas/08-public-tracking.md`: critérios marcados e nota do que as próximas tarefas reaproveitam
+- [x] T038 Validação final: lint, typecheck, test, test:e2e (uma suíte por vez), test:timing (isolado), build,
       cobertura ≥ 80% em `src/modules/public-tracking`, `migration:generate` sem diferença, medição do SC-008 fora do
-      CI (20 aberturas e 20 consultas, p95 ≤ 1 s)
+      CI (10 aberturas e 20 consultas, p95 ≤ 1 s; medido em 2026-11-28: abertura 65,7 ms, andamento 11,0 ms)
 
 ## Dependencies
 

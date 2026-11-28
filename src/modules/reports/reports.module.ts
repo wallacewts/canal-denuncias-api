@@ -1,10 +1,16 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { AccessControlModule } from '../access-control/access-control.module.js';
+import { AuditModule } from '../audit/audit.module.js';
+import { CatalogModule } from '../catalog/catalog.module.js';
+import { CryptoModule } from '../crypto/crypto.module.js';
 import { Report } from './entities/report.entity.js';
+import { REPORTS_CLOCK, systemReportsClock } from './reports-clock.js';
 
-/** Criação e consulta das denúncias (domínio central). */
+/** Criação e consulta das denúncias (domínio central, feature 009). */
 @Module({
-  imports: [TypeOrmModule.forFeature([Report])],
+  imports: [TypeOrmModule.forFeature([Report]), CryptoModule, AuditModule, AccessControlModule, CatalogModule],
+  providers: [{ provide: REPORTS_CLOCK, useValue: systemReportsClock }],
   exports: [TypeOrmModule],
 })
 export class ReportsModule {}

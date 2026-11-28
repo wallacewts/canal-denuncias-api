@@ -53,28 +53,28 @@ ler antes; mudança em `src/common/http/` só pela T038 e com teste antes; Vault
 **Purpose**: restrições do banco, fábricas de teste, metadata da trilha, data do denunciante, relógio e módulo.
 Nenhuma user story começa antes.
 
-- [ ] T003 [P] Teste da migration `test/reports/constraints.e2e-spec.ts` (R8), por SQL direto: protocolo fora do
+- [x] T003 [P] Teste da migration `test/reports/constraints.e2e-spec.ts` (R8), por SQL direto: protocolo fora do
       formato (minúsculas, letra I/L/O/U, sem hífen, 12 caracteres) recusado; `access_key_hash` sem o prefixo
       `$argon2id$` (texto puro, `$test$…`, `$scrypt$…`) recusado; valores válidos aceitos; índice `(due_at, id)`
       presente; `down()` volta ao schema anterior; drift check (`migration:generate` sem diferença)
-- [ ] T004 [P] Fábricas de teste com valores válidos para os novos CHECKs: em `test/support/factories.ts` criar
+- [x] T004 [P] Fábricas de teste com valores válidos para os novos CHECKs: em `test/support/factories.ts` criar
       `testProtocol()` (sorteio Crockford no formato `DV-XXXXX-XXXXX`) e `TEST_ACCESS_KEY_HASH` (string PHC argon2id
       fixa, de uma chave que nenhum teste usa) e usá-los em `createEncryptedReport` e `createBareReport`; trocar os
       `INSERT INTO reports` de `test/users/support.ts` e `test/contract/auth/authorization.e2e-spec.ts` para os mesmos
       helpers. As suítes existentes continuam verdes antes e depois da migration
-- [ ] T005 Migration à mão `src/database/migrations/<ts>-ReportsIntake.ts` (CHECK do protocolo, CHECK `$argon2id$`,
+- [x] T005 Migration à mão `src/database/migrations/<ts>-ReportsIntake.ts` (CHECK do protocolo, CHECK `$argon2id$`,
       índice `(due_at, id)`, `down()` funcional, sem recriar enums) e os `@Check`/`@Index(['dueAt', 'id'])`
       correspondentes em `src/modules/reports/entities/report.entity.ts` (depois do T003, T004)
-- [ ] T006 [P] Teste antes em `src/modules/audit/audit-metadata.schemas.spec.ts`: `REPORT_LIST_VIEWED` aceita
+- [x] T006 [P] Teste antes em `src/modules/audit/audit-metadata.schemas.spec.ts`: `REPORT_LIST_VIEWED` aceita
       `filters` com `status`, `categoryId`, `priority`, `assignedToId`, `assignedToMe` (booleano), `overdue` (booleano)
       e `count`; recusa texto (`XQZ`), protocolo e campo desconhecido; `REPORT_CREATED` e `REPORT_VIEWED` continuam sem
       metadata
-- [ ] T007 Ampliar o schema de `REPORT_LIST_VIEWED` em `src/modules/audit/audit-metadata.schemas.ts` (depois do T006)
-- [ ] T008 [P] Teste antes em `src/common/time/reporter-date.spec.ts`: `2026-11-29T01:30:00Z` → `2026-11-28`;
+- [x] T007 Ampliar o schema de `REPORT_LIST_VIEWED` em `src/modules/audit/audit-metadata.schemas.ts` (depois do T006)
+- [x] T008 [P] Teste antes em `src/common/time/reporter-date.spec.ts`: `2026-11-29T01:30:00Z` → `2026-11-28`;
       `2026-11-28T03:00:00Z` → `2026-11-28`; meia-noite de São Paulo; formato `AAAA-MM-DD`
-- [ ] T009 `src/common/time/reporter-date.ts` com `REPORTER_TIME_ZONE = 'America/Sao_Paulo'` e `toReporterDate()`
+- [x] T009 `src/common/time/reporter-date.ts` com `REPORTER_TIME_ZONE = 'America/Sao_Paulo'` e `toReporterDate()`
       por `Intl.DateTimeFormat` (R4) (depois do T008)
-- [ ] T010 Relógio `REPORTS_CLOCK` (`now(): Date`, padrão do sistema) em `src/modules/reports/reports-clock.ts` e
+- [x] T010 Relógio `REPORTS_CLOCK` (`now(): Date`, padrão do sistema) em `src/modules/reports/reports-clock.ts` e
       `src/modules/reports/reports.module.ts` importando `CryptoModule`, `AuditModule`, `AccessControlModule` e
       `CatalogModule` (que exporta o `SettingsService`), sem controllers ainda
 

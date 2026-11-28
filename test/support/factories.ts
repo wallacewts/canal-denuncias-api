@@ -15,6 +15,21 @@ import { User } from '../../src/modules/users/entities/user.entity.js';
 let sequence = 0;
 const unique = () => `${Date.now().toString(36)}${(sequence++).toString(36)}${randomBytes(2).toString('hex')}`;
 
+const CROCKFORD = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+
+/** Protocolo válido para o CHECK do banco (`DV-XXXXX-XXXXX`, Crockford), sorteado: só para dados de teste. */
+export function testProtocol(): string {
+  const part = () => Array.from(randomBytes(5), (b) => CROCKFORD[b % 32]).join('');
+  return `DV-${part()}-${part()}`;
+}
+
+/**
+ * Hash argon2id fixo (formato PHC) de uma chave que nenhum teste usa: cumpre o CHECK `$argon2id$` sem gastar um hash
+ * por denúncia de teste. Nenhuma chave real confere com ele.
+ */
+export const TEST_ACCESS_KEY_HASH =
+  '$argon2id$v=19$m=19456,t=2,p=1$8n8si5TeaPdG4myFfEI18Q$askEkd0wIgJC1pQdLjPm3iWvrAT4x9pWGXjPRtHfx0o';
+
 /** Usuário da equipe com perfis. O hash é um marcador: o login real chega com a feature de auth. */
 export async function createUser(
   ds: DataSource,
@@ -69,8 +84,8 @@ export async function createEncryptedReport(
   const repo = ds.getRepository(Report);
   await repo.insert({
     id,
-    protocol: `DV-${unique().toUpperCase().slice(0, 12)}`,
-    accessKeyHash: '$test$sem-acesso',
+    protocol: testProtocol(),
+    accessKeyHash: TEST_ACCESS_KEY_HASH,
     reporterType: overrides.reporterType ?? ReporterType.EMPLOYEE,
     categoryId,
     ...(overrides.status ? { status: overrides.status } : {}),
@@ -91,9 +106,10 @@ export async function createBareReport(
   const categoryId = options.categoryId ?? (await createCategory(ds)).id;
   const [row] = (await ds.query(
     `INSERT INTO reports (protocol, access_key_hash, reporter_type, category_id, assigned_to_id, shredded_at)
-     VALUES ($1, '$test$sem-acesso', $2, $3, $4, $5) RETURNING id::text AS id`,
+     VALUES ($1, $2, $3, $4, $5, $6) RETURNING id::text AS id`,
     [
-      `DV-${unique().toUpperCase().slice(0, 12)}`,
+      testProtocol(),
+      TEST_ACCESS_KEY_HASH,
       ReporterType.EMPLOYEE,
       categoryId,
       options.assignedToId ?? null,

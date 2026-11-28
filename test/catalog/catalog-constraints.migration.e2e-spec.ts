@@ -81,7 +81,11 @@ describe('Migration CatalogConstraints (e2e)', () => {
 
   it('down(): remove as restrições e o gatilho; up() reaplica', async () => {
     const before = await constraints();
-    await ds.undoLastMigration({ transaction: 'each' });
+    // Desfaz esta migration e as posteriores (como as outras suítes de migration).
+    const [{ count }] = (await ds.query(
+      `SELECT count(*)::int AS count FROM typeorm_migrations WHERE "timestamp" >= 1796100000000`,
+    )) as Array<{ count: number }>;
+    for (let i = 0; i < count; i++) await ds.undoLastMigration({ transaction: 'each' });
     expect((await constraints()).length).toBeLessThan(before.length);
     expect(await pgCode(sql(`UPDATE categories SET code = 'TROCADO' WHERE code = 'TESTE_OK'`))).toBe('ok');
     await sql(`UPDATE categories SET code = 'TESTE_OK' WHERE code = 'TROCADO'`);

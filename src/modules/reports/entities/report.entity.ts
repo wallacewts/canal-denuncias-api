@@ -31,7 +31,12 @@ import { User } from '../../users/entities/user.entity.js';
 @Index(['status', 'assignedToId'])
 @Index(['categoryId'])
 @Index(['retentionUntil'])
+// Ordem padrão da caixa: vencidas primeiro, depois por prazo (D71).
+@Index('IDX_reports_due_at_id', ['dueAt', 'id'])
 @Check('report_outcome_only_when_closed', `"outcome" IS NULL OR "status" IN ('CONCLUDED', 'ARCHIVED')`)
+// Regras também no banco (feature 009, migration ReportsIntake, D67, D68): protocolo Crockford e chave só como argon2id.
+@Check('CHK_reports_protocol_format', `"protocol" ~ '^DV-[0-9A-HJKMNP-TV-Z]{5}-[0-9A-HJKMNP-TV-Z]{5}$'`)
+@Check('CHK_reports_access_key_hash_argon2id', `"access_key_hash" LIKE '$argon2id$%'`)
 export class Report {
   @UuidV7PrimaryColumn()
   id: string;
@@ -40,7 +45,7 @@ export class Report {
   @Column({ type: 'varchar', length: 16, unique: true })
   protocol: string;
 
-  /** argon2id da chave entregue ao denunciante. */
+  /** argon2id (PHC) da forma canônica da chave entregue ao denunciante (D67). Nunca a chave. */
   @Column({ type: 'varchar', select: false })
   accessKeyHash: string;
 

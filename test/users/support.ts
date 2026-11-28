@@ -36,12 +36,12 @@ export async function insertReport(
   assignedTo: string | null,
   status = 'RECEIVED',
 ): Promise<string> {
-  const { createCategory } = await import('../support/factories.js');
+  const { createCategory, testProtocol, TEST_ACCESS_KEY_HASH } = await import('../support/factories.js');
   const category = await createCategory(ds);
   const rows = (await ds.query(
     `INSERT INTO reports (protocol, access_key_hash, reporter_type, category_id, assigned_to_id, status)
-     VALUES ('DV-' || substr(md5(random()::text), 1, 10), 'x', 'EMPLOYEE', $1, $2, $3) RETURNING id`,
-    [category.id, assignedTo, status],
+     VALUES ($4, $5, 'EMPLOYEE', $1, $2, $3) RETURNING id`,
+    [category.id, assignedTo, status, testProtocol(), TEST_ACCESS_KEY_HASH],
   )) as Array<{ id: string }>;
   return rows[0].id;
 }

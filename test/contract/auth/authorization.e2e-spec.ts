@@ -4,7 +4,7 @@ import type { DataSource } from 'typeorm';
 import { Role } from '../../../src/common/enums/role.enum.js';
 import { AUTH_CLOCK } from '../../../src/infra/auth/auth-clock.js';
 import { TestClock } from '../../support/auth-clock.js';
-import { createCategory } from '../../support/factories.js';
+import { createCategory, TEST_ACCESS_KEY_HASH, testProtocol } from '../../support/factories.js';
 import { createTestApp, type TestApp } from '../../support/test-app.js';
 import { createStaff, signInFully, waitForAudit, type Staff } from './example/auth-helpers.js';
 import { ExampleAuthModule } from './example/example.module.js';
@@ -33,8 +33,8 @@ describe('Autorização: negação por padrão e escopo na consulta (e2e, teste 
     const category = await createCategory(ds);
     const rows = (await ds.query(
       `INSERT INTO reports (protocol, access_key_hash, reporter_type, category_id, assigned_to_id)
-       VALUES ('DV-' || substr(md5(random()::text), 1, 10), 'x', 'EMPLOYEE', $1, $2) RETURNING id`,
-      [category.id, assignedTo],
+       VALUES ($3, $4, 'EMPLOYEE', $1, $2) RETURNING id`,
+      [category.id, assignedTo, testProtocol(), TEST_ACCESS_KEY_HASH],
     )) as Array<{ id: string }>;
     return rows[0].id;
   };

@@ -55,7 +55,11 @@ const SPECIFIC: Partial<Record<AuditAction, z.ZodType>> = {
     filters: z.strictObject({
       status: z.enum(ReportStatus).optional(),
       categoryId: z.uuid().optional(),
+      // Caixa de denúncias (feature 009): prioridade, `assignedTo=me` como booleano e vencidas; nunca texto.
+      priority: z.enum(Priority).optional(),
       assignedToId: z.uuid().optional(),
+      assignedToMe: z.boolean().optional(),
+      overdue: z.boolean().optional(),
     }),
     count: count(),
   }),

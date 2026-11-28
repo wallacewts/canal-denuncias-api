@@ -160,6 +160,49 @@ describe('Metadata por ação (AUDIT-05, D45)', () => {
     });
   });
 
+  describe('denúncias (feature 009, T006)', () => {
+    it('REPORT_LIST_VIEWED aceita os filtros da caixa (enums, ids e booleanos) e a contagem', () => {
+      for (const metadata of [
+        { filters: {}, count: 0 },
+        {
+          filters: {
+            status: 'RECEIVED',
+            categoryId: randomUUID(),
+            priority: 'HIGH',
+            assignedToId: randomUUID(),
+            overdue: true,
+          },
+          count: 3,
+        },
+        { filters: { assignedToMe: true, overdue: false }, count: 20 },
+      ]) {
+        expect(() => validateAuditMetadata(AuditAction.REPORT_LIST_VIEWED, metadata)).not.toThrow();
+      }
+    });
+
+    it('REPORT_CREATED e REPORT_VIEWED continuam sem metadata', () => {
+      expect(() => validateAuditMetadata(AuditAction.REPORT_CREATED, undefined)).not.toThrow();
+      expect(() => validateAuditMetadata(AuditAction.REPORT_VIEWED, undefined)).not.toThrow();
+    });
+
+    it.each([SHORT, LONG])('recusa texto, protocolo e campo desconhecido, sem eco (%#)', (text) => {
+      for (const [action, metadata] of [
+        [AuditAction.REPORT_LIST_VIEWED, { filters: { priority: text }, count: 1 }],
+        [AuditAction.REPORT_LIST_VIEWED, { filters: { assignedToMe: text }, count: 1 }],
+        [AuditAction.REPORT_LIST_VIEWED, { filters: { overdue: 'true' }, count: 1 }],
+        [AuditAction.REPORT_LIST_VIEWED, { filters: { protocol: text }, count: 1 }],
+        [AuditAction.REPORT_LIST_VIEWED, { filters: {}, count: 1, texto: text }],
+        [AuditAction.REPORT_CREATED, { protocol: text }],
+        [AuditAction.REPORT_CREATED, { description: text }],
+        [AuditAction.REPORT_VIEWED, { protocol: text }],
+      ] as const) {
+        const error = rejection(action, metadata);
+        expect(JSON.stringify(error)).not.toContain(text);
+        expect(error.message).not.toContain(text);
+      }
+    });
+  });
+
   describe('ações da equipe (feature 005, T009)', () => {
     it('USER_CREATED aceita forced ausente (cadastro pela API) e presente (create-admin)', () => {
       expect(() => validateAuditMetadata(AuditAction.USER_CREATED, { roles: [Role.ANALYST] })).not.toThrow();

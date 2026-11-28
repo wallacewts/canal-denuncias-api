@@ -5,20 +5,25 @@ duplicatas de enum geradas pelo TypeORM: `actor_type`, `scan_status`).
 
 ## `attachments` (existe) — muda
 
-| Coluna              | Tipo                    | Regra                                                                                                          |
-| ------------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `id`                | uuid (PK)               | `newRecordId()` antes da cifragem (AAD `attachments.object:<id>` e `attachments.original_name_enc:<id>`)       |
-| `report_id`         | uuid FK → `reports`     | `ON DELETE CASCADE`; índice `(report_id, created_at)` (**novo**, substitui `(report_id)`)                      |
-| `message_id`        | uuid, nulo              | FK composta `(message_id, report_id) → messages (id, report_id)` `ON DELETE CASCADE` (**nova**)                |
-| `uploaded_by_type`  | `actor_type`            | CHECK `attachment_uploader_type` (existe): `REPORTER` ou `STAFF`                                               |
-| `uploaded_by_id`    | uuid FK → `users`, nulo | **nova**; CHECK `attachment_uploader_consistency`: presente se, e somente se, `STAFF`                          |
-| `storage_key`       | varchar, único          | `randomUUID()` (v4); CHECK `attachment_storage_key_format` (UUID) (**novo**)                                   |
-| `original_name_enc` | bytea                   | `RecordCipher.sealText` do nome higienizado com a DEK da denúncia                                              |
-| `mime_type`         | varchar(100)            | CHECK `attachment_mime_allowed`: `application/pdf`, `image/png`, `image/jpeg`, `text/plain` (**novo**)         |
-| `size_bytes`        | int                     | tamanho do conteúdo guardado (depois da remoção de metadados); CHECK `> 0` (existe) e `<= 26214400` (**novo**) |
-| `ciphertext_hash`   | varchar(64)             | sha256 hex do objeto cifrado; CHECK `attachment_hash_format` (**novo**)                                        |
-| `scan_status`       | `scan_status`           | padrão passa a `CLEAN`; CHECK `attachment_scan_clean` (**novo**): só arquivo limpo é gravado                   |
-| `created_at`        | timestamptz             | `REPORTS_CLOCK` depois da trava (o denunciante só vê a data)                                                   |
+| Coluna              | Tipo                    | Regra                                                                                                                                                   |
+| ------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                | uuid (PK)               | `newRecordId()` antes da cifragem (AAD `attachments.object:<id>` e `attachments.original_name_enc:<id>`)                                                |
+| `report_id`         | uuid FK → `reports`     | `ON DELETE CASCADE`; índice `(report_id, created_at)` (**novo**, substitui `(report_id)`)                                                               |
+| `message_id`        | uuid, nulo              | FK composta `(message_id, report_id) → messages (id, report_id)` `ON DELETE CASCADE` (**nova**)                                                         |
+| `uploaded_by_type`  | `actor_type`            | CHECK `attachment_uploader_type` (existe): `REPORTER` ou `STAFF`                                                                                        |
+| `uploaded_by_id`    | uuid FK → `users`, nulo | **nova**; presente se, e somente se, `STAFF` (CHECK `attachment_uploader_consistency`)                                                                  |
+| `reporter_seq`      | smallint, nulo          | **nova**; só `REPORTER`: 1, 2, … por denúncia (`max + 1` com a denúncia travada), `UNIQUE (report_id, reporter_seq)`; nome mostrado `anexo-<seq>.<ext>` |
+| `storage_key`       | varchar, único          | `randomUUID()` (v4); CHECK `attachment_storage_key_format` (UUID) (**novo**)                                                                            |
+| `original_name_enc` | bytea, **passa a nulo** | só `STAFF`: `RecordCipher.sealText` do nome higienizado; `REPORTER`: nulo, o nome enviado nunca é guardado (Q4)                                         |
+| `mime_type`         | varchar(100)            | CHECK `attachment_mime_allowed`: `application/pdf`, `image/png`, `image/jpeg`, `text/plain` (**novo**)                                                  |
+| `size_bytes`        | int                     | tamanho do conteúdo guardado (depois da remoção de metadados); CHECK `> 0` (existe) e `<= 26214400` (**novo**)                                          |
+| `ciphertext_hash`   | varchar(64)             | sha256 hex do objeto cifrado; CHECK `attachment_hash_format` (**novo**)                                                                                 |
+| `scan_status`       | `scan_status`           | padrão passa a `CLEAN`; CHECK `attachment_scan_clean` (**novo**): só arquivo limpo é gravado                                                            |
+| `created_at`        | timestamptz             | `REPORTS_CLOCK` depois da trava (o denunciante só vê a data)                                                                                            |
+
+CHECK `attachment_uploader_consistency` (**substitui** a regra só do tipo): `REPORTER` ⇔ `uploaded_by_id` nulo,
+`reporter_seq` presente e `original_name_enc` nulo; `STAFF` ⇔ `uploaded_by_id` e `original_name_enc` presentes e
+`reporter_seq` nulo.
 
 Regras da aplicação (com a denúncia travada, `lockReport`):
 
@@ -72,7 +77,7 @@ Ator sempre pelo contexto (D46): denunciante sem IP nem user-agent; equipe com a
 
 ## Projeções (contrato)
 
-- **PublicAttachment**: `{ id (opaco), name, mimeType, sizeBytes, author: 'REPORTER'|'TEAM', messageId (id público da
+- **PublicAttachment**: `{ id (opaco), name (`anexo-N.ext` do denunciante; nome da equipe), mimeType, sizeBytes, author: 'REPORTER'|'TEAM', messageId (id público da
 mensagem) | null, sentOn (AAAA-MM-DD) }`.
-- **StaffAttachment**: `{ id (uuid), name, mimeType, sizeBytes, uploadedBy: { type: 'REPORTER' } | { type: 'STAFF', id,
+- **StaffAttachment**: `{ id (uuid), name (idem), mimeType, sizeBytes, uploadedBy: { type: 'REPORTER' } | { type: 'STAFF', id,
 name }, messageId (uuid) | null, scanStatus: 'CLEAN', createdAt (ISO com fuso) }`.

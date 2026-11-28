@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-28
 
-**Status**: Draft (aguardando as decisões do usuário listadas em Assumptions, marcadas com "Q")
+**Status**: Approved (decisões do usuário em 2026-11-28: Q1 a Q6 e correções do analyze)
 
 **Input**: User description: "Próximo item do backlog: `docs/tarefas/11-attachments.md` (ATT-01, ATT-02, ATT-04 e
 ATT-05; conferir a ATT-03). Os critérios de aceite e as decisões do `docs/adr/README.md` valem como requisitos — em
@@ -21,15 +21,15 @@ junto com a denúncia."
 ## Escopo
 
 A feature recebe arquivos de evidência do denunciante (logo depois do envio da denúncia e pelo acompanhamento) e,
-se confirmado (Q1), da equipe; verifica o tipo real, procura vírus, remove metadados, cifra com a chave da denúncia e
+da equipe (ATT-03); verifica o tipo real, procura vírus, remove metadados, cifra com a chave da denúncia e
 guarda no storage com nome aleatório. A equipe lista e baixa os anexos da denúncia dentro do seu escopo; o denunciante
 lista e baixa os da própria denúncia. A remoção dos arquivos fica pronta para o expurgo (RET-02).
 
-**Tarefas do backlog cobertas**: ATT-01, ATT-02, ATT-04, ATT-05 e, se o usuário confirmar, ATT-03 (Q1).
+**Tarefas do backlog cobertas**: ATT-01 a ATT-05 (ATT-03 confirmada pelo usuário, Q1).
 
 **Situação da ATT-03**: não foi feita (não há rota nem serviço; só a entidade e as ações da trilha do esquema inicial) e
 não mudou no backlog; o BREP-05 do front depende dela (upload pela equipe). Entra aqui como história própria (US6, P3)
-para poder ser retirada sem afetar as demais.
+(confirmada pelo usuário).
 
 **O que já existe e não é reespecificado**:
 
@@ -72,7 +72,8 @@ trilha (ator denunciante, sem IP nem user-agent) e recusas; derrubar o antivíru
 **Acceptance Scenarios**:
 
 1. **Given** uma denúncia aberta e uma foto JPEG com GPS e dados do aparelho, **When** o denunciante a envia, **Then** 201
-   com o anexo no formato público (id opaco, nome, tipo `image/jpeg`, tamanho, autor `REPORTER`, só a data); o objeto no
+   com o anexo no formato público (id opaco, nome `anexo-1.jpg`, tipo `image/jpeg`, tamanho, autor `REPORTER`, só a
+   data); o nome original não é guardado em lugar nenhum (Q4); o objeto no
    storage está cifrado e, decifrado, é uma imagem válida sem GPS nem outro metadado (EXIF, XMP, IPTC, ICC de aparelho)
    e com a orientação aplicada; a trilha ganha `ATTACHMENT_UPLOADED` com ator denunciante, sem IP, user-agent nem nome.
 2. **Given** um PDF com autor, produtor, software e metadados XMP, **When** enviado, **Then** é aceito e o PDF guardado,
@@ -119,15 +120,16 @@ conferir conteúdo, cabeçalhos, trilha e recusas.
 **Acceptance Scenarios**:
 
 1. **Given** quem lê a denúncia (Gestora, Analista atribuída, DPO), **When** lista os anexos, **Then** recebe todos em
-   ordem de envio, cada um com id, nome original decifrado, tipo, tamanho, quem enviou (`REPORTER` sem dado, ou pessoa
-   da equipe com id e nome), mensagem ligada (se houver), resultado da varredura e instante exato; a trilha ganha uma
-   leitura registrada antes da resposta.
+   ordem de envio, cada um com id, nome (`anexo-N.ext` para os do denunciante; nome original decifrado para os da
+   equipe), tipo, tamanho, quem enviou (`REPORTER` sem dado, ou pessoa da equipe com id e nome), mensagem ligada (se
+   houver), resultado da varredura e instante exato; a trilha ganha `ATTACHMENTS_VIEWED` antes da resposta.
 2. **Given** um anexo da denúncia, **When** quem lê a baixa, **Then** 200 com o conteúdo igual ao guardado (já sem
    metadados), `Content-Disposition: attachment` com o nome higienizado, `X-Content-Type-Options: nosniff`,
    `Cache-Control: no-store`; `ATTACHMENT_DOWNLOADED` gravado antes do envio do conteúdo.
-3. **Given** um anexo de outra denúncia (id válido de anexo, denúncia diferente na rota), anexo inexistente, denúncia
-   fora do escopo ou pessoa bloqueada por conflito, **Then** o mesmo 404 da feature 007; **Given** denúncia expurgada,
-   **Then** 410; **Given** sem sessão, **Then** 401.
+3. **Given** denúncia inexistente, fora do escopo ou pessoa bloqueada por conflito, **Then** o mesmo 404 da feature 007
+   (com `ACCESS_DENIED` pelo ponto único); **Given** denúncia no escopo e anexo inexistente ou de outra denúncia (id
+   válido de anexo, denúncia diferente na rota), **Then** 404 sem `ACCESS_DENIED` (quem pede já alcança a denúncia e vê
+   a lista); **Given** denúncia expurgada, **Then** 410; **Given** sem sessão, **Then** 401.
 4. **Given** um objeto adulterado, truncado ou trocado no storage, **When** baixado, **Then** 500 genérico, nenhum byte
    não verificado entregue, `ATTACHMENT_INTEGRITY_FAILED` na trilha.
 5. **Given** downloads simultâneos de arquivos no limite de tamanho, **Then** o uso de memória do processo não cresce com
@@ -209,7 +211,7 @@ trilha, de cofre e de antivírus nos envios recusados pelo limite.
 
 ---
 
-### User Story 6 - A equipe anexa um arquivo à denúncia (Priority: P3, depende da Q1)
+### User Story 6 - A equipe anexa um arquivo à denúncia (Priority: P3)
 
 Quem trata a denúncia anexa um arquivo pelo detalhe (evidência interna) ou ligado a uma mensagem da equipe (documento
 enviado ao denunciante), pelo mesmo pipeline de recebimento.
@@ -240,11 +242,12 @@ bloqueada; conferir quem enviou, visibilidade para o denunciante (só com mensag
   `ATTACHMENT_TYPE_NOT_ALLOWED` (não é guardado com metadados).
 - PDF com formulário, JavaScript ou arquivos embutidos: o documento é reconstruído só com as páginas; o que não for
   página (scripts, anexos embutidos, metadados do documento) é descartado.
-- Texto com bytes nulos ou que não é UTF-8 válido: 415. Texto vazio (0 bytes): 400.
-- Arquivo com conteúdo de um tipo e nome com extensão de outro (`foto.pdf` que é PNG): aceito como PNG; o nome guardado
-  passa a terminar na extensão do tipo real.
-- Nome com caminho (`C:\Users\fulano\foto.jpg`), caracteres de controle, de direção de texto ou acima de 255 caracteres:
-  só o nome final, sem esses caracteres, cortado; sem nome utilizável, "anexo" mais a extensão do tipo.
+- Texto com bytes nulos ou que não é UTF-8 válido: 415. Qualquer arquivo vazio (0 byte): 400 `ATTACHMENT_EMPTY`.
+- Arquivo com conteúdo de um tipo e nome com extensão de outro (`foto.pdf` que é PNG): aceito como PNG; o nome mostrado
+  termina na extensão do tipo real (`anexo-N.png` do denunciante; nome da equipe com a extensão trocada).
+- Nome enviado pela equipe com caminho (`C:\Users\fulano\foto.jpg`), caracteres de controle, de direção de texto ou
+  acima de 255 caracteres: só o nome final, sem esses caracteres, cortado; sem nome utilizável, "anexo" mais a extensão
+  do tipo. O nome enviado pelo denunciante é descartado sem ser lido para nada além do multipart (Q4).
 - Dois envios simultâneos quando falta só uma vaga na quantidade: só um é gravado; o outro recebe 409 e o objeto dele é
   apagado.
 - Envio enquanto a equipe encerra a denúncia: ou o anexo entra antes do encerramento ou recebe 409 `REPORT_CLOSED`.
@@ -263,8 +266,9 @@ bloqueada; conferir quem enviou, visibilidade para o denunciante (só com mensag
 **Pipeline de recebimento (ATT-01)**
 
 - **FR-001**: DEVE existir um único serviço de recebimento usado pelos envios do denunciante e da equipe, na ordem:
-  limite de tamanho durante a leitura → tipo pelo conteúdo → antivírus no arquivo original → remoção de metadados →
-  cifragem em fluxo com a chave da denúncia → gravação no storage com chave aleatória → registro no banco.
+  limite de tamanho durante a leitura → pré-checagem sem trava (status, quantidade, mensagem ligada) → tipo pelo
+  conteúdo → antivírus no arquivo original → remoção de metadados → cifragem em fluxo com a chave da denúncia → gravação
+  no storage com chave aleatória → registro no banco com a denúncia travada e as checagens refeitas.
 - **FR-002**: O tamanho DEVE ser limitado durante a leitura do corpo (padrão 10 MB por arquivo), interrompendo a leitura
   no limite; acima → 413 `ATTACHMENT_TOO_LARGE`. Um arquivo por requisição.
 - **FR-003**: O tipo DEVE ser decidido só pelo conteúdo, numa lista permitida: PDF, PNG, JPEG e texto (UTF-8 válido, sem
@@ -278,16 +282,18 @@ bloqueada; conferir quem enviou, visibilidade para o denunciante (só com mensag
   no próprio envio; infectado → 422 `ATTACHMENT_INFECTED`; antivírus indisponível, lento ou com resposta inesperada → 503
   `ANTIVIRUS_UNAVAILABLE` (falha fechada).
 - **FR-006**: O arquivo limpo DEVE ser cifrado em fluxo com a chave de dados da denúncia, contexto próprio por anexo, e
-  gravado com chave de storage aleatória sem relação com a denúncia ou o conteúdo; o nome original higienizado DEVE ser
-  cifrado com a mesma chave e contexto próprio. Chave obtida antes da unidade de trabalho do banco.
+  gravado com chave de storage aleatória sem relação com a denúncia ou o conteúdo. Nome (Q4): o nome enviado pelo
+  denunciante NÃO DEVE ser guardado; o anexo dele aparece como `anexo-N.<ext>`, com N sequencial por denúncia entre os
+  anexos do denunciante (gravado com a denúncia travada) e a extensão do tipo detectado; o nome enviado pela equipe é
+  higienizado e cifrado com a mesma chave e contexto próprio. Chave obtida antes da unidade de trabalho do banco.
 - **FR-007**: O arquivo NUNCA DEVE ser gravado em claro em disco (nem temporário), em log, na trilha, no Redis ou na fila;
   o processamento acontece em memória com teto por arquivo e teto de processamentos simultâneos.
 - **FR-008**: A linha do anexo DEVE ser gravada, com varredura `CLEAN`, só depois de o objeto existir no storage, numa
   unidade de trabalho com a denúncia travada, conferindo de novo status e quantidade; falha depois da gravação do objeto
   apaga o objeto, e uma verificação agendada antes do upload garante a remoção se a limpeza imediata falhar (FR-021).
 - **FR-009**: O registro guarda só o necessário em claro: denúncia, mensagem ligada, tipo de quem enviou, pessoa da equipe
-  (só para equipe), chave do storage, tipo do conteúdo, tamanho do conteúdo guardado, hash do cifrado, varredura e
-  instante; nenhum nome, extensão ou dado do arquivo em claro.
+  (só para equipe), número sequencial (só para denunciante), chave do storage, tipo do conteúdo, tamanho do conteúdo
+  guardado, hash do cifrado, varredura e instante; nenhum nome, extensão enviada ou dado do arquivo em claro.
 
 **Envio pelo denunciante (ATT-02)**
 
@@ -307,15 +313,18 @@ bloqueada; conferir quem enviou, visibilidade para o denunciante (só com mensag
 **Download e listas (ATT-04)**
 
 - **FR-014**: DEVE existir `GET /api/admin/v1/reports/:id/attachments` (`reports.read`, inclusive o DPO), `{ items }` em
-  ordem de envio, com nome decifrado, tipo, tamanho, quem enviou (pessoa com nome, ou denunciante), mensagem ligada,
-  varredura e instante exato; leitura registrada na trilha antes da resposta.
+  ordem de envio, com nome (FR-006), tipo, tamanho, quem enviou (pessoa com nome, ou denunciante), mensagem ligada,
+  varredura e instante exato; `ATTACHMENTS_VIEWED` na trilha antes da resposta.
 - **FR-015**: DEVE existir o download da equipe por anexo **dentro da rota da denúncia**
   (`GET /api/admin/v1/reports/:id/attachments/:attachmentId/content`, `reports.read`), com o ponto único de acesso antes
-  de qualquer consulta ao anexo (divergência do caminho do backlog, ver Assumptions); anexo de outra denúncia → o mesmo 404.
-- **FR-016**: DEVEM existir `GET /api/public/v1/me/attachments` (`{ items }`, sem paginação) e
-  `GET /api/public/v1/me/attachments/:attachmentId/content`, só com a credencial; o denunciante vê os anexos dele e os da
-  equipe ligados a uma mensagem da equipe (Q2); id público opaco e estável por anexo que não permita deduzir o instante;
-  só a data; autor `REPORTER`/`TEAM`; anexo fora disso → 404 igual a inexistente.
+  de qualquer consulta ao anexo (divergência do caminho do backlog, ver Assumptions); denúncia inexistente ou fora do
+  escopo → o 404 do ponto único (com `ACCESS_DENIED`); anexo inexistente ou de outra denúncia, com a denúncia no escopo →
+  404 sem `ACCESS_DENIED`.
+- **FR-016**: DEVEM existir `GET /api/public/v1/me/attachments` (`{ items }`, sem paginação, `ATTACHMENTS_VIEWED` com
+  ator denunciante antes da resposta) e `GET /api/public/v1/me/attachments/:attachmentId/content`, só com a credencial;
+  o denunciante vê os anexos dele e os da equipe ligados a uma mensagem da equipe (Q2); id público opaco e estável por
+  anexo que não permita deduzir o instante; só a data; autor `REPORTER`/`TEAM`; anexo fora disso → 404 igual a
+  inexistente.
 - **FR-017**: Todo download DEVE decifrar em fluxo, conferir o hash do cifrado e a autenticação de cada bloco antes de
   entregar qualquer byte não verificado; divergência → 500 genérico e `ATTACHMENT_INTEGRITY_FAILED`.
 - **FR-018**: Todo download DEVE responder `Content-Disposition: attachment` com o nome higienizado (forma ASCII e forma
@@ -339,7 +348,7 @@ bloqueada; conferir quem enviou, visibilidade para o denunciante (só com mensag
 - **FR-023**: O processamento simultâneo de arquivos (envios dos dois lados) DEVE ter teto configurável; ocupado → 503
   `ATTACHMENTS_BUSY` com `Retry-After`, antes de ler o corpo.
 
-**Envio pela equipe (ATT-03, se Q1)**
+**Envio pela equipe (ATT-03)**
 
 - **FR-024**: DEVE existir `POST /api/admin/v1/reports/:id/attachments` (multipart: `file`, `messageId` opcional) com
   `reports.treat`, mesmo pipeline, 409 `REPORT_CLOSED` em denúncia encerrada, teto de anexos da equipe por denúncia (409
@@ -355,7 +364,8 @@ bloqueada; conferir quem enviou, visibilidade para o denunciante (só com mensag
   Redis ou fila; a trilha só recebe ids, enums e inteiros.
 - **FR-027**: Toda resposta das rotas novas, inclusive de erro (400, 401, 404, 409, 413, 415, 422, 429, 503) e dos
   downloads, DEVE ser `no-store` (teste).
-- **FR-028**: As listas sem paginação DEVEM ter teto (pela soma dos tetos de quantidade); acima, erro genérico.
+- **FR-028**: As listas sem paginação DEVEM ter teto de 100 itens (soma dos tetos de quantidade: 20 + 50); acima, 500
+  genérico (teste).
 
 **Testes (princípio VII)**
 
@@ -377,18 +387,16 @@ bloqueada; conferir quem enviou, visibilidade para o denunciante (só com mensag
   com `:attachmentId` (id opaco, não o UUID v7) como único parâmetro de caminho; nada de IP, user-agent, cookie ou
   cabeçalho em log, trilha ou banco; metadados removidos antes de guardar; o denunciante vê só datas e o código `TEAM`; o
   limite conta por derivação secreta da denúncia e no total. A trilha guarda o instante exato das ações do denunciante
-  (D25, leitura só pelo Auditor). O nome original fica cifrado e visível à equipe (Q4).
-- **Encryption**: objeto com a DEK da denúncia (`report-kek`), STREAM v1, contexto `attachments.object:<id>`; nome com a
-  mesma DEK, contexto `attachments.original_name_enc:<id>`; id gerado antes da cifragem; uma chamada ao cofre por envio e
-  por download, fora da unidade de trabalho.
+  (D25, leitura só pelo Auditor). O nome do arquivo do denunciante é descartado (`anexo-N.ext`, Q4).
+- **Encryption**: objeto com a DEK da denúncia (`report-kek`), STREAM v1, contexto `attachments.object:<id>`; nome dos
+  anexos da equipe com a mesma DEK, contexto `attachments.original_name_enc:<id>`; id gerado antes da cifragem; uma
+  chamada ao cofre por envio e por download, fora da unidade de trabalho.
 - **Access**: denunciante só pela credencial (denúncia do servidor); equipe: lista e download com `reports.read` (o DPO
   lê e baixa, D20), envio com `reports.treat` (Q1); escopo e conflito pelo ponto único de acesso. Nenhum perfil,
   habilidade ou método de política novo.
 - **Audit events**: `ATTACHMENT_UPLOADED` (`ATTACHMENT`, id do anexo; denúncia, mensagem, tipo, tamanho),
   `ATTACHMENT_REJECTED` (`REPORT`, id da denúncia; motivo em código), `ATTACHMENT_DOWNLOADED` (`ATTACHMENT`; denúncia),
-  `ATTACHMENT_INTEGRITY_FAILED` (`ATTACHMENT`; denúncia; resultado falha), leitura da lista administrativa
-  (`ATTACHMENTS_VIEWED`, ação nova), `ACCESS_DENIED` nas negações; escritas na mesma unidade de trabalho, leituras antes
-  da resposta; ator pelo contexto (D46).
+  `ATTACHMENT_INTEGRITY_FAILED` (`ATTACHMENT`; denúncia; resultado falha), leitura das listas pública e administrativa
 - **Retention**: os objetos ficam ilegíveis com a destruição da chave da denúncia (crypto-shredding) e são apagados pela
   remoção da ATT-05 chamada pelo RET-02; as linhas seguem a denúncia; contadores e verificações agendadas expiram
   sozinhos. Backups do storage seguem a D26 (registrar no RIPD).
@@ -396,8 +404,8 @@ bloqueada; conferir quem enviou, visibilidade para o denunciante (só com mensag
 ### Key Entities
 
 - **Anexo** (existe, muda): denúncia, mensagem ligada (da mesma denúncia), tipo de quem enviou, pessoa da equipe (só
-  para equipe, novo), chave do storage aleatória, nome cifrado, tipo pelo conteúdo, tamanho, hash do cifrado, varredura
-  (sempre `CLEAN` no que é gravado), instante.
+  para equipe, novo), número sequencial (só para denunciante, novo), chave do storage aleatória, nome cifrado (só para
+  equipe), tipo pelo conteúdo, tamanho, hash do cifrado, varredura (sempre `CLEAN` no que é gravado), instante.
 - **Objeto no storage**: bytes cifrados (STREAM v1), sem metadado legível; existe só com linha correspondente ou com
   verificação agendada.
 - **Anexo público** (projeção): id opaco, nome, tipo, tamanho, autor em código, id público da mensagem, data.
@@ -417,8 +425,9 @@ bloqueada; conferir quem enviou, visibilidade para o denunciante (só com mensag
 - **SC-004**: Com o antivírus indisponível, 100% dos envios são recusados sem gravar nada.
 - **SC-005**: Em 100% das falhas simuladas depois da gravação do objeto, o objeto é removido (na hora ou pela verificação
   agendada) e nenhum objeto fica sem registro.
-- **SC-006**: Com o teto de processamentos simultâneos ocupado por arquivos no limite de tamanho, a memória do processo
-  fica abaixo de um teto previsível (teto × 3 × tamanho máximo mais a base), medido em teste.
+- **SC-006**: Com o teto de 4 processamentos simultâneos ocupado por arquivos de 10 MB (inclusive imagens no limite de
+  24 MP), o crescimento da memória do processo fica abaixo de 4 × (3 × 10 MB + 100 MB de decodificação) = 520 MB, medido
+  em teste obrigatório.
 - **SC-007**: Em 100% das respostas públicas testadas, não há horário, nome ou id de pessoa da equipe, id interno de anexo
   nem estado de varredura; anexos internos da equipe nunca aparecem.
 - **SC-008**: Um arquivo de 10 MB é aceito e fica disponível para download em até 10 segundos no ambiente de referência.
@@ -427,30 +436,29 @@ bloqueada; conferir quem enviou, visibilidade para o denunciante (só com mensag
 
 ## Assumptions
 
-- **Q1 — ATT-03 (upload pela equipe)**: não foi feita e não mudou; proposta: entra nesta feature (US6, P3), porque o
-  pipeline é o mesmo e o BREP-05 depende dela. Se o usuário preferir, sai sem afetar as demais histórias.
-- **Q2 — Visibilidade dos anexos da equipe para o denunciante**: proposta: só os ligados a uma mensagem da equipe (o
-  documento "enviado" ao denunciante); os demais são evidência interna, como as notas. O backlog só diz "anexos da
-  própria denúncia".
-- **Q3 — Onde ficam os limites**: o backlog pede os dois em `settings`. Proposta: quantidade do denunciante por denúncia
-  em `settings` (`attachments.reporterMaxFiles`, padrão 5, de 1 a 20, editada pelo Administrador) e tamanho por arquivo
-  no ambiente (`MAX_ATTACHMENT_BYTES`, já existe, padrão 10 MB, teto 25 MB), porque o limite precisa ser igual ao do
-  proxy e ao da leitura do corpo, fixados na inicialização. Teto de anexos da equipe: 50 por denúncia, fixo.
-- **Q4 — Nome original**: o backlog pede o nome cifrado, e não descartado. Proposta: cifrado, higienizado e mostrado à
-  equipe e ao denunciante, porque ajuda a equipe a identificar o documento. Risco: o nome pode identificar o denunciante
-  (por exemplo, nome de usuário do aparelho); o portal avisa (PNEW-07). Alternativa: descartar e nomear "anexo-N.ext".
-- **Q5 — Anexo sozinho em `AWAITING_REPORTER`**: não muda o status; só a mensagem devolve a denúncia à análise (D88). O
-  portal envia a mensagem e depois o anexo ligado a ela.
-- **Q6 — Limite de frequência do denunciante**: decisão nova sobre abuso (princípio IX, D15), no molde da D90: por
-  denúncia (derivação secreta) e global, janela fixa, 429 sem trilha, padrão proposto 10 a cada 15 min por denúncia e 30
-  por minuto no total; teto de 4 processamentos simultâneos.
+- **Q1 — ATT-03 (upload pela equipe)**: não foi feita e não mudou; entra nesta feature (US6, P3), decisão do usuário.
+- **Q2 — Visibilidade dos anexos da equipe para o denunciante** (decisão do usuário): só os ligados a uma mensagem da
+  equipe (o documento "enviado" ao denunciante); os demais são evidência interna, como as notas.
+- **Q3 — Onde ficam os limites** (decisão do usuário): quantidade do denunciante por denúncia em `settings`
+  (`attachments.reporterMaxFiles`, padrão 5, de 1 a 20, editada pelo Administrador) e tamanho por arquivo no ambiente
+  (`MAX_ATTACHMENT_BYTES`, padrão 10 MB, teto 25 MB), porque precisa ser igual ao do proxy e ao da leitura do corpo,
+  fixados na inicialização. Teto de anexos da equipe: 50 por denúncia, fixo.
+- **Q4 — Nome original** (decisão do usuário): os anexos do denunciante perdem o nome original, que não é guardado, e
+  aparecem como `anexo-N.ext` (N sequencial por denúncia entre os anexos do denunciante, extensão do tipo detectado),
+  porque o nome pode identificar o denunciante (nome de usuário, aparelho). Os anexos da equipe mantêm o nome original
+  higienizado, cifrado.
+- **Q5 — Anexo sozinho em `AWAITING_REPORTER`** (decisão do usuário): não muda o status; só a mensagem devolve a
+  denúncia à análise (D88). O portal envia a mensagem e depois o anexo ligado a ela.
+- **Q6 — Limite de frequência do denunciante** (decisão do usuário): decisão nova sobre abuso (princípio IX, terceira
+  exceção à D15), no molde da D90: por denúncia (derivação secreta) e global, janela fixa, 429 sem trilha, 10 a cada
+  15 min por denúncia e 30 por minuto no total; teto de 4 processamentos simultâneos.
 - **Varredura síncrona**: a varredura acontece no próprio envio (backlog), então só arquivos limpos são gravados e a
   varredura dos registros é sempre `CLEAN`; o campo continua na resposta administrativa porque o BREP-05 pede o
   resultado. Arquivos recusados não são guardados; a recusa fica só na trilha.
 - **Processamento em memória**: remover metadados exige o arquivo inteiro (o PDF tem o índice no fim; a imagem é
   decodificada), e arquivo temporário em disco ficaria em claro. Então o arquivo é lido em memória até o limite (a
   leitura para no limite), com teto de processamentos simultâneos; a cifragem e a gravação seguem em fluxo. Memória
-  máxima previsível = teto × (arquivo + resultado + decodificação limitada).
+  máxima previsível = teto × (arquivo + resultado + decodificação limitada a 24 MP, SC-006).
 - **Ordem antivírus → metadados**: o antivírus olha o arquivo original, antes de qualquer biblioteca abrir o conteúdo,
   para reduzir a exposição a arquivos maliciosos feitos para explorar o decodificador.
 - **Caminho do download da equipe**: `GET /api/admin/v1/reports/:id/attachments/:attachmentId/content` em vez de

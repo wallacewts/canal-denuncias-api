@@ -1,7 +1,7 @@
 # Research: Anexos de evidência
 
-Base: `docs/tarefas/11-attachments.md` (ATT-01 a ATT-05), ADR até a D92 (a D92 foi registrada em paralelo pela CAT-05;
-os números das decisões desta feature são provisórios e conferidos na T001), contratos das features 007, 010 e 012,
+Base: `docs/tarefas/11-attachments.md` (ATT-01 a ATT-05), ADR até a D93 (D92 e D93 registradas em paralelo pela CAT-05 e
+pela CASE-09; as decisões desta feature são D94 a D100), contratos das features 007, 010 e 012,
 código existente (`src/modules/attachments/entities/attachment.entity.ts`, `src/infra/storage/storage.service.ts`,
 `src/modules/crypto/{stream-cipher,data-key.service,encryption-context}.ts`, `src/infra/queue/*`,
 `src/modules/messages/{message-public-id,reporter-message-throttle.guard}.ts`,
@@ -58,7 +58,7 @@ explícita para um binário desconhecido não passar como texto.
 ## R3. Remoção de metadados (FR-004)
 
 **Decision (imagens)**: `sharp` (versão exata; binários pré-compilados para `linuxmusl-x64`, sem compilar na imagem):
-`sharp(buf, { limitInputPixels: 40_000_000, failOn: 'error', sequentialRead: true }).rotate()` e reencode no mesmo
+`sharp(buf, { limitInputPixels: 24_000_000, failOn: 'error', sequentialRead: true }).rotate()` e reencode no mesmo
 formato (`jpeg({ quality: 90 })` ou `png()`). O `sharp` não copia metadados para a saída sem `withMetadata`/`keepMetadata`
 (EXIF, GPS, XMP, IPTC, ICC: converte para sRGB e descarta o perfil); o `.rotate()` aplica a orientação antes. Bytes depois
 do fim da imagem (poliglotas) somem no reencode. Bomba de descompressão → `limitInputPixels` → 415. Teste confere a saída
@@ -110,7 +110,7 @@ envio e falhar fechado).
 2. tipo (R2) → antivírus (R4) → metadados (R3) → nome higienizado (R7);
 3. `id = newRecordId()`, `storageKey = randomUUID()` (v4: aleatório, sem instante embutido);
 4. agenda a verificação de órfão (R9) — sem Redis, 503 antes de gravar;
-5. **um** `withReportKey`: `RecordCipher.sealText` do nome (`attachments.original_name_enc:<id>`) e
+5. **um** `withReportKey`: `RecordCipher.sealText` do nome só para anexo da equipe (`attachments.original_name_enc:<id>`) e
    `createEncryptStream(dek, encryptionContext('attachments.object', id))` com `Readable.from(resultado)` canalizado para
    `StorageService.put(storageKey, …)`; o fluxo de cifra guarda a própria cópia da chave e a zera no fim (já é assim em
    `stream-cipher.ts`);
@@ -155,15 +155,21 @@ quantidade por envio (o wizard envia um por requisição, PNEW-07).
 
 ## R7. Nome original (FR-006; Q4)
 
-**Decision**: `sanitizeFileName(raw, ext)`: só o último segmento depois de `/` ou `\`, normalização NFC, sem caracteres
-de controle (`\p{Cc}`), de formatação e direção (`\p{Cf}`, inclui U+202E) nem `"`; espaços colapsados; extensão trocada
-pela do tipo real; até 255 caracteres (corta o radical, mantém a extensão); vazio → `anexo.<ext>`. O nome higienizado é
-cifrado (`attachments.original_name_enc:<id>`) e devolvido nas listas; no `Content-Disposition`, `filename="<ASCII com
-caracteres fora trocados por _>"` e `filename*=UTF-8''<percent-encoded>` (RFC 6266/8187).
+**Decision (Q4, decisão do usuário)**: o nome enviado pelo **denunciante** é descartado: não é guardado, cifrado nem
+logado; o anexo recebe `reporter_seq` (1, 2, …) gravado com a denúncia travada (`max + 1` entre os anexos `REPORTER` da
+denúncia, `UNIQUE (report_id, reporter_seq)`) e aparece como `anexo-<seq>.<ext do tipo detectado>`. O nome enviado pela
+**equipe** passa por `sanitizeFileName(raw, ext)`: só o último segmento depois de `/` ou `\`, normalização NFC, sem
+caracteres de controle (`\p{Cc}`), de formatação e direção (`\p{Cf}`, inclui U+202E) nem `"`; espaços colapsados;
+extensão trocada pela do tipo real; até 255 caracteres (corta o radical, mantém a extensão); vazio → `anexo.<ext>`; é
+cifrado (`attachments.original_name_enc:<id>`). No `Content-Disposition`, `filename="<ASCII com caracteres fora trocados
+por _>"` e `filename*=UTF-8''<percent-encoded>` (RFC 6266/8187).
 
-**Rationale**: o backlog pede o nome cifrado e higienizado; trocar a extensão evita que um nome engane quem baixa.
+**Rationale**: o nome do arquivo do denunciante pode identificá-lo (nome de usuário, aparelho, padrão de nomes); a
+equipe não é anônima e o nome dela ajuda a identificar o documento; trocar a extensão evita que um nome engane quem
+baixa.
 
-**Alternatives considered**: descartar o nome (`anexo-N.ext`) — alternativa da Q4.
+**Alternatives considered**: guardar o nome do denunciante cifrado (backlog original; recusado pelo usuário); N calculado
+na leitura por `row_number` (muda se a ordem empatar; a coluna fica estável e conferida no banco).
 
 ## R8. Ids públicos, visibilidade e listas (FR-014, FR-016, FR-028; Q2)
 
@@ -191,7 +197,8 @@ no máximo, e o portal quer a lista inteira).
 **Decision**: fila nova `attachments` (`QUEUES.attachments`), job `attachment-orphan-check` com
 `jobPayloadSchema({ storageKey: z.uuid() })`, `jobId = attachment-orphan:<storageKey>`, atraso
 `ATTACHMENT_ORPHAN_CHECK_DELAY_SECONDS` (padrão 3.600), agendado com `addValidatedJob` **antes** do `put`. Processador
-`AttachmentOrphanProcessor` (primeiro `WorkerHost` da API) com `systemJob()`: sem linha com a chave → `StorageService.delete`
+`AttachmentOrphanProcessor` (primeiro `WorkerHost` da API; roda no próprio processo da API, em toda instância, sem serviço de worker separado —
+registrado na decisão) com `systemJob()`: sem linha com a chave → `StorageService.delete`
 (idempotente). `AttachmentsService.deleteAllForReport(reportId)`: lê as chaves da denúncia e chama `deleteMany`
 (o `DeleteObjects` do S3 não falha para chave inexistente); não decifra nada nem apaga linhas; exportado pelo
 `AttachmentsModule` para o RET-02.
@@ -230,8 +237,10 @@ fim (o 500 viria depois do conteúdo); rota plana `/attachments/:id/content` (ex
 
 **Decision**: migration `AttachmentsIntake`:
 
-- `uploaded_by_id uuid NULL` FK → `users` com CHECK `attachment_uploader_consistency` (presente se, e somente se,
-  `STAFF`);
+- `uploaded_by_id uuid NULL` FK → `users`, `reporter_seq smallint NULL` e `original_name_enc` passando a aceitar nulo,
+  com CHECK `attachment_uploader_consistency`: `REPORTER` ⇔ `uploaded_by_id` nulo, `reporter_seq` presente e
+  `original_name_enc` nulo; `STAFF` ⇔ `uploaded_by_id` e `original_name_enc` presentes e `reporter_seq` nulo; `UNIQUE
+(report_id, reporter_seq)`;
 - CHECK `attachment_scan_clean` (`scan_status = 'CLEAN'`) e padrão `CLEAN`;
 - CHECK `attachment_mime_allowed` (os 4 tipos), `attachment_size_max` (`size_bytes <= 26214400`),
   `attachment_hash_format` (`^[0-9a-f]{64}$`), `attachment_storage_key_format` (UUID);

@@ -37,7 +37,8 @@ anexos do denunciante por denúncia. Status: aceita enquanto `canReply` de `/me/
 ```text
 PublicAttachment = {
   id: string,                    // opaco e estável (22 caracteres base64url); não é o id interno
-  name: string,                  // nome higienizado, extensão do tipo real
+  name: string,                  // denunciante: `anexo-N.ext` (N por denúncia, extensão do tipo detectado; o nome
+                                 // enviado nunca é guardado); equipe: nome original higienizado, extensão do tipo real
   mimeType: 'application/pdf' | 'image/png' | 'image/jpeg' | 'text/plain',
   sizeBytes: number,             // do arquivo guardado (sem metadados)
   author: 'REPORTER' | 'TEAM',   // rótulo "Equipe de apuração" no front
@@ -46,7 +47,7 @@ PublicAttachment = {
 }
 ```
 
-### `POST /api/admin/v1/reports/:id/attachments` (ATT-03, se confirmada)
+### `POST /api/admin/v1/reports/:id/attachments` (ATT-03)
 
 `@Can(ReportsPolicy, 'treatAny')`; `resolve` com `reports.treat` (404 igual; 410 expurgada); 403 sem `reports.treat` (DPO,
 Administrador). `messageId`: UUID de mensagem da equipe da mesma denúncia (sem ele, anexo interno, invisível ao
@@ -70,7 +71,7 @@ Funciona com a denúncia encerrada.
 ```text
 StaffAttachment = {
   id: string,                                                       // UUID
-  name: string,
+  name: string,                                                     // mesma regra do PublicAttachment
   mimeType: 'application/pdf' | 'image/png' | 'image/jpeg' | 'text/plain',
   sizeBytes: number,
   uploadedBy: { type: 'REPORTER' } | { type: 'STAFF', id: string, name: string },
@@ -96,8 +97,9 @@ o mesmo 404 (sem `code`). 401/503 como as demais rotas do denunciante.
 ### `GET /api/admin/v1/reports/:id/attachments/:attachmentId/content`
 
 **Diverge do backlog** (`GET /api/admin/v1/attachments/:id/content`): o escopo (`resolve` com `reports.read`, `content:
-true`) roda antes de qualquer consulta ao anexo. Anexo de outra denúncia ou inexistente: o mesmo 404 do `resolve`; 410
-expurgada; 401 sem sessão; 403 sem `reports.read`.
+true`) roda antes de qualquer consulta ao anexo. Denúncia inexistente ou fora do escopo: o 404 do `resolve` (com
+`ACCESS_DENIED`). Denúncia no escopo e anexo inexistente ou de outra denúncia: 404 com o mesmo corpo, sem `ACCESS_DENIED`.
+`:attachmentId` que não é UUID: 400. 410 expurgada; 401 sem sessão; 403 sem `reports.read`.
 
 ## Interno (sem rota)
 

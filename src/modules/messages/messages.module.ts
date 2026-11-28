@@ -8,6 +8,7 @@ import { PublicTrackingModule } from '../public-tracking/public-tracking.module.
 import { ReportsModule } from '../reports/reports.module.js';
 import { Message } from './entities/message.entity.js';
 import { REPORTER_MESSAGE_RATE_LIMITS, reporterMessageRateLimitsFromEnv } from './reporter-message-rate-limits.js';
+import { ReporterMessageThrottleGuard } from './reporter-message-throttle.guard.js';
 import { ReporterMessagesController } from './reporter-messages.controller.js';
 import { ReporterMessagesService } from './reporter-messages.service.js';
 import { StaffMessagesController } from './staff-messages.controller.js';
@@ -29,6 +30,7 @@ import { StaffMessagesService } from './staff-messages.service.js';
   controllers: [ReporterMessagesController, StaffMessagesController],
   providers: [
     ReporterMessagesService,
+    ReporterMessageThrottleGuard,
     StaffMessagesService,
     { provide: REPORTER_MESSAGE_RATE_LIMITS, inject: [ConfigService], useFactory: reporterMessageRateLimitsFromEnv },
   ],

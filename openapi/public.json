@@ -351,6 +351,16 @@
             },
             "description": "códigos: REPORT_CLOSED, MESSAGE_LIMIT_REACHED"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "códigos: TOO_MANY_MESSAGES (limite por denúncia ou global; `Retry-After` em segundos, sem trilha)"
+          },
           "503": {
             "content": {
               "application/json": {

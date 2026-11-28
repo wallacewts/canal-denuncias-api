@@ -153,13 +153,13 @@ sentOn }] }`; autor `REPORTER`/`TEAM`; nenhum nome, id de pessoa ou UUID interno
 
 ## Phase 7: User Story 5 - Limite de envio do denunciante (P2)
 
-- [ ] T025 [P] [US5] E2e `test/messages/rate-limit.e2e-spec.ts` com prefixo e números próprios: acima do limite por
+- [x] T025 [P] [US5] E2e `test/messages/rate-limit.e2e-spec.ts` com prefixo e números próprios: acima do limite por
       denúncia → 429 `TOO_MANY_MESSAGES` com `Retry-After`, sem chamada ao Vault (espião no `KEY_SERVICE`), sem mensagem e
       sem trilha; outra denúncia não afetada; global → 429 para todas; chaves do Redis só `report:<hex>` e `global` (sem id
       da denúncia, protocolo, IP ou texto); sem credencial → 401 sem contar; Redis indisponível → 503; teto de 500 (500
       mensagens preparadas por fábrica) → 409 `MESSAGE_LIMIT_REACHED` e a equipe ainda escreve; `Cache-Control: no-store`
       no 429; limpeza só das próprias chaves
-- [ ] T026 [US5] `src/modules/messages/reporter-message-throttle.guard.ts` (R5, `RedisThrottlerStorage`, HMAC
+- [x] T026 [US5] `src/modules/messages/reporter-message-throttle.guard.ts` (R5, `RedisThrottlerStorage`, HMAC
       `throttle-report`) e `reporter-message-route.ts` (`ReporterMessageRoute()` = `ReporterRoute()` + guarda + `@ApiErrors`
       do 429, na ordem certa); o `@Post('messages')` passa a usá-lo; teto já no serviço (T014); `npm run openapi:export`
 

@@ -12,6 +12,7 @@ import {
   type PublicMessageList,
 } from './messages.responses.js';
 import { messageSchema, type MessageInput } from './messages.schemas.js';
+import { ReporterMessageRoute } from './reporter-message-route.js';
 import { ReporterMessagesService } from './reporter-messages.service.js';
 
 /**
@@ -38,7 +39,7 @@ export class ReporterMessagesController {
 
   @Post('messages')
   @HttpCode(201)
-  @ReporterRoute()
+  @ReporterMessageRoute()
   @ApiCreatedResponse({
     description:
       'Mensagem gravada (texto cifrado com a chave da denúncia), no formato da leitura: autor `REPORTER` e só a data. ' +

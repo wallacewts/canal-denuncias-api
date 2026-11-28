@@ -119,7 +119,7 @@ uma categoria e conferir que some.
 
 ### Tests for User Story 4 ⚠️
 
-- [ ] T017 [P] [US4] Teste em tabela `src/modules/catalog/sla.spec.ts` (R8): `RECEIVED` e `IN_TRIAGE` → `since` mais
+- [x] T017 [P] [US4] Teste em tabela `src/modules/catalog/sla.spec.ts` (R8): `RECEIVED` e `IN_TRIAGE` → `since` mais
       `triageHours`; `UNDER_INVESTIGATION` → mais `investigationDays × 24 h`; `AWAITING_REPORTER` → `dueAt` nulo e
       `reporterReplyDueAt` mais `replyDeadlineDays`; retomada (saída de `AWAITING_REPORTER` em `r`) recalcula a partir de
       `r`; `CONCLUDED`, `INVALID`, `ARCHIVED` → ambos nulos; borda de fim de mês e de horário de verão (intervalos fixos
@@ -127,7 +127,7 @@ uma categoria e conferir que some.
 
 ### Implementation for User Story 4
 
-- [ ] T018 [US4] `computeDeadlines` em `src/modules/catalog/sla.ts`, exportado pelo módulo (depois do T005, T017)
+- [x] T018 [US4] `computeDeadlines` em `src/modules/catalog/sla.ts`, exportado pelo módulo (depois do T005, T017)
 
 **Checkpoint**: reports e case-management têm o cálculo pronto.
 

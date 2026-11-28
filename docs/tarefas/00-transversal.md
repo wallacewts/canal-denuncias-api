@@ -221,3 +221,19 @@ O anonimato também depende do proxy. Entregar uma configuração de referência
 - [x] Sem access log para `/api/public/`. Access log com IP permitido só em `/api/admin/`.
 - [x] TLS 1.2 ou superior (de preferência 1.3), HSTS, limite de tamanho de corpo compatível com os anexos.
 - [x] `X-Forwarded-For` removido das rotas públicas antes de chegar na API.
+
+### TRV-13 · Ajustes de contrato pedidos pelo front
+
+**Estimativa:** P · **Marco:** MVP · **Depende de:** TRV-11
+
+Divergências entre o `openapi/admin.json` e o comportamento real, achadas pelo front (features 008 e 010 do
+backoffice, 28/11/2026). O front segue sem depender delas.
+
+**Critérios de aceite**
+
+- [ ] `Retry-After` declarado no 429 de `POST /auth/sign-in` e `POST /auth/mfa/challenge` (a API já envia, em segundos).
+- [ ] `PUT /settings/:key`: `value` como inteiro no schema e 400 com `code` estável.
+- [ ] `POST /categories`: `code` com `minLength` coerente com a regex (pelo menos 2 caracteres).
+- [ ] 503 (cofre de chaves indisponível) documentado nas outras rotas que cifram: notas, mensagens e `access-blocks`.
+- [ ] Decidir se `POST /reports/:id/access-blocks` deve recusar pessoa desativada, Administrador ou Auditor sem perfil
+      de leitura de denúncias (hoje aceita qualquer pessoa existente).

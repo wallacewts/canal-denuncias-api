@@ -61,7 +61,7 @@ claro; nenhuma habilidade, perfil ou método de política novo.
       bloqueio ativo) e `FACTS_SQL` em `src/modules/access-control/report-access.service.ts` (depois de T004, T006)
 - [x] T008 `src/modules/crypto/encryption-context.ts`, `src/modules/audit/audit-action.enum.ts` e
       `src/modules/audit/audit-metadata.schemas.ts` (depois de T005)
-- [ ] T009 [P] Fábricas em `test/support/factories.ts`: `blockReport` com id, motivo opcional e `releasedAt`;
+- [x] T009 [P] Fábricas em `test/support/factories.ts`: `blockReport` com id, motivo opcional e `releasedAt`;
       `assignReport(ds, reportId, userId, by)` (atribuição aberta + `assigned_to_id`); `createBareReport` coerente com os CHECKs novos (`closed_at`, `retention_until`, `due_at` por status);
       `test/support/factories.e2e-spec.ts` atualizado; `test/case-management/support.ts` (`createCaseApp()` com
       `REPORTS_CLOCK` substituível, sessões de Gestora, Analistas, DPO e Administrador, `caseState()` helper)
@@ -73,11 +73,11 @@ claro; nenhuma habilidade, perfil ou método de política novo.
 
 ## Phase 3: User Story 1 - Transições de status (P1) 🎯 MVP
 
-- [ ] T012 [P] [US1] Unitário `src/modules/case-management/report-state-machine.spec.ts`: os 49 pares (aceitos e
+- [x] T012 [P] [US1] Unitário `src/modules/case-management/report-state-machine.spec.ts`: os 49 pares (aceitos e
       recusados), habilidade, requisitos e pré-condições de cada regra; `transitionsFrom`
-- [ ] T013 [P] [US1] Unitário `src/modules/case-management/case-state.spec.ts`: `allowedTransitions` por perfil e
+- [x] T013 [P] [US1] Unitário `src/modules/case-management/case-state.spec.ts`: `allowedTransitions` por perfil e
       escopo (Gestora, Analista atribuída e não atribuída, Gestora+Analista, DPO vazio), `requires` e `unmet`
-- [ ] T014 [P] [US1] E2e `test/case-management/transitions.e2e-spec.ts`: cada transição da tabela pela rota com o perfil
+- [x] T014 [P] [US1] E2e `test/case-management/transitions.e2e-spec.ts`: cada transição da tabela pela rota com o perfil
       certo; recusas 409 `INVALID_TRANSITION` (com `details` só códigos), 403 (Analista em triagem, DPO, Administrador sem
       perfil), 404 (não atribuída, bloqueado), 400 de cada requisito e pré-condição; `UNDER_INVESTIGATION →
 AWAITING_REPORTER` aceita sem mensagem (D82); prazos e `reply_due_at` pelo relógio;
@@ -86,32 +86,32 @@ AWAITING_REPORTER` aceita sem mensagem (D82); prazos e `reply_due_at` pelo reló
       `REPORT_STATUS_CHANGED` com `from`, `to`, `outcome`; resposta `ReportCaseState`; 410 com justificativa em expurgada;
       Vault indisponível → 503 sem gravar; falha da trilha desfaz tudo; o andamento público (feature 010) reflete a
       transição
-- [ ] T015 [P] [US1] E2e `test/case-management/concurrency.e2e-spec.ts`: duas transições simultâneas (20 repetições)
+- [x] T015 [P] [US1] E2e `test/case-management/concurrency.e2e-spec.ts`: duas transições simultâneas (20 repetições)
       → uma 200 e uma 409 `REPORT_CHANGED`, uma linha de histórico e um registro na trilha; `from` desatualizado → 409;
       Analista desatribuída ou bloqueada entre a leitura e a gravação → 409; responsável retirada entre leitura e
       gravação de `IN_TRIAGE → UNDER_INVESTIGATION` → 409; gancho pelo `overrideProvider(CASE_STATE_READER)` que roda o
       SQL do teste depois da leitura real (research R11)
-- [ ] T015b [P] [US1] E2e `test/case-management/reporter-transition.e2e-spec.ts` com fixture
+- [x] T015b [P] [US1] E2e `test/case-management/reporter-transition.e2e-spec.ts` com fixture
       `test/support/fixtures/case-transition-fixture.module.ts` (`@PublicApi`, só de teste) que chama
       `CaseTransitions.apply` com ator denunciante: `AWAITING_REPORTER → UNDER_INVESTIGATION` grava histórico `REPORTER`
       sem usuário, prazo da equipe pela retomada, `reply_due_at` nulo e trilha com ator denunciante, IP e user-agent
       nulos; outra transição com ator denunciante → erro interno sem gravar (FR-006, research R10)
-- [ ] T016 [P] [US1] Contrato `test/openapi/case-contract.e2e-spec.ts` (`describe` das transições e do detalhe):
+- [x] T016 [P] [US1] Contrato `test/openapi/case-contract.e2e-spec.ts` (`describe` das transições e do detalhe):
       respostas reais validadas pelo schema publicado; detalhe com `replyDueAt`, `retentionUntil`, `allowedTransitions`
-- [ ] T017 [US1] `src/modules/case-management/report-state-machine.ts` (R1)
-- [ ] T018 [US1] `src/modules/case-management/case.schemas.ts` (corpo da transição; `text({ min: 1, max: 2000 })` + não só
+- [x] T017 [US1] `src/modules/case-management/report-state-machine.ts` (R1)
+- [x] T018 [US1] `src/modules/case-management/case.schemas.ts` (corpo da transição; `text({ min: 1, max: 2000 })` + não só
       espaços) e `case.responses.ts` (`ReportCaseState`, `CaseTransition`)
-- [ ] T019 [US1] `src/modules/case-management/case-state.ts` só com funções puras e o SQL das colunas
+- [x] T019 [US1] `src/modules/case-management/case-state.ts` só com funções puras e o SQL das colunas
       (`CASE_STATE_COLUMNS`, `allowedTransitions`, `toCaseState`), sem provider nem import de módulo (research R7); e
       `case-state.reader.ts` (provider `CASE_STATE_READER` com a leitura real, research R11)
-- [ ] T020 [US1] `src/modules/case-management/case-transitions.ts` (gravação condicionada interna, histórico, trilha;
+- [x] T020 [US1] `src/modules/case-management/case-transitions.ts` (gravação condicionada interna, histórico, trilha;
       ator denunciante só na volta de `AWAITING_REPORTER`) e `transition.service.ts` (resolve, validação, snapshot,
       `computeDeadlines`, `retentionUntil`, cifragem antes da transação)
-- [ ] T021 [US1] `src/modules/case-management/case-admin.controller.ts` (`@AdminApi('reports')`,
+- [x] T021 [US1] `src/modules/case-management/case-admin.controller.ts` (`@AdminApi('reports')`,
       `@Post(':id/transitions')`, `@Can(ReportsPolicy, 'treatAny')`, `@ApiErrors` com os códigos) e
       `case-management.module.ts` (importa `AccessControlModule`, `AuditModule`, `CryptoModule`, `CatalogModule`,
       `ReportsModule`, `RetentionModule`; exporta `CaseTransitions`)
-- [ ] T022 [US1] Detalhe: `src/modules/reports/reports.responses.ts` e `reports-query.service.ts` com `replyDueAt`,
+- [x] T022 [US1] Detalhe: `src/modules/reports/reports.responses.ts` e `reports-query.service.ts` com `replyDueAt`,
       `retentionUntil` e `allowedTransitions` (sem dependência circular: `case-state.ts` sem importar o módulo de
       reports); `test/reports/detail.e2e-spec.ts` e `test/openapi/reports-contract.e2e-spec.ts` ajustados;
       `npm run openapi:export`

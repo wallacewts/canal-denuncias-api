@@ -3,6 +3,7 @@ import { Priority } from '../../common/enums/priority.enum.js';
 import { ReportOutcome } from '../../common/enums/report-outcome.enum.js';
 import { ReportStatus } from '../../common/enums/report-status.enum.js';
 import { ReporterType } from '../../common/enums/reporter-type.enum.js';
+import { caseTransitionSchema } from '../case-management/case.responses.js';
 import { ReportContentV1Schema } from './report-content.js';
 
 /** Respostas das denúncias (contracts/denuncias-api.md): fonte do schema publicado no OpenAPI. Objetos fechados. */
@@ -50,6 +51,10 @@ export const reportDetailSchema = reportSummarySchema.extend({
   hasIdentity: z.boolean(),
   outcome: z.enum(ReportOutcome).nullable(),
   closedAt: z.iso.datetime().nullable(),
+  // Gestão do caso (feature 011, D86): prazo de resposta do denunciante, data de expurgo e o que quem lê pode fazer.
+  replyDueAt: z.iso.datetime().nullable(),
+  retentionUntil: z.iso.datetime().nullable(),
+  allowedTransitions: z.array(caseTransitionSchema).max(7),
   content: ReportContentV1Schema.omit({ v: true }),
 });
 export type ReportDetail = z.infer<typeof reportDetailSchema>;

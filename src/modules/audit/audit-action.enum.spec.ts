@@ -56,9 +56,10 @@ const AUDIT_01 = [
 describe('Catálogo da auditoria (AUDIT-01, D45)', () => {
   const actions = Object.values(AuditAction);
 
-  it('contém as ações da AUDIT-01, mais KEYS_REWRAP_RUN, AUDIT_LOG_PURGED e AUTH_PASSWORD_CHANGE_FAILED', () => {
+  it('contém as ações da AUDIT-01, mais KEYS_REWRAP_RUN, AUDIT_LOG_PURGED, AUTH_PASSWORD_CHANGE_FAILED e REPORT_ACCESS_BLOCKS_VIEWED', () => {
     expect(new Set(actions).size).toBe(actions.length);
-    const extra = ['KEYS_REWRAP_RUN', 'AUDIT_LOG_PURGED', 'AUTH_PASSWORD_CHANGE_FAILED'];
+    // REPORT_ACCESS_BLOCKS_VIEWED: lista dos bloqueios ativos com motivo (feature 011, D85).
+    const extra = ['KEYS_REWRAP_RUN', 'AUDIT_LOG_PURGED', 'AUTH_PASSWORD_CHANGE_FAILED', 'REPORT_ACCESS_BLOCKS_VIEWED'];
     expect(actions).toEqual(expect.arrayContaining([...AUDIT_01, ...extra]));
     expect(actions).toHaveLength(AUDIT_01.length + extra.length);
   });

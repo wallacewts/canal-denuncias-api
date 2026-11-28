@@ -15,6 +15,7 @@ import { ReportAccessService } from '../access-control/report-access.service.js'
 import { scopeReportsFor } from '../access-control/report-scope.js';
 import { AuditAction, AuditResourceType } from '../audit/audit-action.enum.js';
 import { AuditService } from '../audit/audit.service.js';
+import { allowedTransitions } from '../case-management/case-state.js';
 import { ContentUnavailableError } from '../crypto/crypto.errors.js';
 import { DataKeyService } from '../crypto/data-key.service.js';
 import { encryptionContext } from '../crypto/encryption-context.js';
@@ -47,6 +48,8 @@ interface DetailRow extends SummaryRow {
   has_identity: boolean;
   outcome: ReportOutcome | null;
   closed_at: Date | null;
+  reply_due_at: Date | null;
+  retention_until: Date | null;
   wrapped_dek: Buffer | null;
   content_enc: Buffer | null;
 }
@@ -110,6 +113,8 @@ export class ReportsQueryService {
       .addSelect('r.has_identity', 'has_identity')
       .addSelect('r.outcome', 'outcome')
       .addSelect('r.closed_at', 'closed_at')
+      .addSelect('r.reply_due_at', 'reply_due_at')
+      .addSelect('r.retention_until', 'retention_until')
       .addSelect('r.wrapped_dek', 'wrapped_dek')
       .addSelect('r.content_enc', 'content_enc')
       .where('r.id = :id', { id })
@@ -130,6 +135,24 @@ export class ReportsQueryService {
       hasIdentity: row.has_identity,
       outcome: row.outcome,
       closedAt: row.closed_at ? row.closed_at.toISOString() : null,
+      replyDueAt: row.reply_due_at ? row.reply_due_at.toISOString() : null,
+      retentionUntil: row.retention_until ? row.retention_until.toISOString() : null,
+      allowedTransitions: allowedTransitions(
+        user,
+        {
+          id: row.id,
+          status: row.status,
+          outcome: row.outcome,
+          priority: row.priority,
+          assigned_to_id: row.assignee_id,
+          assignee_name: row.assignee_name,
+          due_at: row.due_at,
+          reply_due_at: row.reply_due_at,
+          closed_at: row.closed_at,
+          retention_until: row.retention_until,
+        },
+        facts.blockedForUser,
+      ),
       content: rest,
     };
   }

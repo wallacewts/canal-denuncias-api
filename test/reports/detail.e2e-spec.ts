@@ -29,6 +29,7 @@ const CONTENT: ReportContentV1 = {
 };
 const { v: _v, ...EXPECTED_CONTENT } = CONTENT;
 const DETAIL_KEYS = [
+  'allowedTransitions',
   'assignedTo',
   'category',
   'closedAt',
@@ -41,7 +42,9 @@ const DETAIL_KEYS = [
   'priority',
   'protocol',
   'receivedAt',
+  'replyDueAt',
   'reporterType',
+  'retentionUntil',
   'status',
 ].sort();
 
@@ -124,6 +127,10 @@ describe('GET /api/admin/v1/reports/:id (e2e)', () => {
         hasIdentity: false,
         outcome: null,
         closedAt: null,
+        replyDueAt: null,
+        retentionUntil: null,
+        // Gestão do caso (feature 011): só a Gestora pode colocar em triagem.
+        allowedTransitions: who === manager ? [{ to: 'IN_TRIAGE', requires: [], unmet: [] }] : [],
         content: EXPECTED_CONTENT,
       });
       const text = JSON.stringify(res.body);

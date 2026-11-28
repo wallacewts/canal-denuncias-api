@@ -1,0 +1,24 @@
+import { z } from 'zod';
+import { ReportOutcome } from '../../common/enums/report-outcome.enum.js';
+import { ReportStatus } from '../../common/enums/report-status.enum.js';
+import { strictObject, text } from '../../common/validation/schemas.js';
+
+/** Entradas da gestão do caso (contracts/gestao-caso-api.md): fonte do schema publicado no OpenAPI. */
+
+const notBlank = (value: string) => value.trim().length > 0;
+/** Texto obrigatório, limitado e que não seja só espaços (mensagem fixa, sem o valor). */
+export const requiredText = (max: number) => text({ min: 1, max }).refine(notBlank, { message: 'Campo obrigatório' });
+
+/** Limites (spec, Assumptions): justificativa e motivo 2.000; nota 5.000 (CASE-06). */
+export const JUSTIFICATION_MAX = 2000;
+export const REASON_MAX = 2000;
+export const NOTE_MAX = 5000;
+
+/** Pedido de transição (CASE-02, D81): `from` opcional é o status que a tela mostrava. */
+export const transitionSchema = strictObject({
+  to: z.enum(ReportStatus),
+  outcome: z.enum(ReportOutcome).optional(),
+  justification: requiredText(JUSTIFICATION_MAX).optional(),
+  from: z.enum(ReportStatus).optional(),
+});
+export type TransitionInput = z.infer<typeof transitionSchema>;

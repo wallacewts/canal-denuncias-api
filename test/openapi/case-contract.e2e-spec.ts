@@ -1,0 +1,74 @@
+import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import request, { type Response } from 'supertest';
+import { Role } from '../../src/common/enums/role.enum.js';
+import { caseReport, createCaseApp, session, transition, type CaseApp } from '../case-management/support.js';
+import type { StaffSession } from '../users/support.js';
+import { checkJsonSchema, type JsonSchema } from './json-schema-check.js';
+
+interface Operation {
+  responses: Record<string, { description?: string; content?: Record<string, { schema: JsonSchema }> }>;
+}
+type Doc = { paths: Record<string, Record<string, Operation>>; components: { schemas: Record<string, JsonSchema> } };
+const adminDoc = () =>
+  JSON.parse(readFileSync(join(import.meta.dirname, '../../openapi/admin.json'), 'utf8')) as Doc;
+
+/** A resposta real bate com o status documentado e o schema publicado (sem schema: 204 sem corpo). */
+export function expectContract(method: string, path: string, res: Response): void {
+  const doc = adminDoc();
+  const op = doc.paths[path]?.[method];
+  expect(op, `${method.toUpperCase()} ${path} ausente no OpenAPI`).toBeDefined();
+  const documented = op!.responses[String(res.status)];
+  expect(documented, `${method.toUpperCase()} ${path} → ${res.status} não documentado`).toBeDefined();
+  if (res.status === 204) return;
+  const schema = documented.content?.['application/json']?.schema;
+  expect(schema, `${method.toUpperCase()} ${path} → ${res.status} sem schema`).toBeDefined();
+  expect(checkJsonSchema(res.body, schema!, doc.components?.schemas ?? {})).toEqual([]);
+}
+
+const BASE = '/api/admin/v1/reports';
+
+/**
+ * Contrato da gestão do caso (T016, contracts/gestao-caso-api.md, SC-008): respostas reais de cada rota validadas pelo
+ * schema publicado em `openapi/admin.json`, inclusive os erros com código.
+ */
+describe('Contrato OpenAPI da gestão do caso (e2e)', () => {
+  let t: CaseApp;
+  let manager: StaffSession;
+  let analyst: StaffSession;
+  let dpo: StaffSession;
+
+  beforeAll(async () => {
+    t = await createCaseApp();
+    manager = await session(t, Role.COMPLIANCE_MANAGER);
+    analyst = await session(t, Role.ANALYST);
+    dpo = await session(t, Role.DPO);
+  }, 120_000);
+
+  afterAll(async () => {
+    await t?.close();
+  });
+
+  it('transições: 200, 400 (validação e requisito), 403, 404, 409 e 410', async () => {
+    const path = `${BASE}/{id}/transitions`;
+    const id = await caseReport(t);
+    expectContract('post', path, await transition(t, manager, id, { to: 'IN_TRIAGE' }).expect(200));
+    expectContract('post', path, await transition(t, manager, id, { to: 'XQZ' }).expect(400));
+    expectContract('post', path, await transition(t, manager, id, { to: 'INVALID' }).expect(400));
+    expectContract('post', path, await transition(t, dpo, id, { to: 'INVALID' }).expect(403));
+    expectContract('post', path, await transition(t, analyst, id, { to: 'INVALID' }).expect(404));
+    expectContract('post', path, await transition(t, manager, randomUUID(), { to: 'INVALID' }).expect(404));
+    expectContract('post', path, await transition(t, manager, id, { to: 'ARCHIVED' }).expect(409));
+    const shredded = await caseReport(t, { status: 'IN_TRIAGE' });
+    await t.ds.query(`UPDATE reports SET shredded_at = now() WHERE id = $1`, [shredded]);
+    expectContract('post', path, await transition(t, manager, shredded, { to: 'INVALID', justification: 'x' }).expect(410));
+  });
+
+  it('detalhe com o estado do caso', async () => {
+    const id = await caseReport(t, { status: 'AWAITING_REPORTER', assignedToId: analyst.id });
+    const res = await request(t.app.getHttpServer()).get(`${BASE}/${id}`).set('Cookie', manager.cookie).expect(200);
+    expect(res.body.replyDueAt).toEqual(expect.any(String));
+    expectContract('get', `${BASE}/{id}`, res);
+  });
+});

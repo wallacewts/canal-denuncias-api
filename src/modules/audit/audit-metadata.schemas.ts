@@ -57,6 +57,9 @@ const SPECIFIC: Partial<Record<AuditAction, z.ZodType>> = {
   [AuditAction.REPORT_ACCESS_BLOCKS_VIEWED]: z.strictObject({ count: count() }),
   [AuditAction.INTERNAL_NOTE_CREATED]: z.strictObject({ reportId: z.uuid() }),
   [AuditAction.INTERNAL_NOTES_VIEWED]: z.strictObject({ count: count() }),
+  // Mensagens (feature 012, D91): só o id da denúncia e contagens; nunca o texto.
+  [AuditAction.MESSAGE_SENT]: z.strictObject({ reportId: z.uuid() }),
+  [AuditAction.MESSAGES_VIEWED]: z.strictObject({ count: count(), marked: count() }),
   [AuditAction.REPORT_LIST_VIEWED]: z.strictObject({
     filters: z.strictObject({
       status: z.enum(ReportStatus).optional(),

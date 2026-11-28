@@ -177,6 +177,24 @@ describe('validateEnv', () => {
       });
     });
 
+    it('usa os padrões aprovados do limite de envio de mensagens do denunciante (D90)', () => {
+      expect(validateEnv(baseEnv())).toMatchObject({
+        REPORTER_MESSAGE_RATE_LIMIT_REPORT_LIMIT: 10,
+        REPORTER_MESSAGE_RATE_LIMIT_REPORT_WINDOW_SECONDS: 900,
+        REPORTER_MESSAGE_RATE_LIMIT_GLOBAL_LIMIT: 120,
+        REPORTER_MESSAGE_RATE_LIMIT_GLOBAL_WINDOW_SECONDS: 60,
+      });
+    });
+
+    it.each([
+      ['REPORTER_MESSAGE_RATE_LIMIT_REPORT_LIMIT', '0'],
+      ['REPORTER_MESSAGE_RATE_LIMIT_REPORT_WINDOW_SECONDS', '-5'],
+      ['REPORTER_MESSAGE_RATE_LIMIT_GLOBAL_LIMIT', 'XQZ'],
+      ['REPORTER_MESSAGE_RATE_LIMIT_GLOBAL_WINDOW_SECONDS', '2.5'],
+    ])('%s inválido impede a subida', (name, value) => {
+      expect(() => validateEnv(baseEnv({ [name]: value }))).toThrow();
+    });
+
     it('aceita números trocados por ambiente', () => {
       const env = validateEnv(baseEnv({ TRACKING_RATE_LIMIT_GLOBAL_LIMIT: '30' }));
       expect(env.TRACKING_RATE_LIMIT_GLOBAL_LIMIT).toBe(30);

@@ -240,6 +240,33 @@ describe('Metadata por ação (AUDIT-05, D45)', () => {
     });
   });
 
+  describe('mensagens (feature 012, T003)', () => {
+    it('aceita os formatos do contrato', () => {
+      for (const [action, metadata] of [
+        [AuditAction.MESSAGE_SENT, { reportId: randomUUID() }],
+        [AuditAction.MESSAGES_VIEWED, { count: 0, marked: 0 }],
+        [AuditAction.MESSAGES_VIEWED, { count: 12, marked: 3 }],
+      ] as const) {
+        expect(() => validateAuditMetadata(action, metadata), action).not.toThrow();
+      }
+    });
+
+    it.each([SHORT, LONG])('recusa texto, campo a mais e negativos, sem eco (%#)', (text) => {
+      for (const [action, metadata] of [
+        [AuditAction.MESSAGE_SENT, { reportId: randomUUID(), body: text }],
+        [AuditAction.MESSAGE_SENT, { reportId: text }],
+        [AuditAction.MESSAGE_SENT, undefined],
+        [AuditAction.MESSAGES_VIEWED, { count: 1, marked: 0, body: text }],
+        [AuditAction.MESSAGES_VIEWED, { count: -1, marked: 0 }],
+        [AuditAction.MESSAGES_VIEWED, { count: 1, marked: -1 }],
+        [AuditAction.MESSAGES_VIEWED, { count: 1 }],
+      ] as const) {
+        const error = rejection(action, metadata);
+        expect(JSON.stringify(error)).not.toContain(text);
+      }
+    });
+  });
+
   describe('ações da equipe (feature 005, T009)', () => {
     it('USER_CREATED aceita forced ausente (cadastro pela API) e presente (create-admin)', () => {
       expect(() => validateAuditMetadata(AuditAction.USER_CREATED, { roles: [Role.ANALYST] })).not.toThrow();

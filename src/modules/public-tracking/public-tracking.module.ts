@@ -39,7 +39,8 @@ import { TrackingSessionsController } from './tracking-sessions.controller.js';
     { provide: TRACKING_RATE_LIMITS, inject: [ConfigService], useFactory: trackingRateLimitsFromEnv },
     TrackingThrottleGuard,
   ],
-  // A guarda e as credenciais servem às rotas do denunciante de outros módulos (mensagens, anexos).
-  exports: [ReporterSessions, ReporterSessionGuard],
+  // A guarda e as credenciais servem às rotas do denunciante de outros módulos (mensagens, anexos); o Redis, ao limite de
+  // envio de mensagens (D90).
+  exports: [ReporterSessions, ReporterSessionGuard, TRACKING_REDIS],
 })
 export class PublicTrackingModule {}

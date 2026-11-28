@@ -24,7 +24,8 @@ import { TransitionService } from './transition.service.js';
 
 /**
  * Gestão do caso (feature 011): máquina de estados, atribuição, prioridade, conflito de interesse, notas internas e
- * linha do tempo. Exporta `CaseTransitions` para a MSG-01 (volta de `AWAITING_REPORTER` com ator denunciante).
+ * linha do tempo. Exporta `CaseTransitions` para a MSG-01 (volta de `AWAITING_REPORTER` com ator denunciante) e
+ * `CaseTextCipher` para as mensagens (feature 012).
  */
 @Module({
   imports: [
@@ -48,6 +49,6 @@ import { TransitionService } from './transition.service.js';
     InternalNotesService,
     CaseHistoryService,
   ],
-  exports: [TypeOrmModule, CaseTransitions],
+  exports: [TypeOrmModule, CaseTransitions, CaseTextCipher],
 })
 export class CaseManagementModule {}

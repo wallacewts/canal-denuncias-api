@@ -10,6 +10,7 @@ import {
   createBareReport,
   createCategory,
   createEncryptedReport,
+  createMessage,
   createUser,
   cryptoDeps,
   type CryptoDeps,
@@ -54,6 +55,23 @@ describe('Factories da base de testes (e2e)', () => {
       [id, analyst.id],
     )) as Array<{ assigned: string; shredded: Date; bare: boolean; blocked: boolean }>;
     expect(row).toEqual({ assigned: analyst.id, shredded: shreddedAt, bare: true, blocked: true });
+  });
+
+  it('cria mensagens das duas partes respeitando o CHECK de autor (feature 012)', async () => {
+    const staff = await createUser(ds, { roles: [Role.ANALYST] });
+    const report = await createBareReport(ds);
+    const fromTeam = await createMessage(ds, { reportId: report.id, authorType: 'STAFF', authorUserId: staff.id });
+    const fromReporter = await createMessage(ds, { reportId: report.id, authorType: 'REPORTER' });
+    const rows = (await ds.query(
+      `SELECT id::text, author_type::text, author_user_id::text FROM messages WHERE report_id = $1 ORDER BY id`,
+      [report.id],
+    )) as Array<{ id: string; author_type: string; author_user_id: string | null }>;
+    expect(rows).toEqual(
+      expect.arrayContaining([
+        { id: fromTeam, author_type: 'STAFF', author_user_id: staff.id },
+        { id: fromReporter, author_type: 'REPORTER', author_user_id: null },
+      ]),
+    );
   });
 
   it('cria categoria com código único', async () => {

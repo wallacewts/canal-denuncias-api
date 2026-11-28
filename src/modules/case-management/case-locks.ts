@@ -1,19 +1,22 @@
 import { InternalServerErrorException } from '@nestjs/common';
 import type { EntityManager } from 'typeorm';
+import type { ReportOutcome } from '../../common/enums/report-outcome.enum.js';
 import type { ReportStatus } from '../../common/enums/report-status.enum.js';
 
 export interface LockedReport {
   status: ReportStatus;
+  /** Para o status público na mensagem do denunciante (`reporterCanReply`, feature 012). */
+  outcome: ReportOutcome | null;
   assigned_to_id: string | null;
 }
 
 /**
- * Trava a linha da denúncia no início de uma escrita que mexe em mais de uma tabela (atribuição, bloqueio; D81, D84).
+ * Trava a linha da denúncia no início de uma escrita que mexe em mais de uma tabela (atribuição, bloqueio, mensagem; D81, D84, D88).
  * Ordem fixa: denúncia antes da pessoa. Removida entre o `resolve` e a trava: erro genérico, sem 404 próprio.
  */
 export async function lockReport(manager: EntityManager, reportId: string): Promise<LockedReport> {
   const [row] = (await manager.query(
-    `SELECT status, assigned_to_id::text AS assigned_to_id FROM reports WHERE id = $1 FOR UPDATE`,
+    `SELECT status, outcome, assigned_to_id::text AS assigned_to_id FROM reports WHERE id = $1 FOR UPDATE`,
     [reportId],
   )) as LockedReport[];
   if (!row) throw new InternalServerErrorException('Denúncia indisponível.');

@@ -231,3 +231,37 @@ export async function assignReport(
   ]);
   await ds.query(`UPDATE reports SET assigned_to_id = $2 WHERE id = $1`, [reportId, userId]);
 }
+
+/**
+ * Mensagem preparada direto no banco (feature 012). Sem `sealed`, o corpo é um marcador de bytes (só a existência
+ * importa, como na exigência da D82); com `sealed`, o teste já cifrou com a DEK e a AAD da mensagem (`id` informado).
+ * Devolve o id.
+ */
+export async function createMessage(
+  ds: DataSource,
+  options: {
+    reportId: string;
+    authorType: 'REPORTER' | 'STAFF';
+    authorUserId?: string | null;
+    createdAt?: Date;
+    readAt?: Date | null;
+    id?: string;
+    sealed?: Buffer;
+  },
+): Promise<string> {
+  const id = options.id ?? newRecordId();
+  await ds.query(
+    `INSERT INTO messages (id, report_id, author_type, author_user_id, body_enc, read_at, created_at)
+     VALUES ($1, $2, $3::actor_type, $4, $5, $6, COALESCE($7::timestamptz, now()))`,
+    [
+      id,
+      options.reportId,
+      options.authorType,
+      options.authorType === 'STAFF' ? (options.authorUserId ?? null) : null,
+      options.sealed ?? Buffer.from('marcador-de-teste'),
+      options.readAt ?? null,
+      options.createdAt ?? null,
+    ],
+  );
+  return id;
+}

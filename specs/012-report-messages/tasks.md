@@ -39,27 +39,27 @@ nenhuma migration.
 
 ## Phase 2: Foundational
 
-- [ ] T003 [P] Teste antes em `src/modules/audit/audit-metadata.schemas.spec.ts`: `MESSAGE_SENT` `{ reportId }` e
+- [x] T003 [P] Teste antes em `src/modules/audit/audit-metadata.schemas.spec.ts`: `MESSAGE_SENT` `{ reportId }` e
       `MESSAGES_VIEWED` `{ count, marked }` aceitos; texto, campo a mais e negativos recusados
-- [ ] T004 [P] Teste antes `src/modules/messages/message-public-id.spec.ts`: determinístico, 22 caracteres base64url,
+- [x] T004 [P] Teste antes `src/modules/messages/message-public-id.spec.ts`: determinístico, 22 caracteres base64url,
       diferente do UUID e sem relação com o instante (dois ids do mesmo milissegundo dão valores sem prefixo comum
       previsível), muda com a chave; e em `src/infra/auth/hmac-keys.spec.ts`: as finalidades `public-message-id` e
       `throttle-report` têm chaves distintas das demais
-- [ ] T005 [P] Teste antes `src/modules/messages/reporter-message-rate-limits.spec.ts` e em
+- [x] T005 [P] Teste antes `src/modules/messages/reporter-message-rate-limits.spec.ts` e em
       `src/config/env.schema.spec.ts`: padrões 10/900 e 120/60, recusa de zero e negativos
-- [ ] T006 `src/modules/audit/audit-metadata.schemas.ts` (depois de T003)
-- [ ] T007 `src/infra/auth/hmac-keys.ts` (+ `public-message-id`, `throttle-report`), `src/modules/messages/message-public-id.ts`,
+- [x] T006 `src/modules/audit/audit-metadata.schemas.ts` (depois de T003)
+- [x] T007 `src/infra/auth/hmac-keys.ts` (+ `public-message-id`, `throttle-report`), `src/modules/messages/message-public-id.ts`,
       `src/modules/messages/messages-policy.ts` (`MESSAGE_MAX = 5000`, `REPORTER_MESSAGE_CAP = 500`,
       `PUBLIC_READ_CAP = 2000`) (depois de T004)
-- [ ] T008 `src/config/env.schema.ts` (`REPORTER_MESSAGE_RATE_LIMIT_*`), `.env.example` e
+- [x] T008 `src/config/env.schema.ts` (`REPORTER_MESSAGE_RATE_LIMIT_*`), `.env.example` e
       `src/modules/messages/reporter-message-rate-limits.ts` (token `REPORTER_MESSAGE_RATE_LIMITS`, prefixo
       `reporter-messages`) (depois de T005)
-- [ ] T009 Exportar `CaseTextCipher` em `src/modules/case-management/case-management.module.ts` e `TRACKING_REDIS` em
+- [x] T009 Exportar `CaseTextCipher` em `src/modules/case-management/case-management.module.ts` e `TRACKING_REDIS` em
       `src/modules/public-tracking/public-tracking.module.ts`; `LockedReport` com `outcome` em
       `src/modules/case-management/case-locks.ts`; `src/modules/messages/messages.module.ts` com os imports de R8
-- [ ] T010 [P] `src/modules/messages/messages.schemas.ts` (`{ body: requiredText(MESSAGE_MAX) }`, `pageQueryShape`) e
+- [x] T010 [P] `src/modules/messages/messages.schemas.ts` (`{ body: requiredText(MESSAGE_MAX) }`, `pageQueryShape`) e
       `messages.responses.ts` (`PublicMessage`, `PublicMessageList`, `StaffMessage`, `StaffMessagePage`)
-- [ ] T011 [P] Fábricas em `test/support/factories.ts`: `createMessage(ds, { reportId, authorType, authorUserId?,
+- [x] T011 [P] Fábricas em `test/support/factories.ts`: `createMessage(ds, { reportId, authorType, authorUserId?,
 createdAt?, read? })` (corpo cifrado de verdade quando o teste pede, bytes fictícios quando só a existência importa);
       `test/support/factories.e2e-spec.ts` atualizado; `test/messages/support.ts` (`createMessagesApp()` com
       `REPORTS_CLOCK` substituível, `REPORTER_MESSAGE_RATE_LIMITS` com prefixo aleatório e números altos, sessões de

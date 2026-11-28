@@ -2,13 +2,17 @@ import { createHmac, hkdfSync } from 'node:crypto';
 
 /**
  * Finalidades das chaves de HMAC (feature 006, R4a; feature 010, D74 e D76). Uma chave nunca serve a duas finalidades:
- * `reporter-session` guarda a credencial do denunciante no Redis e `throttle-protocol` conta tentativas por protocolo.
+ * `reporter-session` guarda a credencial do denunciante no Redis e `throttle-protocol` conta tentativas por protocolo;
+ * `public-message-id` deriva o id público das mensagens e `throttle-report` conta envios por denúncia (feature 012, D87,
+ * D90).
  */
 export const HMAC_PURPOSES = [
   'throttle-account',
   'session-public-id',
   'reporter-session',
   'throttle-protocol',
+  'public-message-id',
+  'throttle-report',
 ] as const;
 export type HmacPurpose = (typeof HMAC_PURPOSES)[number];
 export type HmacKeys = Readonly<Record<HmacPurpose, Buffer>>;

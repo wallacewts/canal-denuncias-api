@@ -100,6 +100,14 @@ export const envSchema = z
     TRACKING_RATE_LIMIT_PROTOCOL_WINDOW_SECONDS: positiveInt(900),
     TRACKING_RATE_LIMIT_GLOBAL_LIMIT: positiveInt(60),
     TRACKING_RATE_LIMIT_GLOBAL_WINDOW_SECONDS: positiveInt(60),
+    /**
+     * Limite de envio de mensagens do denunciante (feature 012, D90): por denúncia (HMAC) e global, sem IP nem dado da
+     * pessoa, em janela fixa.
+     */
+    REPORTER_MESSAGE_RATE_LIMIT_REPORT_LIMIT: positiveInt(10),
+    REPORTER_MESSAGE_RATE_LIMIT_REPORT_WINDOW_SECONDS: positiveInt(900),
+    REPORTER_MESSAGE_RATE_LIMIT_GLOBAL_LIMIT: positiveInt(120),
+    REPORTER_MESSAGE_RATE_LIMIT_GLOBAL_WINDOW_SECONDS: positiveInt(60),
     /** Segredo das chaves de HMAC por finalidade (R4a). Obrigatório em produção; fora dela, derivado do SESSION_SECRET. */
     AUTH_HMAC_SECRET: z.preprocess((v) => (v === '' ? undefined : v), secret.optional()),
   })

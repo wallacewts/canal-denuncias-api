@@ -26,3 +26,9 @@ export type TransitionInput = z.infer<typeof transitionSchema>;
 /** Atribuição (CASE-03). */
 export const assigneeSchema = strictObject({ userId: z.uuid() });
 export type AssigneeInput = z.infer<typeof assigneeSchema>;
+
+/** Bloqueio por conflito (CASE-05): motivo obrigatório quando a Gestora bloqueia; opcional na autodeclaração. */
+export const accessBlockSchema = strictObject({ userId: z.uuid(), reason: requiredText(REASON_MAX) });
+export type AccessBlockInput = z.infer<typeof accessBlockSchema>;
+export const selfBlockSchema = strictObject({ reason: requiredText(REASON_MAX).optional() });
+export type SelfBlockInput = z.infer<typeof selfBlockSchema>;

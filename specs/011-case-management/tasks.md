@@ -133,14 +133,14 @@ AWAITING_REPORTER` aceita sem mensagem (D82); prazos e `reply_due_at` pelo reló
 
 ## Phase 5: User Story 3 - Conflito de interesse (P1)
 
-- [ ] T025 [P] [US3] E2e `test/case-management/access-blocks.e2e-spec.ts`: bloquear com motivo (cifrado, AAD por id),
+- [x] T025 [P] [US3] E2e `test/case-management/access-blocks.e2e-spec.ts`: bloquear com motivo (cifrado, AAD por id),
       a pessoa recebe 404 em detalhe, caixa e rotas do caso na requisição seguinte; bloquear a responsável desfaz a
       atribuição na mesma transação; autodeclaração (Gestora, Analista atribuída, DPO) → 204 e perda imediata; motivo
       opcional na autodeclaração; desbloquear encerra (não apaga) e devolve o acesso do perfil sem reatribuir; 409
       `ALREADY_BLOCKED`, `NOT_BLOCKED`, `BLOCK_TARGET_INVALID`; Gestora bloqueada não desbloqueia (404); lista dos ativos
       com motivo decifrado e `REPORT_ACCESS_BLOCKS_VIEWED`; 403 para Analista e DPO na lista e no bloqueio de outros; 410
       em expurgada; trilha sem motivo; rebloqueio cria novo período
-- [ ] T026 [US3] `src/modules/case-management/access-blocks.service.ts` (R6) e rotas `GET`/`POST :id/access-blocks`,
+- [x] T026 [US3] `src/modules/case-management/access-blocks.service.ts` (R6) e rotas `GET`/`POST :id/access-blocks`,
       `DELETE :id/access-blocks/:userId`, `POST :id/access-blocks/me` (declarada antes de `:userId`); schemas e
       respostas; `npm run openapi:export`
 

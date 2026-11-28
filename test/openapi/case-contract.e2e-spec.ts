@@ -85,6 +85,31 @@ describe('Contrato OpenAPI da gestão do caso (e2e)', () => {
     expectContract('delete', `${BASE}/{id}/assignee`, await del(manager, randomUUID()).expect(404));
   });
 
+  it('bloqueios: lista, bloqueio (201 e 204), autodeclaração, desbloqueio e erros', async () => {
+    const path = `${BASE}/{id}/access-blocks`;
+    const id = await caseReport(t, { assignedToId: analyst.id });
+    const post = (who: StaffSession, body: object) =>
+      request(t.app.getHttpServer()).post(`${BASE}/${id}/access-blocks`).set('Cookie', who.cookie).send(body);
+    expectContract('post', path, await post(manager, { userId: analyst.id, reason: 'Citada' }).expect(201));
+    expectContract('post', path, await post(manager, { userId: analyst.id, reason: 'De novo' }).expect(409));
+    expectContract('post', path, await post(manager, { userId: analyst.id }).expect(400));
+    expectContract('post', path, await post(analyst, { userId: dpo.id, reason: 'x' }).expect(403));
+    const list = request(t.app.getHttpServer()).get(`${BASE}/${id}/access-blocks`).set('Cookie', manager.cookie);
+    expectContract('get', path, await list.expect(200));
+    const del = (userId: string) =>
+      request(t.app.getHttpServer()).delete(`${BASE}/${id}/access-blocks/${userId}`).set('Cookie', manager.cookie);
+    expectContract('delete', `${path}/{userId}`, await del(analyst.id).expect(200));
+    expectContract('delete', `${path}/{userId}`, await del(analyst.id).expect(409));
+    const self = request(t.app.getHttpServer()).post(`${BASE}/${id}/access-blocks/me`).set('Cookie', dpo.cookie).send({});
+    expectContract('post', `${path}/me`, await self.expect(204));
+    const other = await caseReport(t);
+    const selfByRoute = request(t.app.getHttpServer())
+      .post(`${BASE}/${other}/access-blocks`)
+      .set('Cookie', manager.cookie)
+      .send({ userId: manager.id, reason: 'Eu mesma' });
+    expectContract('post', path, await selfByRoute.expect(204));
+  });
+
   it('detalhe com o estado do caso', async () => {
     const id = await caseReport(t, { status: 'AWAITING_REPORTER', assignedToId: analyst.id });
     const res = await request(t.app.getHttpServer()).get(`${BASE}/${id}`).set('Cookie', manager.cookie).expect(200);

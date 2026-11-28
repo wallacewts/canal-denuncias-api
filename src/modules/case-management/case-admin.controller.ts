@@ -1,21 +1,34 @@
-import { Body, Delete, Get, HttpCode, Param, Post, Put } from '@nestjs/common';
+import { Body, Delete, Get, HttpCode, Param, Post, Put, Res } from '@nestjs/common';
 import { CurrentUser } from '@nestjs/authentication';
 import { Can } from '@nestjs/authorization';
-import { ApiOkResponse, ApiResponse } from '@nestjs/swagger';
+import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiResponse } from '@nestjs/swagger';
+import type { Response } from 'express';
 import { ApiErrors } from '../../common/http/api-errors.decorator.js';
 import { toOpenApiSchema } from '../../common/http/openapi-schema.js';
 import { AdminApi } from '../../common/http/route-decorators.js';
 import { uuid } from '../../common/validation/schemas.js';
 import type { StaffUser } from '../../infra/auth/staff-user.js';
 import { ReportsPolicy } from '../access-control/policies/reports.policy.js';
+import { AccessBlocksService } from './access-blocks.service.js';
 import { AssignmentService } from './assignment.service.js';
 import {
+  accessBlockListSchema,
   assignableUsersSchema,
+  type AccessBlockList,
   reportCaseStateSchema,
   type AssignableUsers,
   type ReportCaseState,
 } from './case.responses.js';
-import { assigneeSchema, transitionSchema, type AssigneeInput, type TransitionInput } from './case.schemas.js';
+import {
+  accessBlockSchema,
+  assigneeSchema,
+  selfBlockSchema,
+  transitionSchema,
+  type AccessBlockInput,
+  type AssigneeInput,
+  type SelfBlockInput,
+  type TransitionInput,
+} from './case.schemas.js';
 import { TransitionService } from './transition.service.js';
 
 export const SESSION = 'sessão ausente, expirada ou ainda sem o segundo fator';
@@ -39,6 +52,7 @@ export class CaseAdminController {
   constructor(
     private readonly transitions: TransitionService,
     private readonly assignments: AssignmentService,
+    private readonly blocks: AccessBlocksService,
   ) {}
 
   @Can(ReportsPolicy, 'treatAny')
@@ -98,5 +112,90 @@ export class CaseAdminController {
   @ApiErrors({ 400: 'id inválido', 401: SESSION, 403: TRIAGE_ONLY, 404: NOT_FOUND })
   assignable(@CurrentUser() user: StaffUser, @Param('id', { schema: uuid() }) id: string): Promise<AssignableUsers> {
     return this.assignments.eligible(user, id);
+  }
+
+  @Can(ReportsPolicy, 'triageAny')
+  @Get(':id/access-blocks')
+  @ApiOkResponse({
+    description:
+      'Bloqueios ativos por conflito de interesse, com o motivo decifrado (nulo na autodeclaração sem motivo). A leitura ' +
+      'grava REPORT_ACCESS_BLOCKS_VIEWED antes da resposta.',
+    schema: toOpenApiSchema(accessBlockListSchema),
+  })
+  @ApiErrors({ 400: 'id inválido', 401: SESSION, 403: TRIAGE_ONLY, 404: NOT_FOUND })
+  @ApiResponse(SHREDDED)
+  listBlocks(@CurrentUser() user: StaffUser, @Param('id', { schema: uuid() }) id: string): Promise<AccessBlockList> {
+    return this.blocks.list(user, id);
+  }
+
+  @Can(ReportsPolicy, 'triageAny')
+  @Post(':id/access-blocks')
+  @ApiCreatedResponse({
+    description:
+      `${STATE_DESCRIPTION} Se a pessoa bloqueada era a responsável, a atribuição já vem desfeita. Quando a pessoa ` +
+      'bloqueia a si mesma, a resposta é 204 sem corpo (ela perde o acesso).',
+    schema: toOpenApiSchema(reportCaseStateSchema),
+  })
+  @ApiNoContentResponse({ description: 'a própria Gestora foi bloqueada: perde o acesso na hora' })
+  @ApiErrors({
+    400: 'corpo inválido',
+    401: SESSION,
+    403: TRIAGE_ONLY,
+    404: NOT_FOUND,
+    409: ['BLOCK_TARGET_INVALID', 'ALREADY_BLOCKED'],
+  })
+  @ApiResponse(SHREDDED)
+  async block(
+    @CurrentUser() user: StaffUser,
+    @Param('id', { schema: uuid() }) id: string,
+    @Body({ schema: accessBlockSchema }) body: AccessBlockInput,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<ReportCaseState | undefined> {
+    const state = await this.blocks.block(user, id, body.userId, body.reason);
+    if (state) {
+      res.status(201);
+      return state;
+    }
+    res.status(204);
+    return undefined;
+  }
+
+  @Can(ReportsPolicy, 'readAny')
+  @Post(':id/access-blocks/me')
+  @HttpCode(204)
+  @ApiNoContentResponse({
+    description: 'Conflito declarado pela própria pessoa: a próxima requisição dela à denúncia recebe 404.',
+  })
+  @ApiErrors({
+    400: 'corpo inválido',
+    401: SESSION,
+    403: 'sem reports.read ou troca de senha pendente',
+    404: NOT_FOUND,
+  })
+  @ApiResponse(SHREDDED)
+  async blockSelf(
+    @CurrentUser() user: StaffUser,
+    @Param('id', { schema: uuid() }) id: string,
+    @Body({ schema: selfBlockSchema }) body: SelfBlockInput,
+  ): Promise<void> {
+    await this.blocks.blockSelf(user, id, body.reason);
+  }
+
+  @Can(ReportsPolicy, 'triageAny')
+  @Delete(':id/access-blocks/:userId')
+  @ApiOkResponse({ description: STATE_DESCRIPTION, schema: toOpenApiSchema(reportCaseStateSchema) })
+  @ApiErrors({
+    400: 'id inválido',
+    401: SESSION,
+    403: TRIAGE_ONLY,
+    404: `${NOT_FOUND}; também quando quem pede está bloqueado nesta denúncia`,
+    409: ['NOT_BLOCKED'],
+  })
+  unblock(
+    @CurrentUser() user: StaffUser,
+    @Param('id', { schema: uuid() }) id: string,
+    @Param('userId', { schema: uuid() }) userId: string,
+  ): Promise<ReportCaseState> {
+    return this.blocks.unblock(user, id, userId);
   }
 }

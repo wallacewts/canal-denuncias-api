@@ -37,3 +37,19 @@ export type ReportCaseState = z.infer<typeof reportCaseStateSchema>;
 /** Analistas elegíveis para a denúncia (D84): ativas, Analistas, sem bloqueio ativo; por nome, até 500. */
 export const assignableUsersSchema = z.strictObject({ items: z.array(person).max(500) });
 export type AssignableUsers = z.infer<typeof assignableUsersSchema>;
+
+/** Bloqueios ativos da denúncia (D85): só para a Gestora, com o motivo decifrado (nulo na autodeclaração sem motivo). */
+export const accessBlockListSchema = z.strictObject({
+  items: z
+    .array(
+      z.strictObject({
+        user: person,
+        createdBy: person,
+        createdAt: z.iso.datetime(),
+        self: z.boolean(),
+        reason: z.string().max(2000).nullable(),
+      }),
+    )
+    .max(1000),
+});
+export type AccessBlockList = z.infer<typeof accessBlockListSchema>;

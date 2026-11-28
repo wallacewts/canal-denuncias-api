@@ -70,7 +70,7 @@ createdAt?, read? })` (corpo cifrado de verdade quando o teste pede, bytes fict�
 
 ## Phase 3: User Story 1 - O denunciante responde à equipe (P1) 🎯 MVP
 
-- [ ] T012 [P] [US1] E2e `test/messages/reporter-messages.e2e-spec.ts` (`describe` do envio): 201 em `RECEIVED`,
+- [x] T012 [P] [US1] E2e `test/messages/reporter-messages.e2e-spec.ts` (`describe` do envio): 201 em `RECEIVED`,
       `IN_TRIAGE` e `UNDER_INVESTIGATION` sem mudar o status; em `AWAITING_REPORTER`, volta para `UNDER_INVESTIGATION` na
       mesma transação (histórico `REPORTER` sem pessoa, `due_at` do instante da resposta, `reply_due_at` nulo,
       `REPORT_STATUS_CHANGED` com ator denunciante, andamento público `IN_REVIEW`); 409 `REPORT_CLOSED` em `CONCLUDED`,
@@ -81,11 +81,11 @@ createdAt?, read? })` (corpo cifrado de verdade quando o teste pede, bytes fict�
       mensagem e transição; resposta no formato público (autor `REPORTER`, `sentOn` só data); texto com caracteres de
       vários bytes (emoji e acentos) com 5.000 unidades aceito e 5.001 recusado; `Cache-Control: no-store` no 201, 400,
       401 e 409
-- [ ] T013 [P] [US1] E2e `test/messages/concurrency.e2e-spec.ts` (`describe` do denunciante, 20 repetições): envio ×
+- [x] T013 [P] [US1] E2e `test/messages/concurrency.e2e-spec.ts` (`describe` do denunciante, 20 repetições): envio ×
       `AWAITING_REPORTER → CONCLUDED` da equipe → (mensagem gravada, status `UNDER_INVESTIGATION`, transição 409
       `REPORT_CHANGED`) ou (concluída, envio 409 `REPORT_CLOSED`, nenhuma mensagem); duas mensagens simultâneas em
       `AWAITING_REPORTER` → duas mensagens, uma linha de histórico, um `REPORT_STATUS_CHANGED`
-- [ ] T014 [US1] `src/modules/messages/reporter-messages.service.ts` (`send`, R1: cifragem fora, `lockReport`,
+- [x] T014 [US1] `src/modules/messages/reporter-messages.service.ts` (`send`, R1: cifragem fora, `lockReport`,
       `reporterCanReply(toPublicStatus(...))`, teto, `INSERT`, `CaseTransitions.apply` com ator denunciante,
       `MESSAGE_SENT`) e `reporter-messages.controller.ts` (`@PublicApi('me')`, `@Post('messages')`, `@HttpCode(201)`,
       `ReporterRoute()` por ora, `@ApiErrors` com os códigos, `ApiTrackingUnavailable`); `npm run openapi:export`

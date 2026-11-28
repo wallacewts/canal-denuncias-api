@@ -180,6 +180,22 @@ id`, cursor composto opaco, D71).
   operação não falha (sem outbox, risco aceito na D110). Resumo diário pelo job scheduler do BullMQ com `tz`
   `America/Sao_Paulo`, contagem pelo `scopePredicateSql`. Testes de notificações usam `test/notifications/support.ts`
   (`waitForMails`, `drain`).
+- Cofre de identidade (feature 014, D101 a D107; contratos em `specs/014-identity-vault/contracts/`): a identificação
+  opcional só é lacrada e aberta pelo processo `src/identity-worker/` (mesma imagem, container próprio, sem porta
+  publicada, AppRole `identity-worker`, perfil de banco `app_identity_worker`), único com a `identity-kek`. A API fala
+  com ele só pelo `IdentityWorkerClient` (HTTPS com certificado dos dois lados, `IDENTITY_WORKER_*`; sem configuração ou
+  sem worker, 503 `IDENTITY_SERVICE_UNAVAILABLE`) e nunca importa `src/identity-worker/` (teste de convenção). No envio,
+  o lacre vem antes da transação e `reporter_identities` entra na transação da denúncia; o envio sem `identity` não
+  chama o worker. `app_runtime` não lê `wrapped_dek`/`payload_enc` da identificação (só grava e apaga). Pedido com
+  justificativa cifrada pelo `CaseTextCipher` (AAD `identity_reveal_requests.justification_enc:<id>`), um pendente por
+  denúncia (índice parcial, 409 `REVEAL_REQUEST_PENDING`); decisão só por gravação condicionada a `PENDING` (409
+  `REVEAL_ALREADY_DECIDED`), janela gravada pelo `identityReveal.windowMinutes` na aprovação; abertura só por quem
+  pediu, com escopo vigente, `IDENTITY_REVEALED` antes da resposta e o worker conferindo tudo de novo no banco.
+  Exceções do plano: nas rotas por id de pedido, o pedido (`RevealRequestLoader`, 404 auditado igual para inexistente e
+  de outra pessoa) vem antes do `resolve`; a fila do DPO aplica o escopo com `scopePredicateSql(user,
+'identity.approve', 'rep')` e grava `IDENTITY_REVEAL_REQUESTS_VIEWED`; a lista de pedidos da denúncia não pagina (teto
+  100). Expurgo pelo `IdentityVaultService.deleteAllForReport`. Testes do cofre usam `createIdentityApp()`
+  (`test/identity-vault/support.ts`: worker real em processo, certificados do PKI `pki-identity` do Vault de teste).
 - Status público do denunciante só por `src/modules/public-tracking/public-status.ts` (`ARCHIVED` herda o anterior,
   D77); a regra de "ainda pode responder" é `reporterCanReply` (a MSG-01 usa a mesma). `reports.reply_due_at` existe se,
   e somente se, `AWAITING_REPORTER`, e `CONCLUDED` exige desfecho (CHECKs, D78): a transição de status grava e limpa.

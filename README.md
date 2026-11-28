@@ -228,6 +228,8 @@ Mailpit (http://localhost:8025); nos testes, numa caixa em memória (`MAIL_TRANS
   - `app_migrator`: dono do schema. Usado só pelas migrations (`DATABASE_MIGRATOR_URL`).
   - `app_runtime`: usado pela API (`DATABASE_URL`). Só DML, sem `UPDATE`/`DELETE` em `audit_logs` e sem acesso à
     tabela de migrations.
+  - `app_identity_worker`: só o `identity-worker` (`IDENTITY_WORKER_DATABASE_URL`, feature 014): lê
+    `reporter_identities` e `identity_reveal_requests` e insere na trilha. A API não usa nem recebe a senha dele.
   - `app_audit_maintenance`: só para o comando `audit-maintenance` (`DATABASE_AUDIT_MAINTENANCE_URL`), que cria as
     partições da trilha e remove as que passaram de 5 anos (D50). A API não usa.
 - **Volume local criado antes da feature 003:** o script de perfis só roda num volume novo. Para criar o
@@ -237,6 +239,14 @@ Mailpit (http://localhost:8025); nos testes, numa caixa em memória (`MAIL_TRANS
   ```bash
   docker compose exec -T postgres psql -U postgres -d canal_denuncias -c \
     "CREATE ROLE app_audit_maintenance LOGIN PASSWORD 'dev_audit_maintenance_pw'; GRANT USAGE ON SCHEMA public TO app_audit_maintenance;"
+  ```
+
+- **Volume local criado antes da feature 014:** crie o perfil do worker uma vez, **antes** de
+  `npm run dev:migrate` (os testes e2e também o criam, porque perfis valem para o servidor inteiro):
+
+  ```bash
+  docker compose -f docker-compose.dev.yml exec -T postgres psql -U postgres -d canal_denuncias -c \
+    "CREATE ROLE app_identity_worker LOGIN PASSWORD 'dev_identity_worker_pw';"
   ```
 
 - **`synchronize` nunca é ligado.** Toda mudança de schema passa por migration.
@@ -314,6 +324,10 @@ O proxy reverso também protege o anonimato do denunciante. Use a configuração
   metadados (GPS, autor, aparelho, revisões de PDF) removidos, arquivo cifrado com a chave da denúncia e nunca em claro
   em disco; o nome enviado pelo denunciante é descartado (`anexo-N.ext`); limite de envio por denúncia (HMAC) e no
   total, nunca por IP (`REPORTER_ATTACHMENT_RATE_LIMIT_*`).
+- **Identidade do denunciante fora do alcance da API** (feature 014): a identificação opcional é lacrada e aberta só pelo
+  `identity-worker` (processo e container próprios, único com a `identity-kek`); a equipe vê só `hasIdentity`; a
+  revelação exige pedido justificado, aprovação do DPO (nunca de quem pediu) e janela curta, e cada abertura fica na
+  trilha. Quem não se identifica envia exatamente como antes. Operação em [`docs/deploy/identity-worker.md`](docs/deploy/identity-worker.md).
 - **Nenhuma telemetria sai para serviços externos.** O projeto foi gerado com o NestJS Observe, que foi removido de
   propósito.
 

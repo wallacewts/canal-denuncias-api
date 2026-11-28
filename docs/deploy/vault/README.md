@@ -93,3 +93,10 @@ auth/approle/role/maintenance/secret-id`) só quando for rodar a recifragem.
 - Sem `--inspect` e sem heap snapshot em produção. A chave de dados em claro existe na memória durante cada operação
   (D41 e R2 da feature 002), e um dump de memória poderia expô-la.
 - A API nunca recebe credencial do perfil `maintenance` nem do `identity-worker`.
+
+## 7. identity-worker
+
+O AppRole `identity-worker` é usado só pelo processo isolado da identidade (feature 014, D105). Operação, perfil de
+banco e certificados do canal com a API em [`../identity-worker.md`](../identity-worker.md). Em desenvolvimento, o
+`init-transit.sh` cria o AppRole com ids fixos (`dev-identity-worker-role-id`/`dev-identity-worker-secret-id`) e o PKI
+`pki-identity`, que emite os certificados de dev: nada disso vale para produção.

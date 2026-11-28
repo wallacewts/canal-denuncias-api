@@ -25,11 +25,12 @@ justificativa, aprovação de outra pessoa (four-eyes), janela curta e auditoria
 
 **Critérios de aceite**
 
-- [ ] Payload mínimo: `name` obrigatório quando houver identificação; `jobTitle` e `contact` opcionais. Nada além
+- [x] Payload mínimo: `name` obrigatório quando houver identificação; `jobTitle` e `contact` opcionais. Nada além
       disso (minimização).
-- [ ] DEK própria, gerada com a `identity-kek`, AAD `reporter_identities.payload_enc:<reportId>`.
-- [ ] Gravado na mesma transação da denúncia.
-- [ ] A identidade nunca aparece em REP-03, REP-04, no histórico, nas mensagens ou nos indicadores (teste).
+- [x] DEK própria, gerada com a `identity-kek`, AAD `reporter_identities.payload_enc:<reportId>`.
+- [x] Gravado na mesma transação da denúncia.
+- [x] A identidade nunca aparece em REP-03, REP-04, no histórico, nas mensagens ou nos indicadores (teste; os
+      indicadores ainda não existem, REPT).
 
 ### IDV-02 · Pedir revelação
 
@@ -42,10 +43,10 @@ justificativa, aprovação de outra pessoa (four-eyes), janela curta e auditoria
 
 **Critérios de aceite**
 
-- [ ] Só para denúncia com `has_identity = true`.
-- [ ] No máximo um pedido `PENDING` por denúncia.
-- [ ] Justificativa de 50 a 2.000 caracteres, cifrada com a DEK da denúncia.
-- [ ] Notifica os DPOs quando NOT-02 estiver pronta. NOT-02 pronta (feature 015): depois do commit do pedido,
+- [x] Só para denúncia com `has_identity = true`.
+- [x] No máximo um pedido `PENDING` por denúncia.
+- [x] Justificativa de 50 a 2.000 caracteres, cifrada com a DEK da denúncia.
+- [x] Notifica os DPOs quando NOT-02 estiver pronta. NOT-02 pronta (feature 015): depois do commit do pedido,
       `publishDomainEvent(..., DOMAIN_EVENTS.identityRevealRequested, { reportId, requestId, requestedById })`; na
       decisão (IDV-04), `identityRevealDecided` com `decidedById`. Modelos e destinatários já existem.
 
@@ -58,7 +59,8 @@ justificativa, aprovação de outra pessoa (four-eyes), janela curta e auditoria
 
 **Critérios de aceite**
 
-- [ ] Mostra protocolo, categoria, quem pediu, quando e a justificativa decifrada. Não mostra o relato.
+- [x] Mostra protocolo, categoria, quem pediu, quando e a justificativa decifrada. Não mostra o relato. (Grava
+      `IDENTITY_REVEAL_REQUESTS_VIEWED`: a lista decifra justificativas, D103.)
 
 ### IDV-04 · Aprovar ou rejeitar
 
@@ -70,8 +72,8 @@ justificativa, aprovação de outra pessoa (four-eyes), janela curta e auditoria
 
 **Critérios de aceite**
 
-- [ ] Quem pediu não decide (403 na aplicação, e a CHECK `reveal_four_eyes` garante no banco).
-- [ ] A aprovação define `expires_at = agora + identityReveal.windowMinutes`.
+- [x] Quem pediu não decide (403 na aplicação, e a CHECK `reveal_four_eyes` garante no banco).
+- [x] A aprovação define `expires_at = agora + identityReveal.windowMinutes`.
 
 ### IDV-05 · Ver a identidade
 
@@ -82,12 +84,12 @@ justificativa, aprovação de outra pessoa (four-eyes), janela curta e auditoria
 
 **Critérios de aceite**
 
-- [ ] Só quem pediu, só com o pedido `APPROVED` e só dentro da janela. Fora dela o pedido vira `EXPIRED` e a resposta
+- [x] Só quem pediu, só com o pedido `APPROVED` e só dentro da janela. Fora dela o pedido vira `EXPIRED` e a resposta
       é 403.
-- [ ] Única rota que decifra com a `identity-kek`.
-- [ ] Resposta com `Cache-Control: no-store`.
-- [ ] Teste: cada visualização gera um registro de auditoria; depois da janela, 403.
-- [ ] A decifragem é feita pelo serviço isolado (IDV-06), nunca pela API.
+- [x] Única rota que decifra com a `identity-kek`.
+- [x] Resposta com `Cache-Control: no-store`.
+- [x] Teste: cada visualização gera um registro de auditoria; depois da janela, 403.
+- [x] A decifragem é feita pelo serviço isolado (IDV-06), nunca pela API.
 
 ### IDV-06 · Serviço isolado de identidade
 
@@ -104,10 +106,10 @@ não basta para decifrar identidades. Decidido em 27/11/2026.
 
 **Critérios de aceite**
 
-- [ ] Gravar: recebe a identificação no envio da denúncia, gera a DEK na `identity-kek` e grava
-      `reporter_identities`. A API nunca guarda a identificação em claro além da requisição.
-- [ ] Revelar: antes de decifrar, o próprio serviço confere no banco que o pedido está `APPROVED`, dentro da janela,
+- [x] Gravar: recebe a identificação no envio da denúncia, gera a DEK na `identity-kek` e lacra; a API grava
+      `reporter_identities` na transação da denúncia (D102). A API nunca guarda a identificação em claro além da requisição.
+- [x] Revelar: antes de decifrar, o próprio serviço confere no banco que o pedido está `APPROVED`, dentro da janela,
       que quem aprovou é diferente de quem pediu e que o solicitante é quem está pedindo. Não confia só na API.
-- [ ] Usa um perfil de banco próprio, com acesso só a `reporter_identities`, `identity_reveal_requests` (leitura) e
+- [x] Usa um perfil de banco próprio, com acesso só a `reporter_identities`, `identity_reveal_requests` (leitura) e
       `audit_logs` (inserção).
-- [ ] A credencial do AppRole da API recebe 403 do Vault ao tentar usar a `identity-kek` (teste de integração).
+- [x] A credencial do AppRole da API recebe 403 do Vault ao tentar usar a `identity-kek` (teste de integração).

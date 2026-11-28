@@ -5,7 +5,8 @@
 # portas no host, então rode um de cada vez. Atalhos no package.json (`npm run dev:*`); guia no README, seção
 # "Desenvolvimento".
 #
-#   npm run dev:up                     -> Postgres, Vault persistente, Redis, S3, Mailpit, migrations e API em watch
+#   npm run dev:up                     -> Postgres, Vault persistente, Redis, S3, Mailpit, migrations, API em watch e
+#                                         identity-worker (D105), com os certificados do canal emitidos pelo Vault
 #   docker compose -f docker-compose.dev.yml --profile av up -d   -> + ClamAV
 #
 # O Vault daqui NÃO é o `server -dev`: guarda as chaves no volume vault-data e se abre sozinho a cada subida (chave de
@@ -167,17 +168,44 @@ services:
     command: ['npm', 'run', 'migration:run']
     restart: 'no'
 
+  # Certificados do canal API <-> identity-worker (D101), emitidos pelo PKI do Vault de dev a cada subida. Só dev.
+  identity-tls-init:
+    <<: *node-dev
+    depends_on:
+      vault-init: { condition: service_completed_successfully }
+    environment:
+      VAULT_ADDR: http://vault:8200
+      VAULT_TOKEN: dev-root-token
+    volumes:
+      - ./docker/identity-worker/issue-dev-certs.mjs:/issue-dev-certs.mjs:ro
+      - identity-tls:/identity-tls
+    entrypoint: ['node', '/issue-dev-certs.mjs']
+    # root só para gravar no volume; os arquivos ficam com o usuário node.
+    user: '0'
+    restart: 'no'
+
   # API em watch: recompila e reinicia a cada mudança em src/.
   api:
     <<: *node-dev
     depends_on:
       migrate: { condition: service_completed_successfully }
       vault-init: { condition: service_completed_successfully }
+      identity-tls-init: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
       s3: { condition: service_started }
       mailpit: { condition: service_started }
-    environment: *api-env
-    volumes: *dev-volumes
+    environment:
+      <<: *api-env
+      # Canal com o identity-worker (D101): só a API aponta para ele; os testes sobem um worker próprio.
+      IDENTITY_WORKER_URL: https://identity-worker:8443
+      IDENTITY_WORKER_CA_FILE: /identity-tls/ca.crt
+      IDENTITY_WORKER_CERT_FILE: /identity-tls/api.crt
+      IDENTITY_WORKER_KEY_FILE: /identity-tls/api.key
+    volumes:
+      - .:/app
+      - node_modules:/app/node_modules
+      - npm-cache:/home/node/.npm
+      - identity-tls:/identity-tls:ro
     command: ['npm', 'run', 'start:dev']
     ports: ['3000:3000']
     networks:
@@ -194,6 +222,48 @@ services:
       interval: 10s
       timeout: 3s
       start_period: 120s
+      retries: 3
+    restart: unless-stopped
+
+  # Serviço isolado de identidade (IDV-06, D105): único com credencial na identity-kek (AppRole identity-worker) e
+  # perfil de banco app_identity_worker. Sem porta publicada: só a rede interna. Reinicia quando o watch da API
+  # recompila o dist/.
+  identity-worker:
+    <<: *node-dev
+    depends_on:
+      api: { condition: service_healthy }
+      identity-tls-init: { condition: service_completed_successfully }
+    environment:
+      NODE_ENV: development
+      LOG_LEVEL: debug
+      IDENTITY_WORKER_HOST: 0.0.0.0
+      IDENTITY_WORKER_PORT: 8443
+      IDENTITY_WORKER_DATABASE_URL: postgres://app_identity_worker:dev_identity_worker_pw@postgres:5432/canal_denuncias
+      DATABASE_SSL: 'false'
+      VAULT_ADDR: http://vault:8200
+      VAULT_TOKEN: ''
+      VAULT_ROLE_ID: dev-identity-worker-role-id
+      VAULT_SECRET_ID: dev-identity-worker-secret-id
+      IDENTITY_WORKER_TLS_CA_FILE: /identity-tls/ca.crt
+      IDENTITY_WORKER_TLS_CERT_FILE: /identity-tls/worker.crt
+      IDENTITY_WORKER_TLS_KEY_FILE: /identity-tls/worker.key
+      IDENTITY_WORKER_CLIENT_NAME: canal-denuncias-api
+    volumes:
+      - .:/app:ro
+      - node_modules:/app/node_modules:ro
+      - identity-tls:/identity-tls:ro
+    entrypoint: ['node', '--watch', '--watch-path=/app/dist', '/app/dist/identity-worker/main.js']
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "require('net').connect(8443,'127.0.0.1').on('connect',()=>process.exit(0)).on('error',()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 3s
+      start_period: 60s
       retries: 3
     restart: unless-stopped
 
@@ -226,6 +296,7 @@ networks:
     name: canal-denuncias-dev
 
 volumes:
+  identity-tls:
   pgdata:
   s3data:
   clamdb:

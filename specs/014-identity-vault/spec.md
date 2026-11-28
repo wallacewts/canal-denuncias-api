@@ -22,8 +22,9 @@ pessoa da equipe que trata a denúncia pede, com justificativa; o DPO aprova ou 
 dentro de uma janela curta, e cada visualização fica na trilha. A identidade é lacrada e aberta por um serviço isolado,
 o único com acesso à chave da identidade: invadir a API não basta para descobrir quem denunciou (D24).
 
-**Tarefas do backlog cobertas**: IDV-01 a IDV-06. **Fica fora**: a notificação dos DPOs a cada pedido (IDV-02, "quando
-NOT-02 estiver pronta"; NOT-02 não existe), o job de expurgo (RET-02, que vai chamar a remoção entregue aqui) e qualquer
+**Tarefas do backlog cobertas**: IDV-01 a IDV-06, inclusive o aviso aos DPOs e a quem pediu (NOT-02 ficou pronta na
+feature 015, que já trouxe os eventos `identityRevealRequested`/`identityRevealDecided`; esta feature publica). **Fica
+fora**: o job de expurgo (RET-02, que vai chamar a remoção entregue aqui) e qualquer
 tela do front.
 
 **O que já existe e não é reespecificado**:
@@ -380,5 +381,5 @@ quem apresenta o certificado da API; a remoção para o expurgo apaga identifica
   (princípio V) prevalece, como na lista de bloqueios (D85, D93).
 - **Pedidos da denúncia para quem pede**: rota de leitura acrescentada ao backlog para o front mostrar o status em vez de
   um novo formulário (BIDV-01) e a contagem regressiva (BIDV-04), sem decifrar nada.
-- **Notificação aos DPOs**: fica para a NOT-02.
+- **Notificação aos DPOs e a quem pediu**: pelos eventos da feature 015, publicados depois do commit (D109, D110).
 - **Pedido em denúncia encerrada**: permitido enquanto não expurgada (o backlog não restringe por status).

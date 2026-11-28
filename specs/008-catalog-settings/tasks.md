@@ -202,20 +202,20 @@ perfis negados.
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [ ] T025 [P] Contrato `test/openapi/catalog-contract.e2e-spec.ts`: as respostas reais das rotas de categorias e
+- [x] T025 [P] Contrato `test/openapi/catalog-contract.e2e-spec.ts`: as respostas reais das rotas de categorias e
       parâmetros (sucesso e erro) batem com o schema publicado em `openapi/public.json` e `openapi/admin.json`
       (`test/openapi/json-schema-check.ts`); erros com status e códigos documentados
-- [ ] T026 `npm run openapi:export` e commit de `openapi/`
-- [ ] T027 [P] Regras no `AGENTS.md` (ler antes): cache público só com `PublicCache` (lista do teste de convenção);
+- [x] T026 `npm run openapi:export` e commit de `openapi/`
+- [x] T027 [P] Regras no `AGENTS.md` (ler antes): cache público só com `PublicCache` (lista do teste de convenção);
       parâmetro novo só no catálogo de parâmetros (com CHECK quando decidir expurgo); leitura de parâmetros só pelo
       `SettingsService`; prazos só pelo `computeDeadlines`
-- [ ] T028 [P] Backlog: marcar os critérios atendidos do CAT-01 a CAT-04 em `docs/tarefas/06-catalog.md` (ler antes),
+- [x] T028 [P] Backlog: marcar os critérios atendidos do CAT-01 a CAT-04 em `docs/tarefas/06-catalog.md` (ler antes),
       com a nota de como reports e case-management usam `SettingsService.snapshot()` e `computeDeadlines` (gravam o
       `due_at` calculado e não o recalculam quando o parâmetro muda, FR-015); e no RET-01 de
       `docs/tarefas/14-retention.md` (ler antes) a nota de que `retention_until` é calculado com os parâmetros do momento
       do encerramento e nunca recalculado (FR-016, D65; M2 do analyze)
-- [ ] T029 Cobertura mínima de 80% em `src/modules/catalog` no `vitest.config.coverage.ts`
-- [ ] T030 Rodar os cenários do `quickstart.md` e a suíte completa, cada um separado: lint, typecheck, format,
+- [x] T029 Cobertura mínima de 80% em `src/modules/catalog` no `vitest.config.coverage.ts`
+- [x] T030 Rodar os cenários do `quickstart.md` e a suíte completa, cada um separado: lint, typecheck, format,
       unitários, e2e, `npm run test:timing`, build, openapi em dia, cobertura; gitleaks
 
 ---
@@ -276,3 +276,6 @@ Achados opcionais da análise de 2026-11-28, a resolver durante a implementaçã
   schema publicado (T025).
 - **L4** (R3, T021): a validação dos parâmetros na inicialização derruba a API com um parâmetro inválido no banco;
   falha com mensagem e código, sem expor o valor, e citada no README.
+
+Resolvidas no Polish (2026-11-28): L1 (FR-010 cita `updatedAt`), L2 (nota no CAT e no AGENTS.md), L3 (T025 confere a
+lista pública contra o `openapi/public.json`) e L4 (seção "Parâmetros do sistema" no README).

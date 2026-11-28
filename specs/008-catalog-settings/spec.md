@@ -207,7 +207,8 @@ suspenso enquanto se espera o denunciante (D23) e sem prazo nos status finais.
 - **FR-009**: Chave fora do catálogo DEVE ser recusada (404) e nunca criada; valor fora do tipo ou do limite DEVE dar
   400 sem ecoar o valor.
 - **FR-010**: Ler a lista DEVE exigir `settings.sla` ou `retention.manage`; a resposta traz cada chave com valor,
-  unidade, limites e se quem pede pode editá-la. Alterar DEVE exigir a habilidade da chave; sem ela, 403 com
+  unidade, limites, data da última alteração (`updatedAt`) e se quem pede pode editá-la (L1 do analyze). Alterar DEVE
+  exigir a habilidade da chave; sem ela, 403 com
   `ACCESS_DENIED`.
 - **FR-011**: A alteração DEVE gravar quem alterou e quando, e registrar `SETTING_UPDATED` na mesma transação com a
   chave e os valores anterior e novo (só números).

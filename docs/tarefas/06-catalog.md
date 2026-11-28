@@ -6,6 +6,16 @@ usado pela tratativa.
 **Depende de:** AUDIT-02. As rotas administrativas dependem de ACL-01. A migration `SeedCatalog` já cria as 3
 categorias e os valores padrão.
 
+> **Feito na feature 008 (D64 a D66, `specs/008-catalog-settings/`).** Como os outros módulos usam (contrato em
+> `specs/008-catalog-settings/contracts/catalog-api.md`):
+>
+> - **Parâmetros**: injete o `SettingsService` (exportado pelo `CatalogModule`) e leia com `get('sla.triageHours')` ou
+>   `snapshot()`; nunca SQL direto em `settings`. Valores já validados pelo catálogo, com cache de 30 s.
+> - **Prazos** (reports, case-management): `computeDeadlines({ status, since, settings: slaSettings(snapshot) })`
+>   devolve `dueAt` e `reporterReplyDueAt`. Grave o `due_at` calculado na transição de status; ele não é recalculado
+>   quando o parâmetro muda (FR-015). Ao sair de `AWAITING_REPORTER`, chame de novo com `since` = momento da retomada.
+> - **Categoria da denúncia** (REP-02): só categoria ativa é aceita no envio; a lista pública é a do CAT-01.
+
 ---
 
 ### CAT-01 · Categorias para o formulário público
@@ -18,8 +28,8 @@ categorias e os valores padrão.
 
 **Critérios de aceite**
 
-- [ ] Só categorias ativas, ordenadas por `sort_order`, com `code`, `name` e `description`.
-- [ ] `Cache-Control` público de curta duração (é o único dado público que pode ir para cache).
+- [x] Só categorias ativas, ordenadas por `sort_order`, com `code`, `name` e `description`.
+- [x] `Cache-Control` público de curta duração (é o único dado público que pode ir para cache).
 
 ### CAT-02 · Gestão de categorias
 
@@ -30,8 +40,8 @@ categorias e os valores padrão.
 
 **Critérios de aceite**
 
-- [ ] Sem exclusão: categoria em uso só é desativada (`active = false`), porque `reports` tem FK para ela.
-- [ ] `code` imutável depois de criado.
+- [x] Sem exclusão: categoria em uso só é desativada (`active = false`), porque `reports` tem FK para ela.
+- [x] `code` imutável depois de criado.
 
 ### CAT-03 · Serviço de configurações
 
@@ -44,10 +54,10 @@ categorias e os valores padrão.
 
 **Critérios de aceite**
 
-- [ ] Schema por chave (ex.: `sla.triageHours` inteiro entre 1 e 720). Chave desconhecida é recusada.
-- [ ] Leitura tipada para os outros módulos (`settings.get('sla.triageHours')`), com cache em memória invalidado na
+- [x] Schema por chave (ex.: `sla.triageHours` inteiro entre 1 e 720). Chave desconhecida é recusada.
+- [x] Leitura tipada para os outros módulos (`settings.get('sla.triageHours')`), com cache em memória invalidado na
       alteração.
-- [ ] Mudança de prazo de retenção vale para encerramentos futuros, não recalcula os já encerrados (decidido em
+- [x] Mudança de prazo de retenção vale para encerramentos futuros, não recalcula os já encerrados (decidido em
       28/11/2026, feature 008; prazos de retenção entre 30 e 3.650 dias).
 
 ### CAT-04 · Cálculo do prazo de SLA
@@ -60,10 +70,10 @@ Função pura usada por reports e case-management.
 
 **Critérios de aceite**
 
-- [ ] `RECEIVED` e `IN_TRIAGE`: `due_at = início + sla.triageHours`.
-- [ ] `UNDER_INVESTIGATION`: `due_at = início + sla.investigationDays`.
-- [ ] `AWAITING_REPORTER`: o SLA da equipe fica suspenso (`due_at` nulo) e o prazo de resposta do denunciante
+- [x] `RECEIVED` e `IN_TRIAGE`: `due_at = início + sla.triageHours`.
+- [x] `UNDER_INVESTIGATION`: `due_at = início + sla.investigationDays`.
+- [x] `AWAITING_REPORTER`: o SLA da equipe fica suspenso (`due_at` nulo) e o prazo de resposta do denunciante
       (`reporter.replyDeadlineDays`) passa a valer. Decidido em 27/11/2026.
-- [ ] Ao sair de `AWAITING_REPORTER`, o prazo da equipe é recalculado a partir da retomada.
-- [ ] Status finais: `due_at` nulo.
-- [ ] Testes unitários para cada status.
+- [x] Ao sair de `AWAITING_REPORTER`, o prazo da equipe é recalculado a partir da retomada.
+- [x] Status finais: `due_at` nulo.
+- [x] Testes unitários para cada status.

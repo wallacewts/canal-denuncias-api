@@ -81,6 +81,15 @@ docker compose --profile app run --rm api node dist/cli.js create-admin --name "
 - Senha com no mínimo 12 caracteres e fora da lista de senhas comuns.
 - Grava `USER_CREATED` na trilha de auditoria, na mesma transação. O cadastro do MFA é exigido no primeiro login.
 
+## Parâmetros do sistema
+
+Prazos de SLA, de resposta do denunciante, janela de revelação e prazos de retenção ficam na tabela `settings`, com os
+valores padrão da migration `SeedCatalog`, e são alterados pela tela de Configurações (ADMIN para SLA e prazos, DPO
+para retenção, de 30 a 3.650 dias). Cada valor é validado contra o catálogo de parâmetros
+(`src/modules/catalog/settings-catalog.ts`) também na inicialização: um parâmetro ausente ou inválido no banco (por
+exemplo, alterado à mão) impede a API de subir, com o erro `SETTING_INVALID` e o nome da chave no log, sem o valor.
+Corrija o valor no banco, dentro dos limites, e suba de novo. Mudança de retenção só vale para encerramentos futuros.
+
 ## Scripts
 
 | Script                                                          | Faz                                                                     |

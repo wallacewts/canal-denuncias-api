@@ -114,7 +114,14 @@ Regras que não podem ser quebradas:
 - Testes e2e que exercitam fluxos da API usam `createTestApp({ vault: 'api' })`: o token root esconderia falta de
   permissão na política real.
 - Payload de job só com `jobPayloadSchema` (UUID, enum, número) e enfileirado com `addValidatedJob`.
-- Listagens com `paginate()` e `pageQueryShape` (cursor, sem OFFSET).
+- Listagens com `paginate()` e `pageQueryShape` (cursor, sem OFFSET). Exceção justificada: a lista administrativa
+  de categorias (catálogo fechado e pequeno, feature 008).
+- Toda resposta das áreas pública e administrativa é `no-store`; cache só com `PublicCache(s)` numa rota `@PublicApi`
+  `GET` cuja resposta é igual para todos, e a rota entra na lista `PUBLIC_CACHE_ALLOWED` do teste de convenção (D64).
+- Parâmetro do sistema novo só no catálogo `src/modules/catalog/settings-catalog.ts` (unidade, limites, quem edita),
+  com valor padrão por migration e CHECK no banco quando decidir expurgo (D65). Outros módulos leem parâmetros só pelo
+  `SettingsService` (`get`/`snapshot`, nunca SQL em `settings`) e calculam prazos só com `computeDeadlines`
+  (`src/modules/catalog/sla.ts`); prazo gravado não é recalculado quando o parâmetro muda.
 - Mudou rota ou schema de entrada/saída: rode `npm run openapi:export` e commite `openapi/` (o CI confere).
 - Testes de "não vazou" usam também textos curtos (ex.: `XQZ`): bibliotecas truncam mensagens e escondem vazamento parcial.
 

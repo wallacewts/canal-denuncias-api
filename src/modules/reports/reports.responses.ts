@@ -1,7 +1,9 @@
 import { z } from 'zod';
 import { Priority } from '../../common/enums/priority.enum.js';
+import { ReportOutcome } from '../../common/enums/report-outcome.enum.js';
 import { ReportStatus } from '../../common/enums/report-status.enum.js';
 import { ReporterType } from '../../common/enums/reporter-type.enum.js';
+import { ReportContentV1Schema } from './report-content.js';
 
 /** Respostas das denúncias (contracts/denuncias-api.md): fonte do schema publicado no OpenAPI. Objetos fechados. */
 
@@ -39,3 +41,15 @@ export const reportSummaryPageSchema = z.strictObject({
   items: z.array(reportSummarySchema).max(100),
   nextCursor: z.string().nullable(),
 });
+
+/**
+ * Detalhe (REP-04): os metadados da caixa, o estado do encerramento e o relato decifrado, igual ao enviado e sem o
+ * campo de versão. Nunca a identidade (só `hasIdentity`), o hash da chave ou a chave de dados.
+ */
+export const reportDetailSchema = reportSummarySchema.extend({
+  hasIdentity: z.boolean(),
+  outcome: z.enum(ReportOutcome).nullable(),
+  closedAt: z.iso.datetime().nullable(),
+  content: ReportContentV1Schema.omit({ v: true }),
+});
+export type ReportDetail = z.infer<typeof reportDetailSchema>;

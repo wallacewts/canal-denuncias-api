@@ -224,7 +224,7 @@ limit + 1`, `due_at` lido como inteiro de microssegundos) (depois do T025)
 
 ### Tests for User Story 4 (escritos antes, falhando primeiro)
 
-- [ ] T032 [P] [US4] E2e `test/reports/detail.e2e-spec.ts`: denúncia criada pela rota pública (ou
+- [x] T032 [P] [US4] E2e `test/reports/detail.e2e-spec.ts`: denúncia criada pela rota pública (ou
       `createEncryptedReport`) aberta por Gestor, DPO e Analista atribuído → 200 com metadados, `hasIdentity`,
       `outcome`, `closedAt` e `content` igual ao enviado (sem `v`, sem hash, sem DEK, sem identidade); duas aberturas →
       dois `REPORT_VIEWED` (`REPORT`, id, ator equipe, sem metadata); outro analista, bloqueada e id inexistente → mesmo
@@ -233,18 +233,18 @@ limit + 1`, `due_at` lido como inteiro de microssegundos) (depois do T025)
       malformado → 400 sem auditoria; conteúdo adulterado → 500 genérico sem `REPORT_VIEWED`; denúncia com `wrapped_dek`
       nulo e `shredded_at` nulo → 500 genérico, motivo técnico no log (sem conteúdo) e sem `REPORT_VIEWED`; perfil
       acumulado (ADMIN + DPO) → 200 (D21); falha forçada do `AuditService.record` → erro sem relato na resposta
-- [ ] T033 [P] [US4] Teste de contrato do detalhe em `test/openapi/reports-contract.e2e-spec.ts` (resposta real ×
+- [x] T033 [P] [US4] Teste de contrato do detalhe em `test/openapi/reports-contract.e2e-spec.ts` (resposta real ×
       `openapi/admin.json`)
 
 ### Implementation for User Story 4
 
-- [ ] T034 [P] [US4] `ReportDetail` em `src/modules/reports/reports.responses.ts`
-- [ ] T035 [US4] `ReportsQueryService.detail()` em `src/modules/reports/reports-query.service.ts`: `resolve(user, id,
+- [x] T034 [P] [US4] `ReportDetail` em `src/modules/reports/reports.responses.ts`
+- [x] T035 [US4] `ReportsQueryService.detail()` em `src/modules/reports/reports-query.service.ts`: `resolve(user, id,
 'reports.read', { content: true })` antes de tudo, leitura da linha, `withReportKey` + `openJson` com
       `{ 1: ReportContentV1Schema }`, `ContentUnavailableError` → 500 genérico com motivo no log, `REPORT_VIEWED` pelo
       `AuditService.record()` antes de devolver, resposta sem `v`
       (R9) (depois do T030)
-- [ ] T036 [US4] `GET :id` em `src/modules/reports/reports-admin.controller.ts` com `@Can(ReportsPolicy, 'readAny')`
+- [x] T036 [US4] `GET :id` em `src/modules/reports/reports-admin.controller.ts` com `@Can(ReportsPolicy, 'readAny')`
       e id validado como uuid; `npm run openapi:export`; `npm run test:timing` verde (depois do T034, T035)
 
 **Checkpoint**: a equipe lê o relato; o caminho do MVP do backlog até a leitura está fechado.

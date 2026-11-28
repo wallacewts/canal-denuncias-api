@@ -1,15 +1,16 @@
-import { Get, Query } from '@nestjs/common';
+import { Get, Param, Query } from '@nestjs/common';
 import { CurrentUser } from '@nestjs/authentication';
 import { Can } from '@nestjs/authorization';
-import { ApiOkResponse } from '@nestjs/swagger';
+import { ApiOkResponse, ApiResponse } from '@nestjs/swagger';
 import { ApiErrors } from '../../common/http/api-errors.decorator.js';
 import { toOpenApiSchema } from '../../common/http/openapi-schema.js';
 import { AdminApi } from '../../common/http/route-decorators.js';
+import { uuid } from '../../common/validation/schemas.js';
 import type { StaffUser } from '../../infra/auth/staff-user.js';
 import { ReportsPolicy } from '../access-control/policies/reports.policy.js';
 import { reportListQuerySchema, type ReportListQuery } from './report-list.schema.js';
 import { ReportsQueryService } from './reports-query.service.js';
-import { reportSummaryPageSchema } from './reports.responses.js';
+import { reportDetailSchema, reportSummaryPageSchema, type ReportDetail } from './reports.responses.js';
 
 const SESSION = 'sessão ausente, expirada ou ainda sem o segundo fator';
 
@@ -36,5 +37,28 @@ export class ReportsAdminController {
   @Get()
   list(@CurrentUser() user: StaffUser, @Query({ schema: reportListQuerySchema }) query: ReportListQuery) {
     return this.reports.list(user, query);
+  }
+
+  @Can(ReportsPolicy, 'readAny')
+  @ApiOkResponse({
+    description:
+      'Denúncia com o relato decifrado (ReportDetail). Cada abertura bem-sucedida grava REPORT_VIEWED antes da ' +
+      'resposta. Nunca a identidade, o hash da chave ou a chave de dados.',
+    schema: toOpenApiSchema(reportDetailSchema),
+  })
+  @ApiErrors({
+    400: 'id inválido (sem auditoria)',
+    401: SESSION,
+    403: 'sem a habilidade reports.read (Administrador e Auditor sem outro perfil) ou troca de senha pendente',
+    404: 'denúncia inexistente ou fora do escopo (mesma resposta; registrado como ACCESS_DENIED)',
+  })
+  @ApiResponse({
+    status: 410,
+    description: 'códigos: REPORT_SHREDDED (conteúdo expurgado; só para quem alcança a denúncia)',
+    schema: { $ref: '#/components/schemas/ApiError' },
+  })
+  @Get(':id')
+  detail(@CurrentUser() user: StaffUser, @Param('id', { schema: uuid() }) id: string): Promise<ReportDetail> {
+    return this.reports.detail(user, id);
   }
 }

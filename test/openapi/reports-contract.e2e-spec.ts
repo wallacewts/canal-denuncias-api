@@ -1,10 +1,11 @@
+import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import request, { type Response } from 'supertest';
 import { DataSource } from 'typeorm';
 import { Role } from '../../src/common/enums/role.enum.js';
 import type { TestClock } from '../support/auth-clock.js';
-import { createBareReport, createCategory } from '../support/factories.js';
+import { createBareReport, createCategory, createEncryptedReport, cryptoDeps } from '../support/factories.js';
 import type { TestApp } from '../support/test-app.js';
 import { createUsersApp, staffWithSession, type StaffSession } from '../users/support.js';
 import { checkJsonSchema, type JsonSchema } from './json-schema-check.js';
@@ -146,6 +147,56 @@ describe('Contrato OpenAPI das denúncias — área administrativa (e2e)', () =>
       expectContract(adminDoc(), 'get', ADMIN_REPORTS, next);
       expectContract(adminDoc(), 'get', ADMIN_REPORTS, await list(manager, { after: 'XQZ' }).expect(400));
       expectContract(adminDoc(), 'get', ADMIN_REPORTS, await list(admin).expect(403));
+    });
+  });
+  describe('detalhe (GET /reports/{id})', () => {
+    let t: TestApp & { clock: TestClock };
+    let ds: DataSource;
+    let manager: StaffSession;
+    let auditor: StaffSession;
+    const DETAIL = `${ADMIN_REPORTS}/{id}`;
+    const get = (who: StaffSession, id: string) =>
+      request(t.app.getHttpServer()).get(`${ADMIN_REPORTS}/${id}`).set('Cookie', who.cookie);
+
+    beforeAll(async () => {
+      t = await sharedApp();
+      ds = t.app.get(DataSource);
+      manager = await staffWithSession(t, Role.COMPLIANCE_MANAGER);
+      auditor = await staffWithSession(t, Role.AUDITOR);
+    }, 120_000);
+
+    it('documento: ReportDetail fechado com o relato; 400, 401, 403, 404 e 410 publicados', () => {
+      const responses = adminDoc().paths[DETAIL]?.get?.responses ?? {};
+      const detail = responses['200']?.content?.['application/json']?.schema;
+      expect(detail?.additionalProperties).toBe(false);
+      expect(Object.keys(detail?.properties ?? {})).toEqual(
+        expect.arrayContaining(['content', 'hasIdentity', 'outcome', 'closedAt', 'overdue']),
+      );
+      for (const status of ['400', '401', '403', '404', '410']) expect(responses[status], status).toBeDefined();
+      expect(JSON.stringify(responses['410'])).toContain('REPORT_SHREDDED');
+    });
+
+    it('respostas reais: relato mínimo e completo, 404, 410, 400 e 403', async () => {
+      const description = 'Relato mínimo do teste de contrato do detalhe, com mais de cem caracteres exigidos. '.repeat(2);
+      const minimal = await createEncryptedReport(ds, cryptoDeps(t.app), { v: 1, description });
+      expectContract(adminDoc(), 'get', DETAIL, await get(manager, minimal.report.id).expect(200));
+      const full = await createEncryptedReport(ds, cryptoDeps(t.app), {
+        v: 1,
+        description,
+        occurredOn: '2026-10-05',
+        location: 'Sede',
+        affectedSystems: 'CRM',
+        dataTypes: ['OTHER'],
+        involved: [{ name: 'Fulano' }],
+        howKnown: 'Vi',
+        evidenceNotes: 'Print',
+      });
+      expectContract(adminDoc(), 'get', DETAIL, await get(manager, full.report.id).expect(200));
+      expectContract(adminDoc(), 'get', DETAIL, await get(manager, randomUUID()).expect(404));
+      const shredded = await createBareReport(ds, { shreddedAt: new Date() });
+      expectContract(adminDoc(), 'get', DETAIL, await get(manager, shredded.id).expect(410));
+      expectContract(adminDoc(), 'get', DETAIL, await get(manager, 'XQZ').expect(400));
+      expectContract(adminDoc(), 'get', DETAIL, await get(auditor, full.report.id).expect(403));
     });
   });
 });

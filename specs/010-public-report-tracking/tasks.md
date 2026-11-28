@@ -103,13 +103,13 @@ chave e credencial nunca na URL nem em log; `src/common/http` não muda; nenhum 
 
 ## Phase 5: User Story 3 - Andamento (P1)
 
-- [ ] T022 [P] [US3] Unitário `src/modules/public-tracking/public-status.spec.ts`
-- [ ] T023 [P] [US3] E2e `test/public-tracking/report.e2e-spec.ts`
-- [ ] T024 [P] [US3] Contrato (`describe` do andamento em `test/openapi/tracking-contract.e2e-spec.ts`): OpenAPI e
+- [x] T022 [P] [US3] Unitário `src/modules/public-tracking/public-status.spec.ts`
+- [x] T023 [P] [US3] E2e `test/public-tracking/report.e2e-spec.ts`
+- [x] T024 [P] [US3] Contrato (`describe` do andamento em `test/openapi/tracking-contract.e2e-spec.ts`): OpenAPI e
       `toTrackingReport` para cada status público
-- [ ] T025 [US3] `src/modules/public-tracking/public-status.ts`
-- [ ] T026 [US3] Schema da resposta e `src/modules/public-tracking/reporter-tracking.service.ts`
-- [ ] T027 [US3] `src/modules/public-tracking/reporter-me.controller.ts` (`@PublicApi('me')`, `@Get('report')`);
+- [x] T025 [US3] `src/modules/public-tracking/public-status.ts`
+- [x] T026 [US3] Schema da resposta e `src/modules/public-tracking/reporter-tracking.service.ts`
+- [x] T027 [US3] `src/modules/public-tracking/reporter-me.controller.ts` (`@PublicApi('me')`, `@Get('report')`);
       `npm run openapi:export`
 
 ---

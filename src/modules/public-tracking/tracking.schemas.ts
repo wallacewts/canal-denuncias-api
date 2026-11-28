@@ -1,5 +1,7 @@
 import { z } from 'zod';
+import { ReportOutcome } from '../../common/enums/report-outcome.enum.js';
 import { strictObject, text } from '../../common/validation/schemas.js';
+import { PUBLIC_STATUSES } from './public-status.js';
 
 /** Entrada e respostas do acompanhamento (contracts/acompanhamento-api.md): fonte do schema publicado no OpenAPI. */
 
@@ -23,3 +25,20 @@ export const accessGrantSchema = z.strictObject({
   expiresAt: z.iso.datetime(),
 });
 export type AccessGrant = z.infer<typeof accessGrantSchema>;
+
+const publicStatus = z.enum(PUBLIC_STATUSES);
+
+/**
+ * 200 do andamento (PUB-03): status público, desfecho só em `CONCLUDED`, prazo de resposta só em `AWAITING_REPORTER`,
+ * categoria, datas sem hora (D69), linha do tempo e `canReply`. Exatamente o que o `toTrackingReport` do portal valida.
+ */
+export const trackingReportSchema = z.strictObject({
+  status: publicStatus,
+  outcome: z.enum(ReportOutcome).nullable(),
+  replyDeadline: z.iso.date().nullable(),
+  category: z.strictObject({ code: z.string().max(40), name: z.string().max(80) }),
+  receivedOn: z.iso.date(),
+  timeline: z.array(z.strictObject({ on: z.iso.date(), status: publicStatus })).min(1),
+  canReply: z.boolean(),
+});
+export type TrackingReport = z.infer<typeof trackingReportSchema>;

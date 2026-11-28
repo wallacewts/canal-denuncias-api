@@ -170,6 +170,156 @@
         ]
       }
     },
+    "/api/public/v1/me/report": {
+      "get": {
+        "operationId": "ReporterMeController_report",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "canReply": {
+                      "type": "boolean"
+                    },
+                    "category": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "maxLength": 40,
+                          "type": "string"
+                        },
+                        "name": {
+                          "maxLength": 80,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "name"
+                      ],
+                      "type": "object"
+                    },
+                    "outcome": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "SUBSTANTIATED",
+                            "PARTIALLY_SUBSTANTIATED",
+                            "UNSUBSTANTIATED"
+                          ],
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "receivedOn": {
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                      "type": "string"
+                    },
+                    "replyDeadline": {
+                      "anyOf": [
+                        {
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "status": {
+                      "enum": [
+                        "RECEIVED",
+                        "IN_REVIEW",
+                        "AWAITING_REPORTER",
+                        "CLOSED",
+                        "CONCLUDED"
+                      ],
+                      "type": "string"
+                    },
+                    "timeline": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "on": {
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                            "type": "string"
+                          },
+                          "status": {
+                            "enum": [
+                              "RECEIVED",
+                              "IN_REVIEW",
+                              "AWAITING_REPORTER",
+                              "CLOSED",
+                              "CONCLUDED"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "on",
+                          "status"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "outcome",
+                    "replyDeadline",
+                    "category",
+                    "receivedOn",
+                    "timeline",
+                    "canReply"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Andamento em códigos públicos (`RECEIVED`, `IN_REVIEW`, `AWAITING_REPORTER`, `CLOSED`, `CONCLUDED`); datas só com o dia (America/Sao_Paulo); nada do relato."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "códigos: REPORTER_UNAUTHORIZED\n\ncódigos: REPORTER_UNAUTHORIZED"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "armazenamento das credenciais indisponível (genérico, sem código)"
+          }
+        },
+        "security": [
+          {
+            "reporter": []
+          }
+        ],
+        "tags": [
+          "public"
+        ]
+      }
+    },
     "/api/public/v1/reports": {
       "post": {
         "operationId": "ReportsPublicController_submit",

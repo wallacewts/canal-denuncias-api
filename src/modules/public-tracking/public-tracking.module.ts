@@ -6,7 +6,9 @@ import { CryptoModule } from '../crypto/crypto.module.js';
 import { Report } from '../reports/entities/report.entity.js';
 import { ReportsModule } from '../reports/reports.module.js';
 import { REPORTER_SESSION_TTL, REPORTER_SESSION_TTL_MS } from './reporter-session-policy.js';
+import { ReporterMeController } from './reporter-me.controller.js';
 import { ReporterSessionGuard } from './reporter-session.guard.js';
+import { ReporterTrackingService } from './reporter-tracking.service.js';
 import { ReporterSessions } from './reporter-sessions.js';
 import { TrackingAccessService } from './tracking-access.service.js';
 import { TRACKING_REDIS, TrackingRedisConnection } from './tracking-redis.js';
@@ -18,7 +20,7 @@ import { TrackingSessionsController } from './tracking-sessions.controller.js';
  */
 @Module({
   imports: [TypeOrmModule.forFeature([Report, ReportStatusHistory]), ReportsModule, CryptoModule, AuditModule],
-  controllers: [TrackingSessionsController],
+  controllers: [TrackingSessionsController, ReporterMeController],
   providers: [
     TrackingRedisConnection,
     {
@@ -30,6 +32,7 @@ import { TrackingSessionsController } from './tracking-sessions.controller.js';
     ReporterSessions,
     TrackingAccessService,
     ReporterSessionGuard,
+    ReporterTrackingService,
   ],
   // A guarda e as credenciais servem às rotas do denunciante de outros módulos (mensagens, anexos).
   exports: [ReporterSessions, ReporterSessionGuard],

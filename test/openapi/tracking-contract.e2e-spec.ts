@@ -1,6 +1,9 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { Response } from 'supertest';
+import request, { type Response } from 'supertest';
+import { DataSource } from 'typeorm';
+import { ReporterSessions } from '../../src/modules/public-tracking/reporter-sessions.js';
+import { addStatusHistory, createBareReport } from '../support/factories.js';
 import type { TestApp } from '../support/test-app.js';
 import { createTrackingApp, openAccess, submitReport } from '../public-tracking/support.js';
 import { checkJsonSchema, type JsonSchema } from './json-schema-check.js';
@@ -80,5 +83,50 @@ describe('Contrato OpenAPI do acompanhamento — abertura do acesso (e2e)', () =
     const grant = toAccessGrant(res.body);
     expect(grant.token).toBe(res.body.token);
     expect(grant.expiresAt.toISOString()).toBe(res.body.expiresAt);
+  });
+});
+
+/** Contrato do andamento (T024): resposta real × OpenAPI e × `toTrackingReport` do portal, para cada status público. */
+describe('Contrato OpenAPI do acompanhamento — andamento (e2e)', () => {
+  let t: TestApp;
+  const cases: Array<[string, Record<string, unknown>]> = [
+    ['RECEIVED', {}],
+    ['UNDER_INVESTIGATION', {}],
+    ['AWAITING_REPORTER', { replyDueAt: new Date('2026-12-05T15:00:00Z') }],
+    ['INVALID', {}],
+    ['CONCLUDED', { outcome: 'SUBSTANTIATED' }],
+  ];
+  const get = async (status: string, extra: Record<string, unknown>) => {
+    const ds = t.app.get(DataSource);
+    const { id } = await createBareReport(ds, { status, ...extra });
+    await addStatusHistory(ds, id, [{ to: 'RECEIVED', at: new Date('2026-11-18T13:00:00Z') }]);
+    if (status !== 'RECEIVED') await addStatusHistory(ds, id, [{ to: status, at: new Date('2026-11-20T13:00:00Z') }]);
+    const { token } = await t.app.get(ReporterSessions).issue(id);
+    return request(t.app.getHttpServer())
+      .get('/api/public/v1/me/report')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200);
+  };
+
+  beforeAll(async () => {
+    t = await sharedApp();
+  }, 120_000);
+
+  it.each(cases)('%s: 200 real bate com o OpenAPI', async (status, extra) => {
+    expectContract('get', '/api/public/v1/me/report', await get(status, extra));
+  });
+
+  it('401 real bate com o OpenAPI e a rota declara o esquema "reporter"', async () => {
+    const res = await request(t.app.getHttpServer()).get('/api/public/v1/me/report').expect(401);
+    expectContract('get', '/api/public/v1/me/report', res);
+    expect(publicDoc().paths['/api/public/v1/me/report']?.get?.security).toEqual([{ reporter: [] }]);
+  });
+
+  it.skipIf(!existsSync(PORTAL_TYPES))('o toTrackingReport do portal aceita cada resposta real sem mudança', async () => {
+    const { toTrackingReport } = (await import(PORTAL_TYPES)) as { toTrackingReport: (body: unknown) => unknown };
+    for (const [status, extra] of cases) {
+      const res = await get(status, extra);
+      expect(toTrackingReport(res.body)).toEqual(res.body);
+    }
   });
 });

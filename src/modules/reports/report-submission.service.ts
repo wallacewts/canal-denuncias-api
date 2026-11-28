@@ -1,10 +1,12 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { QueryFailedError, type DataSource } from 'typeorm';
 import { ActorType } from '../../common/enums/actor-type.enum.js';
 import { AuditResult } from '../../common/enums/audit-result.enum.js';
 import { ReportStatus } from '../../common/enums/report-status.enum.js';
 import { DomainConflictError } from '../../common/http/domain-error.js';
+import { DOMAIN_EVENTS, publishDomainEvent } from '../../common/events/domain-events.js';
 import { toReporterDate } from '../../common/time/reporter-date.js';
 import { type SchemaIssue, validationExceptionFactory } from '../../common/validation/validation-error.mapper.js';
 import { AuditAction, AuditResourceType } from '../audit/audit-action.enum.js';
@@ -60,6 +62,7 @@ export class ReportSubmissionService {
     private readonly audit: AuditService,
     private readonly credentials: ReportCredentials,
     @Inject(REPORTS_CLOCK) private readonly clock: ReportsClock,
+    private readonly events: EventEmitter2,
     private readonly identityWorker: IdentityWorkerClient,
   ) {}
 
@@ -135,6 +138,8 @@ export class ReportSubmissionService {
             m,
           );
         });
+        // Depois do commit (D109, D110): o aviso às Gestoras nunca atrasa nem derruba o envio.
+        publishDomainEvent(this.events, DOMAIN_EVENTS.reportCreated, { reportId: id });
         return { protocol, accessKey, receivedOn: toReporterDate(receivedAt) };
       } catch (error) {
         if (!isProtocolCollision(error)) throw error;

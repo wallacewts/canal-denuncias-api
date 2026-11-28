@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
+import { EventEmitterModule } from '@nestjs/event-emitter';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { LoggerModule } from 'nestjs-pino';
 import type { DestinationStream } from 'pino';
@@ -49,6 +50,8 @@ import { UsersModule } from './modules/users/users.module.js';
           destination ?? undefined,
         ),
     }),
+    // Eventos de domínio dentro do processo (feature 015, D109): publicados depois do commit, ouvidos pelas notificações.
+    EventEmitterModule.forRoot(),
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService<Env, true>) =>

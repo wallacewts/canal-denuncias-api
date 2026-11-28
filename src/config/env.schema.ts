@@ -72,6 +72,21 @@ export const envSchema = z
     SMTP_USER: z.string().min(1).optional(),
     SMTP_PASSWORD: z.string().min(1).optional(),
     SMTP_FROM: z.string().min(1).optional(),
+    /** TLS direto (porta 465) e exigência de STARTTLS no envio de e-mail (feature 015, D108). */
+    SMTP_SECURE: boolFlag('false'),
+    SMTP_REQUIRE_TLS: boolFlag('false'),
+    /** Transporte dos e-mails (D108): `memory` só com NODE_ENV=test, para os testes não dependerem do Mailpit. */
+    MAIL_TRANSPORT: z.enum(['smtp', 'memory']).default('smtp'),
+    /** URL base do backoffice no link dos e-mails (D111): só a raiz, nunca caminho de denúncia. Obrigatória em produção. */
+    BACKOFFICE_URL: z
+      .url()
+      .refine((v) => /^https?:\/\//.test(v), 'precisa começar com http:// ou https://')
+      .optional(),
+    /** Horário do resumo diário de prazos (D112): cron de 5 campos no fuso de São Paulo, ou `off` para desligar. */
+    NOTIFICATIONS_SLA_DIGEST_CRON: z
+      .string()
+      .regex(/^(off|[\d*,/-]+( [\d*,/-]+){4})$/, 'use uma expressão cron de 5 campos ou off')
+      .default('0 8 * * *'),
 
     CLAMAV_HOST: z.string().min(1),
     CLAMAV_PORT: port,
@@ -171,6 +186,14 @@ export const envSchema = z
 
     if (isProduction && !env.AUTH_HMAC_SECRET) {
       ctx.addIssue({ code: 'custom', path: ['AUTH_HMAC_SECRET'], message: 'obrigatório em produção' });
+    }
+    if (isProduction) {
+      for (const name of ['BACKOFFICE_URL', 'SMTP_FROM'] as const) {
+        if (!env[name]) ctx.addIssue({ code: 'custom', path: [name], message: 'obrigatório em produção' });
+      }
+    }
+    if (env.MAIL_TRANSPORT === 'memory' && env.NODE_ENV !== 'test') {
+      ctx.addIssue({ code: 'custom', path: ['MAIL_TRANSPORT'], message: 'memory só é aceito com NODE_ENV=test' });
     }
     if (env.AUTH_HMAC_SECRET && env.AUTH_HMAC_SECRET === env.SESSION_SECRET) {
       ctx.addIssue({

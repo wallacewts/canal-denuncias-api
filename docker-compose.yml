@@ -118,6 +118,7 @@ services:
       SMTP_HOST: mailpit
       SMTP_PORT: 1025
       SMTP_FROM: canal-denuncias@localhost
+      BACKOFFICE_URL: http://localhost:4300
       CLAMAV_HOST: clamav
       CLAMAV_PORT: 3310
       SESSION_SECRET: dev-session-secret-com-pelo-menos-32-bytes

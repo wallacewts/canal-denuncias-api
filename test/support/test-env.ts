@@ -33,6 +33,10 @@ const FORCED: Record<string, string> = {
   // Filas isoladas por processo de teste (feature 013): um worker de teste nunca consome job do stack de dev, nem o
   // contrário (o processador de órfãos apaga objetos do storage).
   QUEUE_PREFIX: `test-${process.pid}`,
+  // E-mails numa caixa em memória (feature 015, D108): nenhuma suíte depende do Mailpit compartilhado. O resumo diário
+  // fica sem agendamento (os testes chamam o serviço), para não deixar um agendador no Redis a cada processo de teste.
+  MAIL_TRANSPORT: 'memory',
+  NOTIFICATIONS_SLA_DIGEST_CRON: 'off',
 };
 
 export function applyTestEnv(): void {

@@ -1,9 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { AuthorizationService } from '@nestjs/authorization';
 import { InjectDataSource } from '@nestjs/typeorm';
 import type { DataSource, EntityManager } from 'typeorm';
 import { AuditResult } from '../../common/enums/audit-result.enum.js';
 import { DomainConflictError } from '../../common/http/domain-error.js';
+import { DOMAIN_EVENTS, publishDomainEvent } from '../../common/events/domain-events.js';
 import type { StaffUser } from '../../infra/auth/staff-user.js';
 import { ReportsPolicy } from '../access-control/policies/reports.policy.js';
 import { ReportAccessService } from '../access-control/report-access.service.js';
@@ -32,27 +34,39 @@ export class AssignmentService {
     private readonly audit: AuditService,
     private readonly states: CaseStateService,
     @Inject(REPORTS_CLOCK) private readonly clock: ReportsClock,
+    private readonly events: EventEmitter2,
   ) {}
 
   async assign(user: StaffUser, id: string, userId: string): Promise<ReportCaseState> {
     await this.authorizeTriage(user, id);
-    await this.ds.transaction(async (m) => {
+    const assignmentId = await this.ds.transaction(async (m): Promise<string | null> => {
       const report = await lockReport(m, id);
       if (!isOpen(report.status)) throw new DomainConflictError('REPORT_CLOSED', REPORT_CLOSED_MESSAGE);
-      if (report.assigned_to_id === userId) return;
+      if (report.assigned_to_id === userId) return null;
       await this.assertEligible(m, id, userId);
       const now = this.clock.now();
       if (report.assigned_to_id) {
         await releaseAssignment(m, id, user.id, now);
         await this.record(m, AuditAction.REPORT_UNASSIGNED, id, report.assigned_to_id);
       }
-      await m.query(
-        `INSERT INTO report_assignments (report_id, user_id, assigned_by_id, assigned_at) VALUES ($1, $2, $3, $4)`,
+      const [assignment] = (await m.query(
+        `INSERT INTO report_assignments (report_id, user_id, assigned_by_id, assigned_at) VALUES ($1, $2, $3, $4)
+         RETURNING id::text AS id`,
         [id, userId, user.id, now],
-      );
+      )) as Array<{ id: string }>;
       await m.query(`UPDATE reports SET assigned_to_id = $2, updated_at = now() WHERE id = $1`, [id, userId]);
       await this.record(m, AuditAction.REPORT_ASSIGNED, id, userId);
+      return assignment.id;
     });
+    // Depois do commit, só quando houve atribuição nova (D109, D111).
+    if (assignmentId) {
+      publishDomainEvent(this.events, DOMAIN_EVENTS.reportAssigned, {
+        reportId: id,
+        assignmentId,
+        assigneeId: userId,
+        assignedById: user.id,
+      });
+    }
     return this.states.state(user, id);
   }
 

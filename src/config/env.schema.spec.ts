@@ -32,6 +32,8 @@ function prodEnv(overrides: Record<string, string | undefined> = {}) {
     VAULT_ROLE_ID: 'role-id',
     VAULT_SECRET_ID: 'secret-id',
     AUTH_HMAC_SECRET: 'segredo-do-hmac-da-autenticacao-32-bytes',
+    BACKOFFICE_URL: 'https://backoffice.exemplo.com.br',
+    SMTP_FROM: 'canal-denuncias@exemplo.com.br',
     ...overrides,
   });
 }
@@ -284,6 +286,48 @@ describe('validateEnv', () => {
       expect(message).not.toContain('XQZ');
       expect(() => validateEnv(baseEnv({ IDENTITY_WORKER_TIMEOUT_MS: '50' }))).toThrow();
       expect(() => validateEnv(baseEnv({ IDENTITY_WORKER_TIMEOUT_MS: '60000' }))).toThrow();
+    });
+  });
+
+  describe('notificações (feature 015, D108, D111, D112)', () => {
+    it('usa os padrões aprovados', () => {
+      const env = validateEnv(baseEnv());
+      expect(env.MAIL_TRANSPORT).toBe('smtp');
+      expect(env.SMTP_SECURE).toBe(false);
+      expect(env.SMTP_REQUIRE_TLS).toBe(false);
+      expect(env.BACKOFFICE_URL).toBeUndefined();
+      expect(env.NOTIFICATIONS_SLA_DIGEST_CRON).toBe('0 8 * * *');
+    });
+
+    it.each(['BACKOFFICE_URL', 'SMTP_FROM'])('%s é obrigatório em produção', (name) => {
+      expect(errorOf(prodEnv({ [name]: undefined }))).toContain(name);
+    });
+
+    it('BACKOFFICE_URL só com http ou https, sem eco', () => {
+      const message = errorOf(baseEnv({ BACKOFFICE_URL: 'ftp://XQZ.local' }));
+      expect(message).toContain('BACKOFFICE_URL');
+      expect(message).not.toContain('XQZ');
+    });
+
+    it('transporte em memória só com NODE_ENV=test', () => {
+      expect(validateEnv(baseEnv({ NODE_ENV: 'test', MAIL_TRANSPORT: 'memory' })).MAIL_TRANSPORT).toBe('memory');
+      expect(errorOf(baseEnv({ MAIL_TRANSPORT: 'memory' }))).toContain('MAIL_TRANSPORT');
+      expect(errorOf(prodEnv({ MAIL_TRANSPORT: 'memory' }))).toContain('MAIL_TRANSPORT');
+    });
+
+    it('resumo diário: cron de 5 campos ou off', () => {
+      expect(
+        validateEnv(baseEnv({ NOTIFICATIONS_SLA_DIGEST_CRON: '30 7 * * 1-5' })).NOTIFICATIONS_SLA_DIGEST_CRON,
+      ).toBe('30 7 * * 1-5');
+      expect(validateEnv(baseEnv({ NOTIFICATIONS_SLA_DIGEST_CRON: 'off' })).NOTIFICATIONS_SLA_DIGEST_CRON).toBe('off');
+      for (const value of ['0 8 * *', 'todo dia', '0 8 * * * *']) {
+        expect(errorOf(baseEnv({ NOTIFICATIONS_SLA_DIGEST_CRON: value }))).toContain('NOTIFICATIONS_SLA_DIGEST_CRON');
+      }
+    });
+
+    it('TLS do SMTP por ambiente', () => {
+      const env = validateEnv(baseEnv({ SMTP_SECURE: 'true', SMTP_REQUIRE_TLS: 'true' }));
+      expect([env.SMTP_SECURE, env.SMTP_REQUIRE_TLS]).toEqual([true, true]);
     });
   });
 });

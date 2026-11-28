@@ -1,10 +1,12 @@
 import { Inject, Injectable, InternalServerErrorException } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { InjectDataSource } from '@nestjs/typeorm';
 import type { DataSource } from 'typeorm';
 import { ActorType } from '../../common/enums/actor-type.enum.js';
 import { AuditResult } from '../../common/enums/audit-result.enum.js';
 import { ReportStatus } from '../../common/enums/report-status.enum.js';
 import { DomainConflictError } from '../../common/http/domain-error.js';
+import { DOMAIN_EVENTS, publishDomainEvent } from '../../common/events/domain-events.js';
 import { toReporterDate } from '../../common/time/reporter-date.js';
 import { HMAC_KEYS, type HmacKeys } from '../../infra/auth/hmac-keys.js';
 import { AuditAction, AuditResourceType } from '../audit/audit-action.enum.js';
@@ -36,6 +38,7 @@ export class ReporterMessagesService {
     private readonly transitions: CaseTransitions,
     @Inject(HMAC_KEYS) private readonly keys: HmacKeys,
     @Inject(REPORTS_CLOCK) private readonly clock: ReportsClock,
+    private readonly events: EventEmitter2,
   ) {}
 
   async send(reportId: string, body: string): Promise<PublicMessage> {
@@ -72,6 +75,8 @@ export class ReporterMessagesService {
       }
       return now;
     });
+    // Depois do commit (D109, D110): o aviso à responsável (MSG-05) nunca leva o texto nem muda a resposta.
+    publishDomainEvent(this.events, DOMAIN_EVENTS.reporterMessageSent, { reportId, messageId: id });
     return { id: messagePublicId(this.keys, id), author: 'REPORTER', body, sentOn: toReporterDate(createdAt) };
   }
 

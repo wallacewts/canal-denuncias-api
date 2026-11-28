@@ -78,19 +78,29 @@ _GATE: Must pass before Phase 0 research. Re-check after Phase 1 design._
       pelo front ou exigidos por outra regra: elegíveis (pedido 4), `allowedTransitions` (pedido 5) e lista de
       bloqueios (tela de remoção). Decisões D80 a D86 no ADR antes do código.
 
+## Decisões do usuário (2026-11-28)
+
+- **Q1 = C**: `AWAITING_REPORTER` sem mensagem nesta feature; a MSG-03 passa a exigir.
+- **Q2**: `from` opcional e `REPORT_CHANGED` único. **Q3**: lista de bloqueios ativos com motivo, só Gestora,
+  `REPORT_ACCESS_BLOCKS_VIEWED`. **Q4**: DPO lê notas (D20). **Q5**: Gestora também retoma. **Q6**: RET-01 antecipada com os
+  3 CHECKs. **Q7**: bloqueio com encerramento lógico, troca de PK e AAD por id. **Q8**: CASE-08 fora (proposta: vencimento
+  calculado na leitura por `reply_due_at`, sem job).
+- Correções do analyze aplicadas: M1 (`case-state.ts` puro), M2 (teste com ator denunciante, T015b), M3 (D81 altera a
+  D60; contrato da 007), M4 (201/204 na spec), M5 (gancho R11), L1, L2.
+
 **Re-check após o design**: todos ✅. Duas exceções ao `paginate()` (elegíveis e linha do tempo) no Complexity Tracking.
 
 ## Decisões novas (registrar no `docs/adr/README.md` na T001; hoje termina em D79)
 
-| #   | Tema                                   | Decisão (resumo)                                                                                                                                                                                              |
-| --- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| D80 | Máquina de estados                     | Tabela pura com habilidade por transição (`triage`/`treat`); rota `treatAny`; ordem das recusas e códigos (R1)                                                                                                |
-| D81 | Concorrência da transição              | Gravação única condicionada a status lido, escopo (mesma função única, novo intérprete SQL) e pré-condições; 409 `REPORT_CHANGED`; `from` opcional; escritas múltiplas travam a denúncia antes da pessoa (R2) |
-| D82 | Mensagem antes de `AWAITING_REPORTER`  | Mensagem da equipe depois da última entrada em investigação, conferida em `messages` (padrão; alternativas para o usuário) (R3)                                                                               |
-| D83 | Encerramento e expurgo                 | `closed_at` e `retention_until` (RET-01) gravados ao encerrar, mantidos ao arquivar, nunca recalculados; CHECKs de coerência de encerramento, expurgo e prazo (R4)                                            |
-| D84 | Atribuição                             | Trava denúncia → analista (`FOR SHARE`), uma atribuição aberta (índice parcial), `released_by_id`, elegíveis por denúncia sem paginação (R5)                                                                  |
-| D85 | Conflito de interesse                  | Bloqueio com id próprio e encerramento lógico, um ativo por pessoa (índice parcial), AAD `reason_enc:<blockId>`, escopo só com ativos, lista dos ativos com motivo só para a Gestora (R6)                     |
-| D86 | Estado do caso, notas e linha do tempo | `ReportCaseState` nas escritas e `allowedTransitions`/`replyDueAt`/`retentionUntil` no detalhe; notas lidas com `reports.read` (DPO lê, D20); linha do tempo única sem paginação com `REPORT_VIEWED` (R7, R8) |
+| #   | Tema                                   | Decisão (resumo)                                                                                                                                                                                                                                  |
+| --- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D80 | Máquina de estados                     | Tabela pura com habilidade por transição (`triage`/`treat`); rota `treatAny`; ordem das recusas e códigos (R1)                                                                                                                                    |
+| D81 | Concorrência da transição              | Gravação única condicionada a status lido, escopo (mesma função única, novo intérprete SQL, **altera a D60**: três intérpretes) e pré-condições; 409 `REPORT_CHANGED`; `from` opcional; escritas múltiplas travam a denúncia antes da pessoa (R2) |
+| D82 | Mensagem antes de `AWAITING_REPORTER`  | Liberada sem mensagem nesta feature (Q1 = C); a MSG-03 passa a exigir a mensagem da equipe (400 `REPORTER_MESSAGE_REQUIRED`, `unmet: 'REPORTER_MESSAGE'`, acréscimos) (R3)                                                                        |
+| D83 | Encerramento e expurgo                 | `closed_at` e `retention_until` (RET-01) gravados ao encerrar, mantidos ao arquivar, nunca recalculados; CHECKs de coerência de encerramento, expurgo e prazo (R4)                                                                                |
+| D84 | Atribuição                             | Trava denúncia → analista (`FOR SHARE`), uma atribuição aberta (índice parcial), `released_by_id`, elegíveis por denúncia sem paginação (R5)                                                                                                      |
+| D85 | Conflito de interesse                  | Bloqueio com id próprio e encerramento lógico, um ativo por pessoa (índice parcial), AAD `reason_enc:<blockId>`, escopo só com ativos, lista dos ativos com motivo só para a Gestora (R6)                                                         |
+| D86 | Estado do caso, notas e linha do tempo | `ReportCaseState` nas escritas e `allowedTransitions`/`replyDueAt`/`retentionUntil` no detalhe; notas lidas com `reports.read` (DPO lê, D20); linha do tempo única sem paginação com `REPORT_VIEWED` (R7, R8)                                     |
 
 ## Project Structure
 
@@ -126,7 +136,8 @@ src/
     ├── case-management.module.ts                         # exporta CaseTransitions
     ├── entities/{report-assignment,report-access-block}.entity.ts
     ├── report-state-machine.ts                           # R1
-    ├── case-state.ts                                     # ReportCaseState, allowedTransitions (R7)
+    ├── case-state.ts                                     # funções puras + SQL das colunas (R7)
+    ├── case-state.reader.ts                              # CASE_STATE_READER (gancho de teste, R11)
     ├── case-transitions.ts                               # gravação condicionada interna (MSG-01)
     ├── transition.service.ts                             # validação, prazos, expurgo, cifragem
     ├── assignment.service.ts, priority.service.ts

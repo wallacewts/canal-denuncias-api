@@ -29,7 +29,10 @@ claro; nenhuma habilidade, perfil ou método de política novo.
 
 - [ ] T001 Registrar em `docs/adr/README.md`, depois da D79 (conferir antes), com status "Decidido", D80 a D86 conforme a
       tabela de `plan.md` e as respostas do usuário (em especial a D82); mesmas larguras de coluna
-- [ ] T002 [P] `docs/tarefas/README.md` (tabela "Decisões tomadas" com as respostas do usuário; pontos 4 e 5 do front
+- [ ] T002 [P] `docs/tarefas/10-messages.md` (MSG-03 passa a exigir a mensagem da equipe para `AWAITING_REPORTER`:
+      pré-condição, 400 `REPORTER_MESSAGE_REQUIRED` e `unmet: 'REPORTER_MESSAGE'`; MSG-01 usa `CaseTransitions.apply`);
+      `specs/007-access-control-policies/contracts/access-control.md` (comentário: notas lidas com `readAny`; terceiro
+      intérprete do escopo); `docs/tarefas/README.md` (tabela "Decisões tomadas" com as respostas do usuário; pontos 4 e 5 do front
       atendidos), `docs/tarefas/09-case-management.md` (corpo com `from`, códigos de erro, elegíveis, lista de bloqueios,
       `ReportCaseState`; CASE-08 fora; nota "feature 011") e `docs/tarefas/14-retention.md` (RET-01 feita na 011)
 
@@ -59,8 +62,7 @@ claro; nenhuma habilidade, perfil ou método de política novo.
 - [ ] T008 `src/modules/crypto/encryption-context.ts`, `src/modules/audit/audit-action.enum.ts` e
       `src/modules/audit/audit-metadata.schemas.ts` (depois de T005)
 - [ ] T009 [P] Fábricas em `test/support/factories.ts`: `blockReport` com id, motivo opcional e `releasedAt`;
-      `assignReport(ds, reportId, userId, by)` (atribuição aberta + `assigned_to_id`); `addStaffMessage(ds, reportId,
-    at)`; `createBareReport` coerente com os CHECKs novos (`closed_at`, `retention_until`, `due_at` por status);
+      `assignReport(ds, reportId, userId, by)` (atribuição aberta + `assigned_to_id`); `createBareReport` coerente com os CHECKs novos (`closed_at`, `retention_until`, `due_at` por status);
       `test/support/factories.e2e-spec.ts` atualizado; `test/case-management/support.ts` (`createCaseApp()` com
       `REPORTS_CLOCK` substituível, sessões de Gestora, Analistas, DPO e Administrador, `caseState()` helper)
 - [ ] T010 [P] Teste antes `src/modules/retention/retention-policy.spec.ts` (por desfecho e invalidação, a partir do
@@ -77,8 +79,8 @@ claro; nenhuma habilidade, perfil ou método de política novo.
       escopo (Gestora, Analista atribuída e não atribuída, Gestora+Analista, DPO vazio), `requires` e `unmet`
 - [ ] T014 [P] [US1] E2e `test/case-management/transitions.e2e-spec.ts`: cada transição da tabela pela rota com o perfil
       certo; recusas 409 `INVALID_TRANSITION` (com `details` só códigos), 403 (Analista em triagem, DPO, Administrador sem
-      perfil), 404 (não atribuída, bloqueado), 400 de cada requisito e pré-condição (inclusive
-      `REPORTER_MESSAGE_REQUIRED` e mensagem preparada pelo `addStaffMessage`); prazos e `reply_due_at` pelo relógio;
+      perfil), 404 (não atribuída, bloqueado), 400 de cada requisito e pré-condição; `UNDER_INVESTIGATION →
+  AWAITING_REPORTER` aceita sem mensagem (D82); prazos e `reply_due_at` pelo relógio;
       encerramento e expurgo; arquivamento mantém datas e desfecho; prazos e expurgo não mudam depois de alterar os
       parâmetros (SettingsService invalidado); histórico com justificativa cifrada (abre com a DEK no teste) e ator;
       `REPORT_STATUS_CHANGED` com `from`, `to`, `outcome`; resposta `ReportCaseState`; 410 com justificativa em expurgada;
@@ -86,15 +88,22 @@ claro; nenhuma habilidade, perfil ou método de política novo.
       transição
 - [ ] T015 [P] [US1] E2e `test/case-management/concurrency.e2e-spec.ts`: duas transições simultâneas (20 repetições)
       → uma 200 e uma 409 `REPORT_CHANGED`, uma linha de histórico e um registro na trilha; `from` desatualizado → 409;
-      Analista desatribuída ou bloqueada entre o `resolve` e a gravação (gancho de teste) → 409; responsável retirada
-      entre leitura e gravação de `IN_TRIAGE → UNDER_INVESTIGATION` → 409
+      Analista desatribuída ou bloqueada entre a leitura e a gravação → 409; responsável retirada entre leitura e
+      gravação de `IN_TRIAGE → UNDER_INVESTIGATION` → 409; gancho pelo `overrideProvider(CASE_STATE_READER)` que roda o
+      SQL do teste depois da leitura real (research R11)
+- [ ] T015b [P] [US1] E2e `test/case-management/reporter-transition.e2e-spec.ts` com fixture
+      `test/support/fixtures/case-transition-fixture.module.ts` (`@PublicApi`, só de teste) que chama
+      `CaseTransitions.apply` com ator denunciante: `AWAITING_REPORTER → UNDER_INVESTIGATION` grava histórico `REPORTER`
+      sem usuário, prazo da equipe pela retomada, `reply_due_at` nulo e trilha com ator denunciante, IP e user-agent
+      nulos; outra transição com ator denunciante → erro interno sem gravar (FR-006, research R10)
 - [ ] T016 [P] [US1] Contrato `test/openapi/case-contract.e2e-spec.ts` (`describe` das transições e do detalhe):
       respostas reais validadas pelo schema publicado; detalhe com `replyDueAt`, `retentionUntil`, `allowedTransitions`
 - [ ] T017 [US1] `src/modules/case-management/report-state-machine.ts` (R1)
 - [ ] T018 [US1] `src/modules/case-management/case.schemas.ts` (corpo da transição; `text({ min: 1, max: 2000 })` + não só
       espaços) e `case.responses.ts` (`ReportCaseState`, `CaseTransition`)
-- [ ] T019 [US1] `src/modules/case-management/case-state.ts` (leitura do estado, `allowedTransitions` com os mesmos
-      predicados da gravação)
+- [ ] T019 [US1] `src/modules/case-management/case-state.ts` só com funções puras e o SQL das colunas
+      (`CASE_STATE_COLUMNS`, `allowedTransitions`, `toCaseState`), sem provider nem import de módulo (research R7); e
+      `case-state.reader.ts` (provider `CASE_STATE_READER` com a leitura real, research R11)
 - [ ] T020 [US1] `src/modules/case-management/case-transitions.ts` (gravação condicionada interna, histórico, trilha;
       ator denunciante só na volta de `AWAITING_REPORTER`) e `transition.service.ts` (resolve, validação, snapshot,
       `computeDeadlines`, `retentionUntil`, cifragem antes da transação)
@@ -118,7 +127,7 @@ claro; nenhuma habilidade, perfil ou método de política novo.
       corrida atribuição × desativação (20 repetições, nunca inativa com aberta) e atribuição × retirada de perfil;
       `assigned_to_id` igual à atribuição aberta
 - [ ] T024 [US2] `src/modules/case-management/assignment.service.ts` (travas denúncia → pessoa, R5) e rotas `PUT`/`DELETE
-    :id/assignee`, `GET :id/assignable-users` no controller; schemas e respostas; `npm run openapi:export`
+:id/assignee`, `GET :id/assignable-users` no controller; schemas e respostas; `npm run openapi:export`
 
 ---
 
@@ -154,7 +163,7 @@ claro; nenhuma habilidade, perfil ou método de política novo.
       paginação por cursor em ordem de criação; `INTERNAL_NOTE_CREATED` e `INTERNAL_NOTES_VIEWED` antes da resposta; 410
       em expurgada; nenhuma rota pública devolve notas (percorre as rotas `@PublicApi` registradas)
 - [ ] T030 [US5] `src/modules/case-management/internal-notes.service.ts` e `case-notes.controller.ts` (`POST`/`GET
-    :id/notes`); `npm run openapi:export`
+:id/notes`); `npm run openapi:export`
 
 ---
 

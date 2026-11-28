@@ -18,21 +18,20 @@ partir de D80 (conferir na primeira tarefa).
 | `RECEIVED`                                 | `IN_TRIAGE`           | `reports.triage` | —                                    |
 | `IN_TRIAGE`                                | `UNDER_INVESTIGATION` | `reports.triage` | responsável (`ASSIGNEE_REQUIRED`)    |
 | `IN_TRIAGE`                                | `INVALID`             | `reports.triage` | justificativa                        |
-| `UNDER_INVESTIGATION`                      | `AWAITING_REPORTER`   | `reports.treat`  | mensagem da equipe (R3)              |
+| `UNDER_INVESTIGATION`                      | `AWAITING_REPORTER`   | `reports.treat`  | — nesta feature (R3)                 |
 | `AWAITING_REPORTER`                        | `UNDER_INVESTIGATION` | `reports.treat`  | — (ou ator denunciante, pela MSG-01) |
 | `UNDER_INVESTIGATION`, `AWAITING_REPORTER` | `CONCLUDED`           | `reports.treat`  | desfecho e justificativa             |
 | `CONCLUDED`, `INVALID`                     | `ARCHIVED`            | `reports.triage` | —                                    |
 
 - API: `transitionRule(from, to)` → regra ou `null`; `transitionsFrom(from)` → regras; tipos
-  `TransitionRequirement = 'JUSTIFICATION' | 'OUTCOME'` (do pedido) e `TransitionPrecondition = 'ASSIGNEE' |
-'REPORTER_MESSAGE'` (do estado).
+  `TransitionRequirement = 'JUSTIFICATION' | 'OUTCOME'` (do pedido) e `TransitionPrecondition = 'ASSIGNEE'` (do estado).
 - A rota declara `@Can(ReportsPolicy, 'treatAny')` (Gestora e Analista; o DPO recebe 403 na rota). O serviço chama
   `resolve(user, id, 'reports.treat')` (Analista não atribuída ou bloqueado → 404) e depois
   `authorize(ReportsPolicy, rule.ability === 'reports.triage' ? 'triage' : 'treat', user, facts)` (Analista pedindo
   triagem → 403 com `ACCESS_DENIED` pelo assinante). Nenhuma habilidade ou método de política novo.
 - Ordem das recusas: 400 de schema → `resolve` (404) → transição fora da tabela (409 `INVALID_TRANSITION`) → habilidade
   (403) → requisitos do pedido (400 `JUSTIFICATION_REQUIRED`, `OUTCOME_REQUIRED`, `OUTCOME_NOT_ALLOWED`) → pré-condições
-  do estado (400 `ASSIGNEE_REQUIRED`, `REPORTER_MESSAGE_REQUIRED`) → gravação condicionada (409 `REPORT_CHANGED`).
+  do estado (400 `ASSIGNEE_REQUIRED`) → gravação condicionada (409 `REPORT_CHANGED`).
 - A Gestora também retoma `AWAITING_REPORTER → UNDER_INVESTIGATION` (o backlog cita só "responsável"): a habilidade
   `reports.treat` já inclui a Gestora em todas as denúncias, e criar exceção na tabela seria uma regra a mais.
 
@@ -53,8 +52,9 @@ A habilidade na regra, e não o perfil, segue a D55/D60.
 WHERE id = $id AND status = $from <AND escopo> <AND pré-condições> RETURNING …`. O escopo de quem pede é o mesmo da
    função única (`report-scope.ts`): um novo intérprete `scopePredicateSql(scope, alias, params)` gera o `NOT EXISTS`
    do bloqueio ativo e, para alcance `assigned`, `assigned_to_id = :actor` — o mesmo texto que o `scopeReportsFor` usa
-   (refatorado para chamá-lo; o teste de concordância cobre os três intérpretes). Pré-condição `ASSIGNEE` entra como
-   `assigned_to_id IS NOT NULL`; `REPORTER_MESSAGE` como `EXISTS` (R3).
+   (refatorado para chamá-lo; o teste de concordância cobre os três intérpretes). **Altera a D60** ("dois intérpretes"
+   passa a "três"; a D81 registra). Pré-condição `ASSIGNEE` entra como
+   `assigned_to_id IS NOT NULL`.
 3. `affected = 0` → 409 `REPORT_CHANGED` (status mudou, atribuição ou bloqueio mudou, pré-condição sumiu), nada
    gravado. Senão: `INSERT` no histórico e `AuditService.record(REPORT_STATUS_CHANGED, …, manager)`.
 4. `from` opcional no corpo: se vier e for diferente do status lido no passo 1 → 409 `REPORT_CHANGED` sem tentar.
@@ -75,24 +75,17 @@ as corridas de escopo (Analista desatribuída ou bloqueada entre o `resolve` e a
 a segunda esperaria e poderia aplicar uma transição válida a partir do novo status); coluna de versão com `If-Match`
 (o front não usa ETag; `from` resolve o caso da tela desatualizada com o que já existe).
 
-## R3. Pré-condição de mensagem para `AWAITING_REPORTER` (decisão do usuário pendente)
+## R3. Pré-condição de mensagem para `AWAITING_REPORTER` (Q1 = C)
 
-**Decision (padrão proposto)**: exige mensagem da equipe na denúncia criada depois da última entrada em
-`UNDER_INVESTIGATION`:
+**Decision**: nesta feature, `UNDER_INVESTIGATION → AWAITING_REPORTER` não exige mensagem (a mensagem da equipe só
+existe com a MSG-03). A MSG-03 acrescenta a pré-condição `REPORTER_MESSAGE` (mensagem da equipe criada depois da última
+entrada em `UNDER_INVESTIGATION`, conferida também no `WHERE` da gravação), o código 400 `REPORTER_MESSAGE_REQUIRED` e
+o valor `'REPORTER_MESSAGE'` em `unmet`; os três são acréscimos compatíveis. Registrado na D82 e nos backlogs 09 e 10.
 
-```sql
-EXISTS (SELECT 1 FROM messages m WHERE m.report_id = r.id AND m.author_type = 'STAFF'
-          AND m.created_at > (SELECT max(h.created_at) FROM report_status_history h
-                               WHERE h.report_id = r.id AND h.to_status = 'UNDER_INVESTIGATION'))
-```
+**Rationale**: decisão do usuário; a transição não fica inutilizável até a feature de mensagens.
 
-Entra na pré-condição (400 `REPORTER_MESSAGE_REQUIRED`, conferida também no `WHERE` da gravação) e no
-`allowedTransitions` (`unmet: ['REPORTER_MESSAGE']`). Índice existente `messages (report_id, created_at)`. Até a MSG-03,
-só testes (inserção direta em `messages`) satisfazem a regra.
-
-**Alternatives** (para o usuário): (B) mensagem obrigatória no corpo da transição, criada na mesma transação (adianta
-parte da MSG-03 nesta feature e a tela vira um diálogo "pedir informações"); (C) adiar a regra para a MSG-03 e liberar a
-transição sem mensagem nesta feature (risco: denunciante em "aguardando você" sem pergunta).
+**Alternatives considered**: exigir já a mensagem em `messages` (transição inútil até a MSG-03); mensagem no corpo da
+transição (adiantaria parte da MSG-03).
 
 ## R4. Prazos, encerramento e expurgo (CASE-01, RET-01, D65)
 
@@ -105,7 +98,9 @@ transição sem mensagem nesta feature (risco: denunciante em "aguardando você"
   `src/modules/retention/retention-policy.ts` (RET-01): função pura `retentionUntil({ closedAt, status, outcome,
 snapshot })` com `INVALID → retention.invalidDays`, `UNSUBSTANTIATED → retention.unsubstantiatedDays`,
   `SUBSTANTIATED | PARTIALLY_SUBSTANTIATED → retention.substantiatedDays`, dias corridos em UTC (como o `sla.ts`).
-- Um único `SettingsService.snapshot()` por transição (cache de 30 s; parâmetro inválido → erro genérico, nada gravado).
+- Um único `SettingsService.snapshot()` por transição (parâmetro inválido → erro genérico, nada gravado). "Lido no
+  momento do encerramento" vale com o cache do `SettingsService`: uma alteração feita em outra instância pode levar até
+  30 s para valer (D65 aceita); na mesma instância vale na hora (o `update` invalida). Os testes invalidam o cache.
 - CHECKs novos em `reports` (migration R9): `closed_at` presente se, e somente se, status em `CONCLUDED`, `INVALID`,
   `ARCHIVED`; `retention_until` presente em toda encerrada; `due_at` nulo fora de `RECEIVED`, `IN_TRIAGE`,
   `UNDER_INVESTIGATION`.
@@ -183,7 +178,7 @@ Analista e o DPO a dado sobre colegas sem necessidade).
 CaseTransition = {
   to: ReportStatus,
   requires: Array<'JUSTIFICATION' | 'OUTCOME'>,      // o que o pedido precisa trazer
-  unmet: Array<'ASSIGNEE' | 'REPORTER_MESSAGE'>       // pré-condições ainda não atendidas (vazio = pode pedir já)
+  unmet: Array<'ASSIGNEE'>       // pré-condições ainda não atendidas (vazio = pode pedir já); a MSG-03 acrescenta 'REPORTER_MESSAGE'
 }
 ReportCaseState = {
   id, status, outcome, priority, assignedTo: { id, name } | null,
@@ -193,8 +188,12 @@ ReportCaseState = {
 ```
 
 - `allowedTransitions` = regras de `transitionsFrom(status)` cuja habilidade a pessoa exerce sobre aquela denúncia
-  (`allowsReport(reportScope(user, ability), facts)`), com `unmet` calculado pelos mesmos predicados da gravação (uma
-  consulta de leitura com os dois `EXISTS`). DPO: lista vazia.
+  (`allowsReport(reportScope(user, ability), facts)`), com `unmet` calculado pelos mesmos predicados da gravação
+  (`assigned_to_id IS NOT NULL`). DPO: lista vazia.
+- `src/modules/case-management/case-state.ts` só tem **funções puras e o SQL das colunas do estado** (sem provider
+  Nest, sem importar módulo): `allowedTransitions(user, facts, row)`, `toCaseState(row, user, facts, now)` e a constante
+  `CASE_STATE_COLUMNS`. O `ReportsQueryService` (detalhe) e os serviços do caso importam o arquivo direto; assim o
+  `CaseManagementModule` importa o `ReportsModule` (pelo `REPORTS_CLOCK`) sem ciclo.
 - O detalhe (`GET /reports/:id`) ganha `replyDueAt`, `retentionUntil` e `allowedTransitions` (aditivo; o front
   regenera o cliente). Toda escrita do caso responde 200 com `ReportCaseState` (o front pode trocar o cabeçalho do
   detalhe sem reler o relato, que gravaria outro `REPORT_VIEWED`).
@@ -226,7 +225,7 @@ a cada clique); só a lista de status (o front teria de copiar os requisitos).
 HistoryEvent =
   | { type: 'STATUS_CHANGED', at, actor, from: ReportStatus | null, to, outcome, justification: string | null }
   | { type: 'ASSIGNED',       at, actor, user: { id, name } }
-  | { type: 'UNASSIGNED',     at, actor, user: { id, name } }       // released_by; nulo em dado antigo
+  | { type: 'UNASSIGNED',     at, actor, user: { id, name } }       // actor = released_by (obrigatório)
   | { type: 'ACCESS_BLOCKED', at, actor, user: { id, name }, self: boolean }
   | { type: 'ACCESS_UNBLOCKED', at, actor, user: { id, name } }
 actor = { type: 'STAFF', user: { id, name } } | { type: 'REPORTER' } | { type: 'SYSTEM' }
@@ -239,7 +238,9 @@ actor = { type: 'STAFF', user: { id, name } } | { type: 'REPORTER' } | { type: '
 
 **Decision**: migration à mão `src/database/migrations/1796400000000-CaseManagement.ts`:
 
-- `report_assignments`: `released_by_id uuid` + FK; CHECK `CHK_report_assignments_release`; índice único parcial
+- `report_assignments`: `released_by_id uuid` + FK; preenchimento defensivo antes do CHECK (linha encerrada sem autor
+  recebe `assigned_by_id`; não há nenhuma em dev, nenhuma rota encerrava); CHECK `CHK_report_assignments_release`;
+  índice único parcial
   `UQ_report_assignments_open`.
 - `report_access_blocks`: `id uuid NOT NULL DEFAULT uuidv7()`, troca de PK (drop da composta, PK em `id`),
   `released_at`, `released_by_id` + FK; CHECK `CHK_report_access_blocks_release`; índice único parcial
@@ -264,4 +265,14 @@ actor = { type: 'STAFF', user: { id, name } } | { type: 'REPORTER' } | { type: '
 - Interface interna para a MSG-01: `CaseTransitions.apply(manager, { reportId, to, actor: { type: 'REPORTER' } |
 { type: 'STAFF', user }, outcome?, justificationEnc? })`, exportada pelo `CaseManagementModule`; com ator
   denunciante, só `AWAITING_REPORTER → UNDER_INVESTIGATION`, sem habilidade e sem escopo (a guarda do denunciante já
-  prendeu a denúncia), e a trilha herda o ator do contexto (D46).
+  prendeu a denúncia), e a trilha herda o ator do contexto (D46). Coberto por teste com fixture `@PublicApi` (só de
+  teste, `test/support/fixtures/`) que chama o `apply` com ator denunciante: histórico `REPORTER` sem usuário, trilha com
+  ator denunciante, IP e user-agent nulos; qualquer outra transição com ator denunciante → erro interno.
+
+## R11. Gancho de teste para a corrida de escopo
+
+**Decision**: o `TransitionService` lê o estado por um provider injetável `CASE_STATE_READER` (padrão: a leitura real).
+O e2e de concorrência sobrescreve o provider (`overrideProvider`) por um que chama a leitura real e, antes de devolver,
+executa um SQL do teste (retirar a atribuição, bloquear a analista, mudar o status) numa conexão própria. A gravação
+condicionada que vem depois precisa responder 409 `REPORT_CHANGED` sem gravar histórico nem trilha. As duas transições
+simultâneas usam `Promise.all` de duas requisições reais (20 repetições), sem gancho.

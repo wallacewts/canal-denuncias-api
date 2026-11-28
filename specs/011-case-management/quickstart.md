@@ -25,7 +25,7 @@ npm run dev:test:e2e -- test/access-control/report-scope.e2e-spec.ts      # conc
    sessão da analista A, `GET /reports/:id` → 404 e a denúncia some da caixa dela.
 7. `DELETE …/access-blocks/<analista A>` → 200; `PUT …/assignee` com A de novo.
 8. Com a sessão da analista A: `POST …/notes { "body": "Contato com TI" }` → 201; `POST …/transitions
-{ "to": "AWAITING_REPORTER" }` → 400 `REPORTER_MESSAGE_REQUIRED` (sem MSG-03, a mensagem só existe em teste).
+{ "to": "AWAITING_REPORTER" }` → 200, `replyDueAt` preenchido e `dueAt` nulo; `{ "to": "UNDER_INVESTIGATION" }` → 200.
 9. `POST …/transitions { "to": "CONCLUDED", "outcome": "SUBSTANTIATED", "justification": "Vazamento confirmado" }` →
    200, `closedAt` e `retentionUntil` = `closedAt` + `retention.substantiatedDays`.
 10. Sessão do DPO: `GET …/notes` → a nota; `GET …/history` → triagem, atribuição, bloqueio, desbloqueio, investigação,

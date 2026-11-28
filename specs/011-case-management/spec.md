@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-28
 
-**Status**: Draft (aguardando as decisões do usuário antes do implement)
+**Status**: Approved (decisões do usuário em 2026-11-28)
 
 **Input**: User description: "Próximo item do backlog: `docs/tarefas/09-case-management.md` (CASE-01 a CASE-08). Os
 critérios de aceite e as decisões do `docs/adr/README.md` valem como requisitos — em especial D20, D22, D23, D45, D46,
@@ -81,9 +81,8 @@ inválidas) com cada perfil; conferir status, prazos, encerramento, histórico, 
    `ASSIGNEE_REQUIRED`; **Given** `IN_TRIAGE → INVALID` ou qualquer `→ CONCLUDED` sem justificativa, **Then** 400
    `JUSTIFICATION_REQUIRED`; **Given** `→ CONCLUDED` sem desfecho, **Then** 400 `OUTCOME_REQUIRED`; **Given** desfecho em
    transição para outro status, **Then** 400 `OUTCOME_NOT_ALLOWED`.
-4. **Given** uma denúncia em `UNDER_INVESTIGATION`, **When** a responsável pede `AWAITING_REPORTER` sem que a equipe
-   tenha enviado mensagem ao denunciante desde a última entrada em investigação, **Then** 400
-   `REPORTER_MESSAGE_REQUIRED`; com a mensagem, a transição é aceita.
+4. **Given** uma denúncia em `UNDER_INVESTIGATION`, **When** a responsável pede `AWAITING_REPORTER`, **Then** a
+   transição é aceita sem exigir mensagem (Q1 = C: a exigência da mensagem da equipe entra com a MSG-03).
 5. **Given** uma transição aceita, **When** o banco é examinado, **Then** na mesma unidade de trabalho: o status mudou;
    o prazo da equipe foi gravado a partir do instante da transição pelo cálculo de prazos (nulo em
    `AWAITING_REPORTER` e nos encerrados); o prazo de resposta do denunciante foi gravado ao entrar em
@@ -100,7 +99,7 @@ inválidas) com cada perfil; conferir status, prazos, encerramento, histórico, 
    **Then** 409 `REPORT_CHANGED`, mesmo que a transição fosse válida a partir do status atual.
 9. **Given** qualquer pessoa com acesso ao detalhe, **When** o detalhe é aberto, **Then** ele traz o prazo de resposta
    do denunciante (instante exato ou nulo) e a lista das transições que aquela pessoa pode pedir agora, cada uma com o
-   que exige (justificativa, desfecho) e o que ainda falta (responsável, mensagem ao denunciante); o DPO recebe a lista
+   que exige (justificativa, desfecho) e o que ainda falta (responsável); o DPO recebe a lista
    vazia.
 10. **Given** uma transição aceita, **When** a resposta chega, **Then** ela traz o estado do caso atualizado (status,
     desfecho, prioridade, responsável, prazos, encerramento e transições possíveis), sem conteúdo do relato.
@@ -159,14 +158,16 @@ bloqueios ativos com o motivo; conferir trilha e histórico.
 
 **Acceptance Scenarios**:
 
-1. **Given** uma denúncia, **When** a Gestora bloqueia uma pessoa da equipe com motivo, **Then** o bloqueio fica ativo,
+1. **Given** uma denúncia, **When** a Gestora bloqueia outra pessoa da equipe com motivo, **Then** 201 com o estado do
+   caso, o bloqueio fica ativo,
    o motivo é cifrado com a chave da denúncia, a trilha ganha `REPORT_ACCESS_BLOCKED` (id da pessoa e se foi
    autodeclarado, nunca o motivo) e a pessoa passa a receber 404 na denúncia, no detalhe, na caixa e em todas as rotas
    do caso.
 2. **Given** a responsável atual, **When** ela é bloqueada, **Then** na mesma unidade de trabalho a atribuição é
    desfeita (com `REPORT_UNASSIGNED`).
 3. **Given** uma pessoa com acesso à denúncia (Gestora, Analista atribuída ou DPO), **When** declara conflito sobre si
-   mesma, **Then** 204, o bloqueio fica ativo (motivo opcional), a atribuição dela é desfeita se for a responsável, e a
+   mesma (pela rota `/me`, ou a Gestora pela rota de bloqueio com o próprio id), **Then** 204 sem corpo (ela já não
+   alcança o estado do caso), o bloqueio fica ativo (motivo opcional), a atribuição dela é desfeita se for a responsável, e a
    próxima requisição dela à denúncia recebe 404.
 4. **Given** um bloqueio ativo, **When** a Gestora (não bloqueada naquela denúncia) o remove, **Then** o bloqueio é
    encerrado com data e autor (não apagado), a trilha ganha `REPORT_ACCESS_UNBLOCKED` e a pessoa recupera o acesso que
@@ -274,13 +275,13 @@ informação, conclusão, arquivamento) e conferir a linha do tempo, a ordem, a 
 - **FR-001**: A tabela de transições DEVE existir numa função pura, única fonte para validar pedidos e montar as
   transições possíveis do detalhe: `RECEIVED → IN_TRIAGE`, `IN_TRIAGE → UNDER_INVESTIGATION` (exige responsável),
   `IN_TRIAGE → INVALID` (exige justificativa) e `CONCLUDED|INVALID → ARCHIVED` com a habilidade de triagem;
-  `UNDER_INVESTIGATION → AWAITING_REPORTER` (exige mensagem da equipe ao denunciante desde a última entrada em
-  investigação), `AWAITING_REPORTER → UNDER_INVESTIGATION` e `UNDER_INVESTIGATION|AWAITING_REPORTER → CONCLUDED` (exige
+  `UNDER_INVESTIGATION → AWAITING_REPORTER` (sem exigência nesta feature; a MSG-03 passa a exigir mensagem da equipe),
+  `AWAITING_REPORTER → UNDER_INVESTIGATION` e `UNDER_INVESTIGATION|AWAITING_REPORTER → CONCLUDED` (exige
   desfecho e justificativa) com a habilidade de tratar. A volta `AWAITING_REPORTER → UNDER_INVESTIGATION` também pode
   ser feita pelo denunciante (pela MSG-01, ator denunciante, sem habilidade).
 - **FR-002**: DEVE existir `POST /api/admin/v1/reports/:id/transitions` com corpo `{ to, outcome?, justification?,
 from? }`. Transição fora da tabela → 409 `INVALID_TRANSITION`; requisito ausente → 400 com `ASSIGNEE_REQUIRED`,
-  `JUSTIFICATION_REQUIRED`, `OUTCOME_REQUIRED`, `OUTCOME_NOT_ALLOWED` ou `REPORTER_MESSAGE_REQUIRED`; falta da
+  `JUSTIFICATION_REQUIRED`, `OUTCOME_REQUIRED` ou `OUTCOME_NOT_ALLOWED`; falta da
   habilidade da transição → 403; corrida perdida ou `from` diferente do atual → 409 `REPORT_CHANGED`.
 - **FR-003**: A mudança DEVE ser uma única gravação condicionada ao status lido e ao escopo de quem pede (responsável,
   sem bloqueio), conferindo a quantidade de linhas afetadas; nenhuma linha → 409 `REPORT_CHANGED` e nada é gravado.
@@ -422,10 +423,9 @@ from? }`. Transição fora da tabela → 409 `INVALID_TRANSITION`; requisito aus
 
 ## Assumptions
 
-- **Requisito de mensagem para `AWAITING_REPORTER`**: a mensagem da equipe vem da MSG-03 (feature de mensagens, ainda
-  não feita). A regra é conferida contra a tabela `messages` (mensagem da equipe criada depois da última entrada em
-  investigação); até a MSG-03, só dados preparados nos testes satisfazem a regra, e a transição fica indisponível na
-  prática. Alternativas (mensagem no corpo da transição, ou adiar a regra) vão para decisão do usuário.
+- **Requisito de mensagem para `AWAITING_REPORTER`** (Q1 = C, D82): liberado sem mensagem nesta feature, porque a
+  mensagem da equipe só existe com a MSG-03. A MSG-03 passa a exigir a mensagem (400 `REPORTER_MESSAGE_REQUIRED` e
+  `unmet: 'REPORTER_MESSAGE'`, acréscimos compatíveis no contrato).
 - **Quem retoma de `AWAITING_REPORTER`**: o backlog cita "denunciante ou responsável"; a Gestora também pode, pela
   habilidade de tratar (mesma regra das demais transições de tratamento).
 - **`from` opcional**: o backlog define `{ to, outcome?, justification? }`; `from` é acrescentado (opcional) para que

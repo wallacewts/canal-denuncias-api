@@ -13,7 +13,8 @@ feature 007 (`ACCESS_DENIED` com `reason`); expurgada no escopo, nas rotas que c
 CaseTransition = {
   to: ReportStatus,
   requires: Array<'JUSTIFICATION' | 'OUTCOME'>,     // campos que o pedido precisa trazer
-  unmet: Array<'ASSIGNEE' | 'REPORTER_MESSAGE'>      // pré-condições ainda não atendidas; vazio = pode pedir
+  unmet: Array<'ASSIGNEE'>      // pré-condições ainda não atendidas; vazio = pode pedir
+                                // a partir da MSG-03: também 'REPORTER_MESSAGE' (acréscimo)
 }
 
 ReportCaseState = {
@@ -48,20 +49,22 @@ Corpo (`strictObject`):
 
 **200**: `ReportCaseState`.
 
-| Status | `code`                      | Quando                                                                                     |
-| ------ | --------------------------- | ------------------------------------------------------------------------------------------ |
-| 400    | (validação)                 | campo a mais, enum inválido, texto vazio/só espaços/longo                                  |
-| 400    | `JUSTIFICATION_REQUIRED`    | → INVALID ou → CONCLUDED sem justificativa                                                 |
-| 400    | `OUTCOME_REQUIRED`          | → CONCLUDED sem desfecho                                                                   |
-| 400    | `OUTCOME_NOT_ALLOWED`       | desfecho em transição para outro status                                                    |
-| 400    | `ASSIGNEE_REQUIRED`         | IN_TRIAGE → UNDER_INVESTIGATION sem responsável                                            |
-| 400    | `REPORTER_MESSAGE_REQUIRED` | UNDER_INVESTIGATION → AWAITING_REPORTER sem mensagem da equipe (R3)                        |
-| 403    | —                           | sem `reports.treat` (DPO, Administrador puro) ou transição de triagem sem `reports.triage` |
-| 404    | —                           | inexistente, não atribuída (Analista) ou bloqueado                                         |
-| 409    | `INVALID_TRANSITION`        | par fora da tabela (`details: { from, to }`, só códigos)                                   |
-| 409    | `REPORT_CHANGED`            | `from` diferente do atual, ou corrida perdida (status, atribuição ou bloqueio mudou)       |
-| 410    | `REPORT_SHREDDED`           | expurgada, com justificativa                                                               |
-| 503    | —                           | cofre indisponível ao cifrar a justificativa                                               |
+| Status | `code`                   | Quando                                                                                     |
+| ------ | ------------------------ | ------------------------------------------------------------------------------------------ |
+| 400    | (validação)              | campo a mais, enum inválido, texto vazio/só espaços/longo                                  |
+| 400    | `JUSTIFICATION_REQUIRED` | → INVALID ou → CONCLUDED sem justificativa                                                 |
+| 400    | `OUTCOME_REQUIRED`       | → CONCLUDED sem desfecho                                                                   |
+| 400    | `OUTCOME_NOT_ALLOWED`    | desfecho em transição para outro status                                                    |
+| 400    | `ASSIGNEE_REQUIRED`      | IN_TRIAGE → UNDER_INVESTIGATION sem responsável                                            |
+| 403    | —                        | sem `reports.treat` (DPO, Administrador puro) ou transição de triagem sem `reports.triage` |
+| 404    | —                        | inexistente, não atribuída (Analista) ou bloqueado                                         |
+| 409    | `INVALID_TRANSITION`     | par fora da tabela (`details: { from, to }`, só códigos)                                   |
+| 409    | `REPORT_CHANGED`         | `from` diferente do atual, ou corrida perdida (status, atribuição ou bloqueio mudou)       |
+| 410    | `REPORT_SHREDDED`        | expurgada, com justificativa                                                               |
+| 503    | —                        | cofre indisponível ao cifrar a justificativa                                               |
+
+A partir da MSG-03: 400 `REPORTER_MESSAGE_REQUIRED` em `UNDER_INVESTIGATION → AWAITING_REPORTER` sem mensagem da
+equipe (hoje a transição não exige mensagem, D82).
 
 Trilha: `REPORT_STATUS_CHANGED` (`REPORT`, id, `{ from, to, outcome? }`).
 
@@ -161,7 +164,7 @@ HistoryEvent =
   | { type: 'STATUS_CHANGED',   at, actor, from: ReportStatus | null, to: ReportStatus,
       outcome: ReportOutcome | null, justification: string | null }
   | { type: 'ASSIGNED',         at, actor, user: { id, name } }
-  | { type: 'UNASSIGNED',       at, actor: Actor | null, user: { id, name } }
+  | { type: 'UNASSIGNED',       at, actor, user: { id, name } }
   | { type: 'ACCESS_BLOCKED',   at, actor, user: { id, name }, self: boolean }
   | { type: 'ACCESS_UNBLOCKED', at, actor, user: { id, name } }
 Actor = { type: 'STAFF', user: { id, name } } | { type: 'REPORTER' } | { type: 'SYSTEM' }

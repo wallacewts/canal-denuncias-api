@@ -1,8 +1,10 @@
-import { Body, HttpCode, Post, UseGuards } from '@nestjs/common';
-import { ApiOkResponse, ApiResponse } from '@nestjs/swagger';
+import { Body, Delete, HttpCode, Post, UseGuards } from '@nestjs/common';
+import { ApiNoContentResponse, ApiOkResponse, ApiResponse } from '@nestjs/swagger';
 import { ApiErrors } from '../../common/http/api-errors.decorator.js';
 import { toOpenApiSchema } from '../../common/http/openapi-schema.js';
 import { PublicApi } from '../../common/http/route-decorators.js';
+import { Reporter, ReporterRoute, type ReporterContext } from './reporter-session.guard.js';
+import { ReporterSessions } from './reporter-sessions.js';
 import { TrackingAccessService } from './tracking-access.service.js';
 import { TrackingThrottleGuard } from './tracking-throttle.guard.js';
 import { accessGrantSchema, openAccessSchema, type AccessGrant, type OpenAccessInput } from './tracking.schemas.js';
@@ -21,7 +23,10 @@ export const ApiTrackingUnavailable = () =>
  */
 @PublicApi('tracking')
 export class TrackingSessionsController {
-  constructor(private readonly access: TrackingAccessService) {}
+  constructor(
+    private readonly access: TrackingAccessService,
+    private readonly sessions: ReporterSessions,
+  ) {}
 
   @Post('sessions')
   @HttpCode(200)
@@ -41,5 +46,15 @@ export class TrackingSessionsController {
   @ApiTrackingUnavailable()
   open(@Body({ schema: openAccessSchema }) body: OpenAccessInput): Promise<AccessGrant> {
     return this.access.open(body);
+  }
+
+  /** Encerra o acesso no servidor (PUB-04, D79): apaga a credencial usada. Outras credenciais seguem até expirar. */
+  @Delete('sessions/current')
+  @HttpCode(204)
+  @ReporterRoute()
+  @ApiNoContentResponse({ description: 'Credencial apagada; a partir daqui ela recebe 401.' })
+  @ApiTrackingUnavailable()
+  async close(@Reporter() reporter: ReporterContext): Promise<void> {
+    await this.sessions.revoke(reporter.tokenKey);
   }
 }

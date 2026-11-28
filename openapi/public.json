@@ -577,6 +577,45 @@
           "public"
         ]
       }
+    },
+    "/api/public/v1/tracking/sessions/current": {
+      "delete": {
+        "operationId": "TrackingSessionsController_close",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Credencial apagada; a partir daqui ela recebe 401."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "códigos: REPORTER_UNAUTHORIZED"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "armazenamento das credenciais indisponível (genérico, sem código)"
+          }
+        },
+        "security": [
+          {
+            "reporter": []
+          }
+        ],
+        "tags": [
+          "public"
+        ]
+      }
     }
   },
   "servers": [],

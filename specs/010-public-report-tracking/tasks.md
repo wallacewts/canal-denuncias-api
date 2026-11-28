@@ -126,8 +126,8 @@ chave e credencial nunca na URL nem em log; `src/common/http` não muda; nenhum 
 
 ## Phase 7: User Story 5 - Encerrar (P3)
 
-- [ ] T032 [P] [US5] E2e `test/public-tracking/sign-out.e2e-spec.ts`
-- [ ] T033 [US5] `@Delete('sessions/current')` com `ReporterRoute()` e `@HttpCode(204)`; `npm run openapi:export`
+- [x] T032 [P] [US5] E2e `test/public-tracking/sign-out.e2e-spec.ts`
+- [x] T033 [US5] `@Delete('sessions/current')` com `ReporterRoute()` e `@HttpCode(204)`; `npm run openapi:export`
 
 ---
 

@@ -94,7 +94,7 @@ createdAt?, read? })` (corpo cifrado de verdade quando o teste pede, bytes fict�
 
 ## Phase 4: User Story 2 - O denunciante lê a conversa (P1) 🎯 MVP
 
-- [ ] T015 [P] [US2] E2e em `test/messages/reporter-messages.e2e-spec.ts` (`describe` da leitura): conversa das duas
+- [x] T015 [P] [US2] E2e em `test/messages/reporter-messages.e2e-spec.ts` (`describe` da leitura): conversa das duas
       partes (autores da equipe com nomes-marcadores) em ordem cronológica; chaves exatas `{ items: [{ id, author, body,
 sentOn }] }`; autor `REPORTER`/`TEAM`; nenhum nome, id de pessoa ou UUID interno; teste do backlog: o corpo da
       resposta (leitura e envio; só o corpo, o cabeçalho HTTP `Date` fica de fora) não casa com hora (`T\d{2}:`), fuso, `Z` de data-hora nem com os UUIDs das mensagens;
@@ -102,7 +102,7 @@ sentOn }] }`; autor `REPORTER`/`TEAM`; nenhum nome, id de pessoa ou UUID interno
       do 201; marca as da equipe como lidas uma vez (o `read_at` não muda na segunda leitura), as do denunciante não;
       `MESSAGES_VIEWED` com ator denunciante sem IP, `{ count, marked }`, antes da resposta (falha da trilha → sem
       conversa); encerrada → 200; vazia → `{ items: [] }`; acima de 2.000 → erro genérico; `Cache-Control: no-store` no 200
-- [ ] T016 [US2] `ReporterMessagesService.list` (R4, `openMany`, marcação e trilha na mesma transação) e
+- [x] T016 [US2] `ReporterMessagesService.list` (R4, `openMany`, marcação e trilha na mesma transação) e
       `@Get('messages')` no `reporter-messages.controller.ts`; `npm run openapi:export`
 
 ---

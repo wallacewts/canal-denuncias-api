@@ -151,7 +151,7 @@ describe('POST /api/public/v1/me/messages (e2e)', () => {
     const id = await caseReport(t);
     const token = await reporterToken(t, id);
     const body = `${'ã'.repeat(4999)}😀`;
-    expect([...body]).toHaveLength(5000);
+    expect(Array.from(body)).toHaveLength(5000);
     await sendAsReporter(t, token, { body }).expect(201);
   });
 

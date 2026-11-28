@@ -1,11 +1,13 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, InternalServerErrorException } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import type { DataSource } from 'typeorm';
 import { ActorType } from '../../common/enums/actor-type.enum.js';
+import { AuditResult } from '../../common/enums/audit-result.enum.js';
 import { ReportStatus } from '../../common/enums/report-status.enum.js';
 import { DomainConflictError } from '../../common/http/domain-error.js';
 import { toReporterDate } from '../../common/time/reporter-date.js';
 import { HMAC_KEYS, type HmacKeys } from '../../infra/auth/hmac-keys.js';
+import { AuditAction, AuditResourceType } from '../audit/audit-action.enum.js';
 import { AuditService } from '../audit/audit.service.js';
 import { lockReport } from '../case-management/case-locks.js';
 import { CaseTextCipher } from '../case-management/case-text-cipher.js';
@@ -15,8 +17,8 @@ import { reporterCanReply, toPublicStatus } from '../public-tracking/public-stat
 import { REPORTS_CLOCK, type ReportsClock } from '../reports/reports-clock.js';
 import { messagePublicId } from './message-public-id.js';
 import { insertMessage, reportClosed } from './message-writer.js';
-import type { PublicMessage } from './messages.responses.js';
-import { REPORTER_MESSAGE_CAP } from './messages-policy.js';
+import type { PublicMessage, PublicMessageList } from './messages.responses.js';
+import { PUBLIC_READ_CAP, REPORTER_MESSAGE_CAP } from './messages-policy.js';
 
 export const BODY_FIELD = 'messages.body_enc';
 
@@ -71,5 +73,47 @@ export class ReporterMessagesService {
       return now;
     });
     return { id: messagePublicId(this.keys, id), author: 'REPORTER', body, sentOn: toReporterDate(createdAt) };
+  }
+
+  /**
+   * Conversa inteira em ordem cronológica (D87): sem paginação, com teto (acima, erro genérico antes de decifrar). A
+   * página é aberta com uma chamada ao cofre, fora da transação; na transação, as mensagens da equipe ainda não lidas
+   * ficam lidas e o `MESSAGES_VIEWED` é gravado antes da resposta (D91).
+   */
+  async list(reportId: string): Promise<PublicMessageList> {
+    const rows = (await this.ds.query(
+      `SELECT id::text AS id, author_type::text AS author_type, body_enc, created_at
+         FROM messages WHERE report_id = $1 ORDER BY created_at, id LIMIT $2`,
+      [reportId, PUBLIC_READ_CAP + 1],
+    )) as Array<{ id: string; author_type: ActorType; body_enc: Buffer; created_at: Date }>;
+    if (rows.length > PUBLIC_READ_CAP) throw new InternalServerErrorException('Conversa indisponível.');
+    const bodies = await this.cipher.openMany(
+      reportId,
+      rows.map((r) => ({ field: BODY_FIELD, recordId: r.id, sealed: r.body_enc })),
+    );
+    await this.ds.transaction(async (m) => {
+      const [, marked] = (await m.query(
+        `UPDATE messages SET read_at = now() WHERE report_id = $1 AND author_type = 'STAFF' AND read_at IS NULL`,
+        [reportId],
+      )) as [unknown, number];
+      await this.audit.record(
+        {
+          action: AuditAction.MESSAGES_VIEWED,
+          resourceType: AuditResourceType.REPORT,
+          resourceId: reportId,
+          result: AuditResult.SUCCESS,
+          metadata: { count: rows.length, marked },
+        },
+        m,
+      );
+    });
+    return {
+      items: rows.map((r, i) => ({
+        id: messagePublicId(this.keys, r.id),
+        author: r.author_type === ActorType.STAFF ? 'TEAM' : 'REPORTER',
+        body: bodies[i],
+        sentOn: toReporterDate(r.created_at),
+      })),
+    };
   }
 }

@@ -1,11 +1,16 @@
-import { Body, HttpCode, Post } from '@nestjs/common';
-import { ApiCreatedResponse } from '@nestjs/swagger';
+import { Body, Get, HttpCode, Post } from '@nestjs/common';
+import { ApiCreatedResponse, ApiOkResponse } from '@nestjs/swagger';
 import { ApiErrors } from '../../common/http/api-errors.decorator.js';
 import { toOpenApiSchema } from '../../common/http/openapi-schema.js';
 import { PublicApi } from '../../common/http/route-decorators.js';
 import { Reporter, ReporterRoute, type ReporterContext } from '../public-tracking/reporter-session.guard.js';
 import { ApiTrackingUnavailable } from '../public-tracking/tracking-sessions.controller.js';
-import { publicMessageSchema, type PublicMessage } from './messages.responses.js';
+import {
+  publicMessageListSchema,
+  publicMessageSchema,
+  type PublicMessage,
+  type PublicMessageList,
+} from './messages.responses.js';
 import { messageSchema, type MessageInput } from './messages.schemas.js';
 import { ReporterMessagesService } from './reporter-messages.service.js';
 
@@ -16,6 +21,20 @@ import { ReporterMessagesService } from './reporter-messages.service.js';
 @PublicApi('me')
 export class ReporterMessagesController {
   constructor(private readonly messages: ReporterMessagesService) {}
+
+  @Get('messages')
+  @ReporterRoute()
+  @ApiOkResponse({
+    description:
+      'Conversa inteira em ordem cronológica, sem paginação (teto de 2.000): autor em código (`REPORTER` ou `TEAM`, ' +
+      'rótulo "Equipe de apuração" no front), só a data (America/Sao_Paulo) e id opaco. Marca as mensagens da equipe ' +
+      'como lidas; grava MESSAGES_VIEWED antes da resposta.',
+    schema: toOpenApiSchema(publicMessageListSchema),
+  })
+  @ApiTrackingUnavailable()
+  list(@Reporter() reporter: ReporterContext): Promise<PublicMessageList> {
+    return this.messages.list(reporter.reportId);
+  }
 
   @Post('messages')
   @HttpCode(201)

@@ -40,31 +40,31 @@ chave e credencial nunca na URL nem em log; `src/common/http` não muda; nenhum 
 
 ## Phase 2: Foundational
 
-- [ ] T003 [P] Teste da migration `test/public-tracking/constraints.e2e-spec.ts`: `AWAITING_REPORTER` sem
+- [x] T003 [P] Teste da migration `test/public-tracking/constraints.e2e-spec.ts`: `AWAITING_REPORTER` sem
       `reply_due_at` recusado; `reply_due_at` em outro status recusado; `CONCLUDED` sem desfecho recusado; válidos
       aceitos; preenchimento defensivo (linha em `AWAITING_REPORTER` preparada entre `down()` e `up()`); `down()`
       remove coluna e CHECKs
-- [ ] T004 [P] Fábricas em `test/support/factories.ts`: `createBareReport` aceita `outcome` e `replyDueAt` e preenche
+- [x] T004 [P] Fábricas em `test/support/factories.ts`: `createBareReport` aceita `outcome` e `replyDueAt` e preenche
       `reply_due_at` sozinho em `AWAITING_REPORTER`; `createEncryptedReport` idem para status; helper
       `addStatusHistory(ds, reportId, entries)` com ator `SYSTEM` (CHECK de ator)
-- [ ] T005 Migration à mão `src/database/migrations/1796300000000-ReporterTracking.ts` e `replyDueAt` + `@Check`s em
+- [x] T005 Migration à mão `src/database/migrations/1796300000000-ReporterTracking.ts` e `replyDueAt` + `@Check`s em
       `src/modules/reports/entities/report.entity.ts` (depois de T003, T004); `npm run dev:migrate`
-- [ ] T006 [P] Testes antes: `src/config/env.schema.spec.ts` (`TRACKING_RATE_LIMIT_*` com padrões 10/900/60/60,
+- [x] T006 [P] Testes antes: `src/config/env.schema.spec.ts` (`TRACKING_RATE_LIMIT_*` com padrões 10/900/60/60,
       inteiros positivos; `REPORTER_TOKEN_SECRET` deixa de ser exigida e é ignorada se vier);
       `src/infra/auth/hmac-keys.spec.ts` (finalidades `reporter-session` e `throttle-protocol` com chaves distintas)
-- [ ] T007 `src/config/env.schema.ts` (variáveis novas; remove `REPORTER_TOKEN_SECRET` e as regras dela),
+- [x] T007 `src/config/env.schema.ts` (variáveis novas; remove `REPORTER_TOKEN_SECRET` e as regras dela),
       `src/infra/auth/hmac-keys.ts`, `.env.example`, `docker-compose.yml`, `docker-compose.dev.yml`,
       `.github/workflows/ci.yml`, `test/support/test-env.ts`, `src/scripts/export-openapi.ts`,
       `specs/001-transversal-infrastructure/contracts/environment.md` (depois do T006)
-- [ ] T008 [P] Teste antes em `src/modules/reports/protocol.spec.ts`: `canonicalProtocol`
-- [ ] T009 `canonicalProtocol()` em `src/modules/reports/protocol.ts` (depois do T008)
-- [ ] T010 [P] Teste antes `src/modules/public-tracking/reporter-sessions.spec.ts` (Redis falso em memória): `issue`
+- [x] T008 [P] Teste antes em `src/modules/reports/protocol.spec.ts`: `canonicalProtocol`
+- [x] T009 `canonicalProtocol()` em `src/modules/reports/protocol.ts` (depois do T008)
+- [x] T010 [P] Teste antes `src/modules/public-tracking/reporter-sessions.spec.ts` (Redis falso em memória): `issue`
       devolve token `^[A-Za-z0-9_-]{43}$` e `expiresAt` = relógio + TTL, grava só a chave HMAC (nenhuma chave ou valor
       contém o token) com o TTL e `NX`; `resolve` devolve o id ou `null`, sem renovar o TTL; `revoke` apaga; token fora
       do formato → `null` sem consultar; erro do Redis → `DomainError` 503 `SERVICE_UNAVAILABLE`
-- [ ] T011 `src/modules/public-tracking/reporter-session-policy.ts` e `src/modules/public-tracking/reporter-sessions.ts`
+- [x] T011 `src/modules/public-tracking/reporter-session-policy.ts` e `src/modules/public-tracking/reporter-sessions.ts`
       (depois do T010)
-- [ ] T012 `src/modules/reports/reports.module.ts` exporta `REPORTS_CLOCK`; `public-tracking.module.ts` importa
+- [x] T012 `src/modules/reports/reports.module.ts` exporta `REPORTS_CLOCK`; `public-tracking.module.ts` importa
       `ReportsModule`, `CryptoModule`, `AuditModule`, `TypeOrmModule.forFeature([Report, ReportStatusHistory])` e provê
       `ReporterSessions` e o TTL; `test/public-tracking/support.ts` (`createTrackingApp()` com TTL e limites
       substituíveis e prefixo exclusivo, `submitReport()`, `openAccess()`)

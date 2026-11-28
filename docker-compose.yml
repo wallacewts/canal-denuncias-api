@@ -120,7 +120,6 @@ services:
       CLAMAV_HOST: clamav
       CLAMAV_PORT: 3310
       SESSION_SECRET: dev-session-secret-com-pelo-menos-32-bytes
-      REPORTER_TOKEN_SECRET: dev-reporter-token-secret-com-32-bytes-ou-mais
       AUTH_HMAC_SECRET: dev-auth-hmac-secret-com-pelo-menos-32-bytes
     ports: ['3000:3000']
 

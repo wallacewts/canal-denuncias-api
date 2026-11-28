@@ -89,6 +89,8 @@ export async function createEncryptedReport(
     reporterType: overrides.reporterType ?? ReporterType.EMPLOYEE,
     categoryId,
     ...(overrides.status ? { status: overrides.status } : {}),
+    // CHECK de equivalência (feature 010, D78): aguardando o denunciante sempre com prazo de resposta.
+    ...(overrides.status === 'AWAITING_REPORTER' ? { replyDueAt: defaultReplyDueAt() } : {}),
     wrappedDek: Buffer.from(wrapped, 'utf8'),
     contentEnc,
   });
@@ -109,13 +111,25 @@ export async function createBareReport(
     dueAt?: Date | null;
     status?: string;
     priority?: string | null;
+    /** Acompanhamento (feature 010): desfecho, prazo de resposta e recebimento preparados. */
+    outcome?: string | null;
+    replyDueAt?: Date | null;
+    receivedAt?: Date;
   } = {},
 ): Promise<{ id: string }> {
   const categoryId = options.categoryId ?? (await createCategory(ds)).id;
+  // CHECK de equivalência (D78): em AWAITING_REPORTER, o prazo de resposta é obrigatório.
+  const replyDueAt =
+    options.replyDueAt !== undefined
+      ? options.replyDueAt
+      : options.status === 'AWAITING_REPORTER'
+        ? defaultReplyDueAt()
+        : null;
   const [row] = (await ds.query(
     `INSERT INTO reports (protocol, access_key_hash, reporter_type, category_id, assigned_to_id, shredded_at, due_at,
-                          status, priority)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, COALESCE($8::report_status, 'RECEIVED'), $9::priority)
+                          status, priority, outcome, reply_due_at, received_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, COALESCE($8::report_status, 'RECEIVED'), $9::priority, $10::report_outcome,
+             $11, COALESCE($12::timestamptz, now()))
      RETURNING id::text AS id`,
     [
       testProtocol(),
@@ -127,9 +141,35 @@ export async function createBareReport(
       options.dueAt ?? null,
       options.status ?? null,
       options.priority ?? null,
+      options.outcome ?? null,
+      replyDueAt,
+      options.receivedAt ?? null,
     ],
   )) as Array<{ id: string }>;
   return { id: row.id };
+}
+
+/** Prazo de resposta padrão dos dados de teste: daqui a 30 dias. */
+function defaultReplyDueAt(): Date {
+  return new Date(Date.now() + 30 * 86_400_000);
+}
+
+/**
+ * Linhas de histórico de status preparadas direto no banco (feature 010: linha do tempo do denunciante). Ator `SYSTEM`
+ * (sem usuário), que cumpre o CHECK de consistência do ator.
+ */
+export async function addStatusHistory(
+  ds: DataSource,
+  reportId: string,
+  entries: ReadonlyArray<{ to: string; at: Date; from?: string | null }>,
+): Promise<void> {
+  for (const entry of entries) {
+    await ds.query(
+      `INSERT INTO report_status_history (report_id, from_status, to_status, actor_type, created_at)
+       VALUES ($1, $2::report_status, $3::report_status, 'SYSTEM', $4)`,
+      [reportId, entry.from ?? null, entry.to, entry.at],
+    );
+  }
 }
 
 /** Conflito de interesse: a pessoa fica impedida de acessar a denúncia (quem marca é a própria pessoa no teste). */

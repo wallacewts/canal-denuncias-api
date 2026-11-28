@@ -10,6 +10,15 @@ describe('Chaves de HMAC por finalidade (feature 006, R4a)', () => {
     expect(keys['throttle-account'].equals(keys['session-public-id'])).toBe(false);
   });
 
+  it('finalidades do acompanhamento (feature 010): credencial e contador por protocolo, chaves distintas', () => {
+    const keys = deriveHmacKeys({ AUTH_HMAC_SECRET: SECRET, SESSION_SECRET: 'x'.repeat(40) });
+    const all = HMAC_PURPOSES.map((p) => keys[p].toString('hex'));
+    expect(HMAC_PURPOSES).toEqual(expect.arrayContaining(['reporter-session', 'throttle-protocol']));
+    expect(new Set(all).size).toBe(all.length);
+    expect(keys['reporter-session']).toHaveLength(32);
+    expect(keys['throttle-protocol']).toHaveLength(32);
+  });
+
   it('estáveis para o mesmo segredo e diferentes para outro', () => {
     const a = deriveHmacKeys({ AUTH_HMAC_SECRET: SECRET, SESSION_SECRET: 'x'.repeat(40) });
     const b = deriveHmacKeys({ AUTH_HMAC_SECRET: SECRET, SESSION_SECRET: 'y'.repeat(40) });

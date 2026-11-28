@@ -40,7 +40,6 @@ x-api-env: &api-env
   CLAMAV_HOST: clamav
   CLAMAV_PORT: 3310
   SESSION_SECRET: dev-session-secret-com-pelo-menos-32-bytes
-  REPORTER_TOKEN_SECRET: dev-reporter-token-secret-com-32-bytes-ou-mais
   AUTH_HMAC_SECRET: dev-auth-hmac-secret-com-pelo-menos-32-bytes
   PASSWORD_HASH_LOG_N: 17
   MAX_ATTACHMENT_BYTES: 10485760

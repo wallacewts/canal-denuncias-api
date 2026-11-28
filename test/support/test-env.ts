@@ -16,7 +16,6 @@ const DEFAULTS: Record<string, string> = {
   CLAMAV_HOST: 'localhost',
   CLAMAV_PORT: '3310',
   SESSION_SECRET: 'test-session-secret-com-pelo-menos-32-bytes',
-  REPORTER_TOKEN_SECRET: 'test-reporter-token-secret-com-32-bytes-ou-mais',
 };
 
 /** Sempre aplicados: só fazem sentido no ambiente de teste. */
@@ -28,6 +27,9 @@ const FORCED: Record<string, string> = {
   // (test/auth/rate-limit.e2e-spec.ts), com números próprios e prefixo exclusivo.
   AUTH_RATE_LIMIT_IP_LIMIT: '1000000',
   AUTH_RATE_LIMIT_ACCOUNT_LIMIT: '1000000',
+  // Idem para o acompanhamento (feature 010): o teste do limite usa números e prefixo próprios.
+  TRACKING_RATE_LIMIT_PROTOCOL_LIMIT: '1000000',
+  TRACKING_RATE_LIMIT_GLOBAL_LIMIT: '1000000',
 };
 
 export function applyTestEnv(): void {

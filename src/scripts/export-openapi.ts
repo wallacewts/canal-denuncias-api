@@ -195,7 +195,6 @@ const PREVIEW_ENV: Record<string, string> = {
   CLAMAV_HOST: '127.0.0.1',
   CLAMAV_PORT: '1',
   SESSION_SECRET: 'openapi-export-session-secret-32-bytes',
-  REPORTER_TOKEN_SECRET: 'openapi-export-reporter-secret-32-bytes',
 };
 
 async function main(): Promise<void> {

@@ -2,6 +2,7 @@ import * as nodeCrypto from 'node:crypto';
 import { vi } from 'vitest';
 import {
   canonicalAccessKey,
+  canonicalProtocol,
   CROCKFORD_ALPHABET,
   generateAccessKey,
   generateProtocol,
@@ -83,5 +84,26 @@ describe('protocolo e chave do denunciante', () => {
     const credentials = new ReportCredentials();
     expect(credentials.protocol()).toMatch(PROTOCOL);
     expect(credentials.accessKey()).toMatch(ACCESS_KEY);
+  });
+});
+
+describe('canonicalProtocol (feature 010, PUB-01, research R2)', () => {
+  it.each(['dv-7k2qm-9xr4t', 'DV7K2QM9XR4T', ' DV 7K2QM 9XR4T ', 'DV--7K2QM-9XR4T', 'dv 7k2qm-9xr4t\t'])(
+    '%j → DV-7K2QM-9XR4T',
+    (raw) => {
+      expect(canonicalProtocol(raw)).toBe('DV-7K2QM-9XR4T');
+    },
+  );
+
+  it('fora do formato (sem DV ou com tamanho errado): devolve o texto compacto, sem reformatar', () => {
+    expect(canonicalProtocol('xqz')).toBe('XQZ');
+    expect(canonicalProtocol('DV-123')).toBe('DV123');
+    expect(canonicalProtocol('AB-7K2QM-9XR4T')).toBe('AB7K2QM9XR4T');
+    expect(canonicalProtocol('DV-7K2QM-9XR4TT')).toBe('DV7K2QM9XR4TT');
+  });
+
+  it('não troca caracteres ambíguos (O, I, L): a verificação simplesmente falha', () => {
+    expect(canonicalProtocol('dv-7k2qo-9xr4t')).toBe('DV-7K2QO-9XR4T');
+    expect(canonicalProtocol('DV-ILILI-OOOOO')).toBe('DV-ILILI-OOOOO');
   });
 });

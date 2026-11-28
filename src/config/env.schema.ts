@@ -77,7 +77,6 @@ export const envSchema = z
     CLAMAV_PORT: port,
 
     SESSION_SECRET: secret,
-    REPORTER_TOKEN_SECRET: secret,
 
     /** logN do scrypt do PasswordHasher (D32). Abaixo de 17 só com NODE_ENV=test. */
     PASSWORD_HASH_LOG_N: z.coerce.number().int().min(10).max(22).default(PRODUCTION_MIN_HASH_LOG_N),
@@ -93,6 +92,14 @@ export const envSchema = z
     AUTH_RATE_LIMIT_IP_WINDOW_SECONDS: positiveInt(60),
     AUTH_RATE_LIMIT_ACCOUNT_LIMIT: positiveInt(10),
     AUTH_RATE_LIMIT_ACCOUNT_WINDOW_SECONDS: positiveInt(900),
+    /**
+     * Limite de tentativas da abertura do acompanhamento (feature 010, D76): por protocolo (HMAC) e global, sem IP nem
+     * dado da pessoa, em janela fixa e sem bloqueio progressivo.
+     */
+    TRACKING_RATE_LIMIT_PROTOCOL_LIMIT: positiveInt(10),
+    TRACKING_RATE_LIMIT_PROTOCOL_WINDOW_SECONDS: positiveInt(900),
+    TRACKING_RATE_LIMIT_GLOBAL_LIMIT: positiveInt(60),
+    TRACKING_RATE_LIMIT_GLOBAL_WINDOW_SECONDS: positiveInt(60),
     /** Segredo das chaves de HMAC por finalidade (R4a). Obrigatório em produção; fora dela, derivado do SESSION_SECRET. */
     AUTH_HMAC_SECRET: z.preprocess((v) => (v === '' ? undefined : v), secret.optional()),
   })
@@ -114,22 +121,14 @@ export const envSchema = z
       });
     }
 
-    if (env.SESSION_SECRET === env.REPORTER_TOKEN_SECRET) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['REPORTER_TOKEN_SECRET'],
-        message: 'precisa ser diferente de SESSION_SECRET',
-      });
-    }
-
     if (isProduction && !env.AUTH_HMAC_SECRET) {
       ctx.addIssue({ code: 'custom', path: ['AUTH_HMAC_SECRET'], message: 'obrigatório em produção' });
     }
-    if (env.AUTH_HMAC_SECRET && [env.SESSION_SECRET, env.REPORTER_TOKEN_SECRET].includes(env.AUTH_HMAC_SECRET)) {
+    if (env.AUTH_HMAC_SECRET && env.AUTH_HMAC_SECRET === env.SESSION_SECRET) {
       ctx.addIssue({
         code: 'custom',
         path: ['AUTH_HMAC_SECRET'],
-        message: 'precisa ser diferente de SESSION_SECRET e de REPORTER_TOKEN_SECRET',
+        message: 'precisa ser diferente de SESSION_SECRET',
       });
     }
     if (env.LOGIN_LOCKOUT_MAX_MINUTES < env.LOGIN_LOCKOUT_BASE_MINUTES) {

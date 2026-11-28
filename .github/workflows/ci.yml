@@ -79,7 +79,6 @@ jobs:
       # Superusuário só para os testes: cria o banco-modelo e um banco por suíte (test/support/).
       TEST_ADMIN_DATABASE_URL: postgres://postgres:ci_superuser_pw@localhost:5432/postgres
       SESSION_SECRET: ci-session-secret-com-pelo-menos-32-bytes
-      REPORTER_TOKEN_SECRET: ci-reporter-token-secret-com-32-bytes-ou-mais
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

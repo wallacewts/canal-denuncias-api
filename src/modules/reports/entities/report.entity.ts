@@ -37,6 +37,10 @@ import { User } from '../../users/entities/user.entity.js';
 // Regras também no banco (feature 009, migration ReportsIntake, D67, D68): protocolo Crockford e chave só como argon2id.
 @Check('CHK_reports_protocol_format', `"protocol" ~ '^DV-[0-9A-HJKMNP-TV-Z]{5}-[0-9A-HJKMNP-TV-Z]{5}$'`)
 @Check('CHK_reports_access_key_hash_argon2id', `"access_key_hash" LIKE '$argon2id$%'`)
+// Acompanhamento (feature 010, migration ReporterTracking, D78): prazo de resposta só (e sempre) em AWAITING_REPORTER e
+// desfecho obrigatório em CONCLUDED.
+@Check('CHK_reports_reply_due_at_awaiting', `("status" = 'AWAITING_REPORTER') = ("reply_due_at" IS NOT NULL)`)
+@Check('CHK_reports_concluded_has_outcome', `"status" <> 'CONCLUDED' OR "outcome" IS NOT NULL`)
 export class Report {
   @UuidV7PrimaryColumn()
   id: string;
@@ -84,6 +88,10 @@ export class Report {
 
   @Column({ type: 'timestamptz', nullable: true })
   dueAt: Date | null;
+
+  /** Prazo de resposta do denunciante (D78): só em AWAITING_REPORTER, gravado pela transição de status (CASE-01). */
+  @Column({ type: 'timestamptz', nullable: true })
+  replyDueAt: Date | null;
 
   @Column({ type: 'timestamptz', nullable: true })
   closedAt: Date | null;

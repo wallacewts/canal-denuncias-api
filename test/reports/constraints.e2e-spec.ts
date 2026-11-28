@@ -84,7 +84,10 @@ describe('Migration ReportsIntake (e2e)', () => {
       `SELECT count(*)::int AS count FROM typeorm_migrations WHERE "timestamp" >= 1796200000000`,
     )) as Array<{ count: number }>;
     for (let i = 0; i < count; i++) await ds.undoLastMigration({ transaction: 'each' });
-    expect((await reportChecks()).length).toBe(before.length - 2);
+    // As migrations posteriores também são desfeitas e removem os CHECKs delas: confere só os desta.
+    const names = (await reportChecks()).map((c) => c.conname);
+    expect(names).not.toContain('CHK_reports_protocol_format');
+    expect(names).not.toContain('CHK_reports_access_key_hash_argon2id');
     expect(await dueIndex()).toBe(0);
     expect(await insert('DV-QUALQUER', 'x')).toBe('ok');
     await sql(`DELETE FROM reports WHERE protocol = 'DV-QUALQUER'`);

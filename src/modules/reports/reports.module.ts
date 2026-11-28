@@ -22,6 +22,7 @@ import { REPORTS_CLOCK, systemReportsClock } from './reports-clock.js';
     ReportCredentials,
     { provide: REPORTS_CLOCK, useValue: systemReportsClock },
   ],
-  exports: [TypeOrmModule],
+  // REPORTS_CLOCK também serve ao acompanhamento (feature 010: validade da credencial).
+  exports: [TypeOrmModule, REPORTS_CLOCK],
 })
 export class ReportsModule {}

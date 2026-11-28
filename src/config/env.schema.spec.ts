@@ -20,7 +20,6 @@ function baseEnv(overrides: Record<string, string | undefined> = {}): Record<str
     CLAMAV_HOST: 'localhost',
     CLAMAV_PORT: '3310',
     SESSION_SECRET: 'segredo-de-sessao-com-mais-de-32-bytes',
-    REPORTER_TOKEN_SECRET: 'segredo-do-token-do-denunciante-32-bytes',
     ...overrides,
   };
 }
@@ -75,14 +74,11 @@ describe('validateEnv', () => {
     expect(errorOf(baseEnv({ VAULT_TOKEN: undefined }))).toContain('VAULT_TOKEN');
   });
 
-  it.each(['SESSION_SECRET', 'REPORTER_TOKEN_SECRET'])(
-    'recusa %s com menos de 32 bytes, sem mostrar o valor',
-    (name) => {
-      const message = errorOf(baseEnv({ [name]: 'curto-demais' }));
-      expect(message).toContain(name);
-      expect(message).not.toContain('curto-demais');
-    },
-  );
+  it('recusa SESSION_SECRET com menos de 32 bytes, sem mostrar o valor', () => {
+    const message = errorOf(baseEnv({ SESSION_SECRET: 'curto-demais' }));
+    expect(message).toContain('SESSION_SECRET');
+    expect(message).not.toContain('curto-demais');
+  });
 
   it('trata VAULT_TOKEN vazio como ausente (comando rewrap-keys com o perfil de manutenção)', () => {
     const env = validateEnv(baseEnv({ VAULT_TOKEN: '', VAULT_ROLE_ID: 'maint-role', VAULT_SECRET_ID: 'maint-secret' }));
@@ -95,11 +91,10 @@ describe('validateEnv', () => {
     expect(errorOf(baseEnv({ VAULT_TOKEN: '' }))).toContain('VAULT_TOKEN');
   });
 
-  it('recusa SESSION_SECRET igual a REPORTER_TOKEN_SECRET', () => {
-    const same = `${SEGREDO}-com-32-bytes-ou-mais`;
-    const message = errorOf(baseEnv({ SESSION_SECRET: same, REPORTER_TOKEN_SECRET: same }));
-    expect(message).toContain('REPORTER_TOKEN_SECRET');
-    expect(message).not.toContain(SEGREDO);
+  it('REPORTER_TOKEN_SECRET não é mais exigida e, se vier, é ignorada (credencial opaca, D74)', () => {
+    const env = validateEnv(baseEnv({ REPORTER_TOKEN_SECRET: `${SEGREDO}-com-32-bytes-ou-mais` }));
+    expect(env).not.toHaveProperty('REPORTER_TOKEN_SECRET');
+    expect(JSON.stringify(env)).not.toContain(SEGREDO);
   });
 
   it('recusa PASSWORD_HASH_LOG_N abaixo de 17 fora do ambiente de teste', () => {
@@ -169,6 +164,33 @@ describe('validateEnv', () => {
 
     it('AUTH_HMAC_SECRET é opcional em desenvolvimento e teste', () => {
       expect(validateEnv(baseEnv()).AUTH_HMAC_SECRET).toBeUndefined();
+    });
+  });
+
+  describe('acompanhamento do denunciante (feature 010, D76)', () => {
+    it('usa os padrões aprovados do limite de tentativas', () => {
+      expect(validateEnv(baseEnv())).toMatchObject({
+        TRACKING_RATE_LIMIT_PROTOCOL_LIMIT: 10,
+        TRACKING_RATE_LIMIT_PROTOCOL_WINDOW_SECONDS: 900,
+        TRACKING_RATE_LIMIT_GLOBAL_LIMIT: 60,
+        TRACKING_RATE_LIMIT_GLOBAL_WINDOW_SECONDS: 60,
+      });
+    });
+
+    it('aceita números trocados por ambiente', () => {
+      const env = validateEnv(baseEnv({ TRACKING_RATE_LIMIT_GLOBAL_LIMIT: '30' }));
+      expect(env.TRACKING_RATE_LIMIT_GLOBAL_LIMIT).toBe(30);
+    });
+
+    it.each([
+      ['TRACKING_RATE_LIMIT_PROTOCOL_LIMIT', '0'],
+      ['TRACKING_RATE_LIMIT_PROTOCOL_WINDOW_SECONDS', '-5'],
+      ['TRACKING_RATE_LIMIT_GLOBAL_LIMIT', 'XQZ'],
+      ['TRACKING_RATE_LIMIT_GLOBAL_WINDOW_SECONDS', '2.5'],
+    ])('%s inválido impede a subida, sem eco', (name, value) => {
+      const message = errorOf(baseEnv({ [name]: value }));
+      expect(message).toContain(name);
+      expect(message).not.toContain('XQZ');
     });
   });
 });

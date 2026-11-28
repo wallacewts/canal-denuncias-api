@@ -1,5 +1,29 @@
 import { Module } from '@nestjs/common';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { AuditModule } from '../audit/audit.module.js';
+import { ReportStatusHistory } from '../case-management/entities/report-status-history.entity.js';
+import { CryptoModule } from '../crypto/crypto.module.js';
+import { Report } from '../reports/entities/report.entity.js';
+import { ReportsModule } from '../reports/reports.module.js';
+import { REPORTER_SESSION_TTL, REPORTER_SESSION_TTL_MS } from './reporter-session-policy.js';
+import { ReporterSessions } from './reporter-sessions.js';
+import { TRACKING_REDIS, TrackingRedisConnection } from './tracking-redis.js';
 
-/** Acesso anônimo do denunciante por protocolo + chave. Nunca registra IP. */
-@Module({})
+/**
+ * Acompanhamento anônimo do denunciante por protocolo + chave (feature 010, PUB-01 a PUB-04). Nunca registra IP,
+ * user-agent ou cabeçalho; a credencial é opaca e fica no Redis só como HMAC (D74).
+ */
+@Module({
+  imports: [TypeOrmModule.forFeature([Report, ReportStatusHistory]), ReportsModule, CryptoModule, AuditModule],
+  providers: [
+    TrackingRedisConnection,
+    {
+      provide: TRACKING_REDIS,
+      inject: [TrackingRedisConnection],
+      useFactory: (c: TrackingRedisConnection) => c.client,
+    },
+    { provide: REPORTER_SESSION_TTL, useValue: REPORTER_SESSION_TTL_MS },
+    ReporterSessions,
+  ],
+})
 export class PublicTrackingModule {}

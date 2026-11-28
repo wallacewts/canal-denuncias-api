@@ -32,6 +32,16 @@ export function canonicalAccessKey(key: string): string {
   return key.replace(/[\s-]/g, '').toUpperCase();
 }
 
+/**
+ * Protocolo como digitado → forma gravada (feature 010, PUB-01, research R2), igual ao `normalizeProtocol` do portal:
+ * maiúsculas, sem espaços nem hífens e, com `DV` mais 10 caracteres, de volta a `DV-XXXXX-XXXXX`. Fora disso, devolve o
+ * texto compacto (a consulta não encontra nada e a resposta é a mesma recusa genérica). Não troca caracteres ambíguos.
+ */
+export function canonicalProtocol(raw: string): string {
+  const compact = raw.replace(/[\s-]/g, '').toUpperCase();
+  return /^DV[0-9A-Z]{10}$/.test(compact) ? `DV-${compact.slice(2, 7)}-${compact.slice(7)}` : compact;
+}
+
 /** Geradores injetáveis (os testes substituem para forçar colisão de protocolo). */
 @Injectable()
 export class ReportCredentials {

@@ -5,6 +5,16 @@ histórico.
 
 **Depende de:** REP-04, ACL-02, CAT-04, AUDIT-02, CRYPTO-03.
 
+> **Feature 011 (D80 a D86, `specs/011-case-management/`).** Contrato em
+> `specs/011-case-management/contracts/gestao-caso-api.md`. Ajustes ao texto abaixo decididos em 28/11/2026:
+>
+> - Transição com corpo `{ to, outcome?, justification?, from? }`; corrida perdida ou `from` desatualizado → 409
+>   `REPORT_CHANGED`; códigos 400 `ASSIGNEE_REQUIRED`, `JUSTIFICATION_REQUIRED`, `OUTCOME_REQUIRED`, `OUTCOME_NOT_ALLOWED`.
+> - `UNDER_INVESTIGATION → AWAITING_REPORTER` sem exigir mensagem até a MSG-03 (D82). A Gestora também retoma.
+> - Escritas respondem `ReportCaseState`; o detalhe (REP-04) ganha `replyDueAt`, `retentionUntil` e `allowedTransitions`.
+> - Rotas a mais: `GET /reports/:id/assignable-users` e `GET /reports/:id/access-blocks` (ativos, com motivo, só Gestora).
+> - Bloqueio removido é encerrado (`released_at`), não apagado (D85). RET-01 feita junto (D83). CASE-08 fica fora.
+
 ---
 
 ### CASE-01 · Máquina de estados

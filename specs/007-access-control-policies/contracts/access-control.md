@@ -12,7 +12,7 @@ Toda rota `@AdminApi` declara uma habilidade (o teste de convenção falha sem e
 @Can(ReportsPolicy, 'list')        // GET /reports
 @Can(ReportsPolicy, 'readAny')     // GET /reports/:id
 @Can(ReportsPolicy, 'triageAny')   // triagem, atribuição, prioridade, bloqueio por conflito
-@Can(ReportsPolicy, 'treatAny')    // status, mensagens, notas
+@Can(ReportsPolicy, 'treatAny')    // status, mensagens, escrita de notas (leitura de notas: readAny, D86)
 @Can(IdentityRevealPolicy, 'requestAny' | 'decideAny')
 @Can(RetentionPolicy, 'manage')    // legal hold, prazos próximos
 @Can(SettingsPolicy, 'sla' | 'retention')
@@ -31,6 +31,8 @@ scopeReportsFor(user: StaffUser, qb: SelectQueryBuilder<Report>, alias = 'r'): S
 ```
 
 - Aplica atribuição e bloqueio por conflito no `WHERE` da mesma consulta (habilidade `reports.list`).
+- Só bloqueios ativos (`released_at IS NULL`, D85). O mesmo predicado sai de `scopePredicateSql` (terceiro intérprete,
+  D81), usado também no `UPDATE` condicionado da transição de status.
 - Pessoa sem a habilidade → condição falsa (conjunto vazio).
 - Parâmetros com nome reservado (`acl_scope_*`); compatível com `paginate()` e com os filtros da listagem.
 

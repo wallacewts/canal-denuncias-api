@@ -13,6 +13,8 @@ crypto-shredding, mantendo só os dados estatísticos.
 
 Função usada pela máquina de estados (CASE-01) ao encerrar.
 
+> **Feita na feature 011 (D83):** `retentionUntil()` em `src/modules/retention/retention-policy.ts`.
+
 - **Arquivos:** `src/modules/retention/retention-policy.ts`.
 
 **Critérios de aceite**

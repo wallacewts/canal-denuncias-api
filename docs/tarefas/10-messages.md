@@ -19,7 +19,7 @@ de apuração".
 
 - [ ] Texto puro de 1 a 5.000 caracteres, cifrado com AAD `messages.body_enc:<id>`.
 - [ ] Se a denúncia está em `AWAITING_REPORTER`, volta para `UNDER_INVESTIGATION` pela máquina de estados, na mesma
-      transação.
+      transação (`CaseTransitions.apply` com ator denunciante, feature 011).
 - [ ] Denúncia encerrada (`CONCLUDED`, `INVALID`, `ARCHIVED`) recusa mensagem (409).
 
 ### MSG-02 · Denunciante lê as mensagens
@@ -51,6 +51,9 @@ de apuração".
 **Critérios de aceite**
 
 - [ ] Só o responsável ou o gestor com acesso (ACL-02).
+- [ ] Passa a valer a exigência de mensagem da equipe para `UNDER_INVESTIGATION → AWAITING_REPORTER` (D82): mensagem
+      `STAFF` criada depois da última entrada em `UNDER_INVESTIGATION`, conferida também no `WHERE` da gravação; 400
+      `REPORTER_MESSAGE_REQUIRED` e `unmet: 'REPORTER_MESSAGE'` no `allowedTransitions` (acréscimos ao contrato da 011).
 - [ ] A CHECK `message_author_consistency` é respeitada (STAFF sempre com usuário).
 
 ### MSG-04 · Equipe lê as mensagens

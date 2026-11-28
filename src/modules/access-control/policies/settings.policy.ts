@@ -12,4 +12,9 @@ export class SettingsPolicy {
   retention(user: StaffUser | null): boolean {
     return hasAbility(user, 'retention.manage');
   }
+
+  /** Ver os parâmetros (CAT-03): ADMIN ou DPO; cada um edita só as chaves da própria habilidade (D66). */
+  view(user: StaffUser | null): boolean {
+    return hasAbility(user, 'settings.sla') || hasAbility(user, 'retention.manage');
+  }
 }

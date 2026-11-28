@@ -57,7 +57,11 @@ describe('Migration StaffSignIn (e2e)', () => {
   });
 
   it('down(): remove as colunas e up() reaplica', async () => {
-    await ds.undoLastMigration({ transaction: 'each' });
+    // Desfaz as migrations posteriores (que dependem da ordem) e então a StaffSignIn.
+    const [{ count }] = (await ds.query(
+      `SELECT count(*)::int AS count FROM typeorm_migrations WHERE "timestamp" >= 1796000000000`,
+    )) as Array<{ count: number }>;
+    for (let i = 0; i < count; i++) await ds.undoLastMigration({ transaction: 'each' });
     expect(await column('users', 'lockout_level')).toBeUndefined();
     expect(await column('sessions', 'password_change_failures')).toBeUndefined();
     await ds.runMigrations({ transaction: 'each' });

@@ -120,6 +120,46 @@ describe('Metadata por ação (AUDIT-05, D45)', () => {
     });
   });
 
+  describe('catálogo (feature 008, T006)', () => {
+    const OTHER = 'reports.read';
+    it('aceita os formatos do contrato', () => {
+      for (const [action, metadata] of [
+        [AuditAction.CATEGORY_CREATED, undefined],
+        [AuditAction.CATEGORY_UPDATED, { fields: ['name'], active: true }],
+        [AuditAction.CATEGORY_UPDATED, { fields: ['name', 'description', 'sortOrder', 'active'], active: false }],
+        [AuditAction.SETTING_UPDATED, { key: 'sla.triageHours', before: 72, after: 48 }],
+        [AuditAction.SETTING_UPDATED, { key: 'retention.substantiatedDays', before: 1825, after: 30 }],
+        [
+          AuditAction.ACCESS_DENIED,
+          { policy: 'SettingsPolicy', ability: 'view', codes: ['settings.sla', 'retention.manage'] },
+        ],
+      ] as const) {
+        expect(() => validateAuditMetadata(action, metadata), action).not.toThrow();
+      }
+    });
+
+    it.each([SHORT, LONG])('recusa texto, chave fora do catálogo e formato errado, sem eco (%#)', (text) => {
+      for (const [action, metadata] of [
+        [AuditAction.CATEGORY_CREATED, { name: text }],
+        [AuditAction.CATEGORY_UPDATED, { fields: [], active: true }],
+        [AuditAction.CATEGORY_UPDATED, { fields: ['name', 'name'], active: true }],
+        [AuditAction.CATEGORY_UPDATED, { fields: ['code'], active: true }],
+        [AuditAction.CATEGORY_UPDATED, { fields: ['name'], active: true, name: text }],
+        [AuditAction.CATEGORY_UPDATED, { fields: ['name'] }],
+        [AuditAction.SETTING_UPDATED, { key: text, before: 1, after: 2 }],
+        [AuditAction.SETTING_UPDATED, { key: 'sla.triageHours', before: text, after: 2 }],
+        [AuditAction.SETTING_UPDATED, { key: 'sla.triageHours', before: 1.5, after: 2 }],
+        [AuditAction.SETTING_UPDATED, { key: 'sla.triageHours' }],
+        [AuditAction.ACCESS_DENIED, { codes: [text, OTHER] }],
+        [AuditAction.ACCESS_DENIED, { codes: [OTHER] }],
+      ] as const) {
+        const error = rejection(action, metadata);
+        expect(JSON.stringify(error)).not.toContain(text);
+        expect(error.message).not.toContain(text);
+      }
+    });
+  });
+
   describe('ações da equipe (feature 005, T009)', () => {
     it('USER_CREATED aceita forced ausente (cadastro pela API) e presente (create-admin)', () => {
       expect(() => validateAuditMetadata(AuditAction.USER_CREATED, { roles: [Role.ANALYST] })).not.toThrow();

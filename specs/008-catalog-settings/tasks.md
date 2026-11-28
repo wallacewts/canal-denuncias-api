@@ -40,39 +40,39 @@ US3) antes da P2 (US2).
 **Purpose**: restrições do banco, catálogo de parâmetros, trilha, exceção de cache e permissão por chave. Nenhuma user
 story começa antes.
 
-- [ ] T002 [P] Teste da migration `test/catalog/catalog-constraints.migration.e2e-spec.ts` (R6): código fora do formato
+- [x] T002 [P] Teste da migration `test/catalog/catalog-constraints.migration.e2e-spec.ts` (R6): código fora do formato
       recusado, `sort_order` negativo recusado, `UPDATE` de `code` recusado pelo gatilho (por SQL direto), valor de
       parâmetro não numérico recusado, texto numa chave `retention.*` recusado como violação de CHECK (não erro de
       conversão), `retention.*` com 29 e 3651 recusados e 30/3650 aceitos, `sla.*` sem o limite de
       retenção; as 3 categorias e os 7 parâmetros da `SeedCatalog` continuam válidos; `down()` volta ao schema
       anterior; drift check sem diferença
-- [ ] T003 Migration à mão `src/database/migrations/<ts>-CatalogConstraints.ts` com CHECKs, gatilho e `down()`
+- [x] T003 Migration à mão `src/database/migrations/<ts>-CatalogConstraints.ts` com CHECKs, gatilho e `down()`
       (depois do T002)
-- [ ] T004 [P] Teste antes em `src/modules/catalog/settings-catalog.spec.ts`: exatamente as 7 chaves, com unidade,
+- [x] T004 [P] Teste antes em `src/modules/catalog/settings-catalog.spec.ts`: exatamente as 7 chaves, com unidade,
       limites e método de edição da research R2; os padrões da `SeedCatalog` cabem nos limites; o schema de cada chave
       recusa não inteiro, fora do limite e texto (inclusive `XQZ`), sem ecoar o valor
-- [ ] T005 Catálogo `src/modules/catalog/settings-catalog.ts` (tipo `SettingKey`, schema por chave, `SettingsSnapshot`,
+- [x] T005 Catálogo `src/modules/catalog/settings-catalog.ts` (tipo `SettingKey`, schema por chave, `SettingsSnapshot`,
       `SlaSettings`) (depois do T004)
-- [ ] T006 [P] Teste antes em `src/modules/audit/audit-metadata.schemas.spec.ts`: `CATEGORY_CREATED` sem metadata;
+- [x] T006 [P] Teste antes em `src/modules/audit/audit-metadata.schemas.spec.ts`: `CATEGORY_CREATED` sem metadata;
       `CATEGORY_UPDATED` `{ fields: (name|description|sortOrder|active)[] (1–4, sem repetição), active: boolean }`;
       `SETTING_UPDATED` `{ key: chave do catálogo, before: int, after: int }`; `ACCESS_DENIED` aceita `codes` (lista de
       códigos do catálogo, 2 a 12); recusa nome ou descrição de categoria, chave fora do catálogo e texto (`XQZ`)
-- [ ] T007 Schemas em `src/modules/audit/audit-metadata.schemas.ts` (depois do T005, T006)
-- [ ] T008 [P] Teste antes em `src/modules/access-control/policy-abilities.spec.ts` e
+- [x] T007 Schemas em `src/modules/audit/audit-metadata.schemas.ts` (depois do T005, T006)
+- [x] T008 [P] Teste antes em `src/modules/access-control/policy-abilities.spec.ts` e
       `src/infra/auth/auth-audit.subscriber.spec.ts`: o mapa aceita lista de códigos por método; `SettingsPolicy.view`
       mapeia para `['settings.sla', 'retention.manage']`; negação de `view` grava `codes` (e não `code`); negação de
       `sla`/`retention` continua com `code`; e em `src/modules/access-control/policies/matrix.spec.ts`:
       `SettingsPolicy.view` para ADMIN e DPO (isolados e combinados), negado aos demais
-- [ ] T009 `SettingsPolicy.view` em `src/modules/access-control/policies/settings.policy.ts`, lista de códigos em
+- [x] T009 `SettingsPolicy.view` em `src/modules/access-control/policies/settings.policy.ts`, lista de códigos em
       `src/modules/access-control/policy-abilities.ts` e `codes` no `src/infra/auth/auth-audit.subscriber.ts` (depois do
       T007, T008)
-- [ ] T010 [P] Teste antes em `src/common/http/no-store.interceptor.spec.ts` (novo) e
+- [x] T010 [P] Teste antes em `src/common/http/no-store.interceptor.spec.ts` (novo) e
       `src/common/http/route-decorators.spec.ts`: com `PublicCache(60)` numa rota `@PublicApi` + `GET`, o cabeçalho
       `Cache-Control` vale `public, max-age=60` e não há `Pragma`; em `POST` público ou em rota `@AdminApi` com o mesmo
       decorador, continua `no-store`; `Set-Cookie` continua descartado na área pública
-- [ ] T011 `PublicCache(seconds)` em `src/common/http/route-decorators.ts` e o respeito a ele no
+- [x] T011 `PublicCache(seconds)` em `src/common/http/route-decorators.ts` e o respeito a ele no
       `src/common/http/no-store.interceptor.ts` (depois do T010)
-- [ ] T012 [P] Schemas de resposta `src/modules/catalog/catalog.responses.ts` (categoria pública, categoria
+- [x] T012 [P] Schemas de resposta `src/modules/catalog/catalog.responses.ts` (categoria pública, categoria
       administrativa, parâmetro) e de entrada `src/modules/catalog/catalog.schemas.ts` (criação e edição de categoria com
       `strictObject`, `text({ max })`, código no formato; parâmetro `{ value: int }`; `:key` só no formato), com teste em
       `src/modules/catalog/catalog.schemas.spec.ts` (campo extra e `code` no PATCH dão erro, edição vazia recusada,

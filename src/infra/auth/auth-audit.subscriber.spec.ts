@@ -75,6 +75,14 @@ describe('Negação da autorização para a trilha (feature 007, D61)', () => {
     });
   });
 
+  it('método com mais de um código (SettingsPolicy.view): grava codes, não code (D66)', () => {
+    expect(toDeniedEntry(denied({ policy: 'SettingsPolicy', ability: 'view' }))).toMatchObject({
+      metadata: { policy: 'SettingsPolicy', ability: 'view', codes: ['settings.sla', 'retention.manage'] },
+      resourceType: AuditResourceType.SETTING,
+    });
+    expect(toDeniedEntry(denied({ policy: 'SettingsPolicy', ability: 'view' }))?.metadata).not.toHaveProperty('code');
+  });
+
   it('rota sem declaração: SYSTEM, sem código', () => {
     expect(toDeniedEntry(denied({ policy: null, ability: null }))).toMatchObject({
       metadata: { policy: null, ability: null },

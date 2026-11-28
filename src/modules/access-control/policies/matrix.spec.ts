@@ -38,6 +38,7 @@ const GLOBAL: Record<string, Role[]> = {
   'CatalogPolicy.manageCategories': [ADMIN],
   'SettingsPolicy.sla': [ADMIN],
   'SettingsPolicy.retention': [DPO],
+  'SettingsPolicy.view': [ADMIN, DPO],
   'RetentionPolicy.manage': [DPO],
   'ReportsPolicy.list': [MANAGER, ANALYST, DPO],
   'ReportsPolicy.readAny': [MANAGER, ANALYST, DPO],

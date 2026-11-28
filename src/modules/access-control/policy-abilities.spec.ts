@@ -27,7 +27,11 @@ describe('Mapa política → recurso e método → código do catálogo (D61)', 
     expect(entry, name).toBeDefined();
     expect(Object.values(AuditResourceType)).toContain(entry.resourceType);
     expect(Object.keys(entry.abilities).sort()).toEqual(methodsOf(policy).sort());
-    for (const code of Object.values(entry.abilities) as string[]) expect(Object.keys(ABILITY_CATALOG)).toContain(code);
+    for (const value of Object.values(entry.abilities) as Array<string | string[]>) {
+      const codes = Array.isArray(value) ? value : [value];
+      if (Array.isArray(value)) expect(value.length).toBeGreaterThan(1);
+      for (const code of codes) expect(Object.keys(ABILITY_CATALOG)).toContain(code);
+    }
   });
 
   it('nenhuma entrada sobra sem política registrada', () => {
@@ -49,5 +53,16 @@ describe('Mapa política → recurso e método → código do catálogo (D61)', 
     expect(policyAbility(null, null)).toEqual({ resourceType: AuditResourceType.SYSTEM });
     expect(policyAbility('XQZ', 'read')).toEqual({ resourceType: AuditResourceType.SYSTEM });
     expect(policyAbility('UsersPolicy', 'XQZ')).toEqual({ resourceType: AuditResourceType.USER });
+  });
+
+  it('SettingsPolicy.view vale com qualquer das duas habilidades: a negação grava codes (D66)', () => {
+    expect(policyAbility('SettingsPolicy', 'view')).toEqual({
+      codes: ['settings.sla', 'retention.manage'],
+      resourceType: AuditResourceType.SETTING,
+    });
+    expect(policyAbility('SettingsPolicy', 'retention')).toEqual({
+      code: 'retention.manage',
+      resourceType: AuditResourceType.SETTING,
+    });
   });
 });

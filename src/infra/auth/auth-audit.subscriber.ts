@@ -163,12 +163,12 @@ export function toDeniedEntry(event: AuthorizationEvent): AuthAuditEntry | null 
   if (event.type !== 'denied' || event.reason !== 'forbidden') return null;
   const userId = (event.user as { id?: unknown } | null)?.id;
   if (typeof userId !== 'string') return null;
-  const { code, resourceType } = policyAbility(event.policy, event.ability);
+  const { code, codes, resourceType } = policyAbility(event.policy, event.ability);
   return {
     userId,
     action: AuditAction.ACCESS_DENIED,
     result: AuditResult.DENIED,
-    metadata: { policy: event.policy, ability: event.ability, ...(code ? { code } : {}) },
+    metadata: { policy: event.policy, ability: event.ability, ...(code ? { code } : {}), ...(codes ? { codes } : {}) },
     resourceType,
     resourceId: null,
   };

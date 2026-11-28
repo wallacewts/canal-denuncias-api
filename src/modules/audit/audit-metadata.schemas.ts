@@ -5,6 +5,7 @@ import { ReportStatus } from '../../common/enums/report-status.enum.js';
 import { Role } from '../../common/enums/role.enum.js';
 import { UserStatus } from '../../common/enums/user-status.enum.js';
 import { ABILITY_CATALOG, type Ability } from '../access-control/abilities.js';
+import { SETTING_KEYS } from '../catalog/settings-catalog.js';
 import { AuditAction, AuditResourceType } from './audit-action.enum.js';
 import { AuditEntryRejected, type AuditRejectionReason } from './audit.errors.js';
 
@@ -58,7 +59,16 @@ const SPECIFIC: Partial<Record<AuditAction, z.ZodType>> = {
     }),
     count: count(),
   }),
-  [AuditAction.SETTING_UPDATED]: z.strictObject({ key: z.string().regex(/^[a-zA-Z0-9_.]{1,80}$/) }),
+  // Catálogo (feature 008): só nomes de campo e o novo `active`, nunca nome ou descrição; parâmetro só com números.
+  [AuditAction.CATEGORY_UPDATED]: z.strictObject({
+    fields: z
+      .array(z.enum(['name', 'description', 'sortOrder', 'active']))
+      .min(1)
+      .max(4)
+      .refine((list) => new Set(list).size === list.length, { message: 'Campos repetidos' }),
+    active: z.boolean(),
+  }),
+  [AuditAction.SETTING_UPDATED]: z.strictObject({ key: z.enum(SETTING_KEYS), before: z.int(), after: z.int() }),
   [AuditAction.AUTH_SIGNED_IN]: z.strictObject({ method: z.enum(['password']) }),
   [AuditAction.AUTH_MFA_FAILED]: z.strictObject({ locked: z.boolean() }).optional(),
   [AuditAction.AUTH_SESSION_REVOKED]: z.strictObject({ scope: z.enum(['all']) }),
@@ -90,6 +100,12 @@ const SPECIFIC: Partial<Record<AuditAction, z.ZodType>> = {
       // Código do catálogo de habilidades (D61) e motivo do 404 de denúncia (D59): só enums fechados.
       code: z.enum(Object.keys(ABILITY_CATALOG) as [Ability, ...Ability[]]).optional(),
       reason: z.enum(['OUT_OF_SCOPE', 'NOT_FOUND']).optional(),
+      // Método de política com mais de um código (D66): as habilidades que bastariam.
+      codes: z
+        .array(z.enum(Object.keys(ABILITY_CATALOG) as [Ability, ...Ability[]]))
+        .min(2)
+        .max(12)
+        .optional(),
     })
     .optional(),
   [AuditAction.KEYS_REWRAPPED]: z.strictObject({

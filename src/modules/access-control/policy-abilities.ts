@@ -18,7 +18,8 @@ type Methods<P> = { [K in keyof P]: P[K] extends (...args: never[]) => unknown ?
 
 interface PolicyAbilities<P> {
   readonly resourceType: AuditResourceType;
-  readonly abilities: Readonly<Record<Methods<P>, Ability>>;
+  /** Um código; ou a lista de códigos quando qualquer um deles basta (D66, ex.: `SettingsPolicy.view`). */
+  readonly abilities: Readonly<Record<Methods<P>, Ability | readonly [Ability, Ability, ...Ability[]]>>;
 }
 
 const entry = <P>(value: PolicyAbilities<P>) => value;
@@ -55,7 +56,7 @@ export const POLICY_ABILITIES = {
   }),
   SettingsPolicy: entry<SettingsPolicy>({
     resourceType: AuditResourceType.SETTING,
-    abilities: { sla: 'settings.sla', retention: 'retention.manage' },
+    abilities: { sla: 'settings.sla', retention: 'retention.manage', view: ['settings.sla', 'retention.manage'] },
   }),
   CatalogPolicy: entry<CatalogPolicy>({
     resourceType: AuditResourceType.CATEGORY,
@@ -73,6 +74,8 @@ export const POLICY_ABILITIES = {
 
 export interface PolicyAbilityInfo {
   code?: Ability;
+  /** Método que aceita mais de uma habilidade (D66): na trilha, `codes` em vez de `code`. */
+  codes?: Ability[];
   resourceType: AuditResourceType;
 }
 
@@ -83,7 +86,10 @@ export function policyAbility(policy: string | null, method: string | null): Pol
       ? (POLICY_ABILITIES[policy as keyof typeof POLICY_ABILITIES] as PolicyAbilities<Record<string, never>>)
       : undefined;
   if (!found) return { resourceType: AuditResourceType.SYSTEM };
-  const abilities = found.abilities as Readonly<Record<string, Ability>>;
-  const code = method && Object.hasOwn(abilities, method) ? abilities[method] : undefined;
-  return code ? { code, resourceType: found.resourceType } : { resourceType: found.resourceType };
+  const abilities = found.abilities as Readonly<Record<string, Ability | readonly Ability[]>>;
+  const value = method && Object.hasOwn(abilities, method) ? abilities[method] : undefined;
+  if (!value) return { resourceType: found.resourceType };
+  return typeof value === 'string'
+    ? { code: value, resourceType: found.resourceType }
+    : { codes: [...value], resourceType: found.resourceType };
 }

@@ -1,7 +1,10 @@
-import { Column, Entity } from 'typeorm';
+import { Check, Column, Entity } from 'typeorm';
 import { UuidV7PrimaryColumn } from '../../../common/database/uuid-v7.decorator.js';
 
 @Entity('categories')
+// Regras também no banco (feature 008, migration CatalogConstraints); o código é imutável por gatilho.
+@Check('CHK_categories_code_format', `"code" ~ '^[A-Z][A-Z0-9_]{1,39}$'`)
+@Check('CHK_categories_sort_order', `"sort_order" >= 0`)
 export class Category {
   @UuidV7PrimaryColumn()
   id: string;

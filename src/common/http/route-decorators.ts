@@ -48,6 +48,20 @@ export function OpenAdminRoute(): MethodDecorator & ClassDecorator {
   return applyDecorators(Public(), SetMetadata(ADMIN_OPEN_METADATA, true));
 }
 
+export const PUBLIC_CACHE_METADATA = 'canal:public-cache';
+
+/**
+ * Cache público curto numa rota da área pública (D64). Só vale em `@PublicApi` com `GET`: em qualquer outra rota o
+ * `NoStoreInterceptor` ignora a marca e mantém `no-store`. Use só em resposta igual para todos (sem cookie, sem
+ * identidade, sem parâmetro); a lista de rotas com cache fica no teste de convenção das rotas públicas.
+ */
+export function PublicCache(seconds: number): MethodDecorator {
+  if (!Number.isInteger(seconds) || seconds < 1 || seconds > 3600) {
+    throw new Error('PublicCache aceita de 1 a 3600 segundos inteiros');
+  }
+  return SetMetadata(PUBLIC_CACHE_METADATA, seconds);
+}
+
 export const STEP_ROUTE_METADATA = 'canal:step-route';
 export const ALLOW_DURING_PASSWORD_CHANGE_METADATA = 'canal:allow-during-password-change';
 

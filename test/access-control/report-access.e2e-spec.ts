@@ -173,18 +173,20 @@ describe('Acesso a uma denúncia por id (e2e)', () => {
 
   it('revelação: o DPO decide pedido de outra pessoa; o próprio pedido dá 403 (four-eyes)', async () => {
     const { id } = await createBareReport(ds, { assignedToId: dpoAnalyst.id });
-    const insert = async (by: string) =>
+    // Um pedido pendente por denúncia (feature 014, D104): o próprio pedido vai em outra denúncia.
+    const { id: otherId } = await createBareReport(ds, { assignedToId: dpoAnalyst.id });
+    const insert = async (reportId: string, by: string) =>
       (
         (await ds.query(
           `INSERT INTO identity_reveal_requests (report_id, requested_by_id, justification_enc)
            VALUES ($1, $2, '\\x00') RETURNING id::text AS id`,
-          [id, by],
+          [reportId, by],
         )) as Array<{ id: string }>
       )[0].id;
-    const fromAnalyst = await insert(analystA.id);
-    const own = await insert(dpoAnalyst.id);
+    const fromAnalyst = await insert(id, analystA.id);
+    const own = await insert(otherId, dpoAnalyst.id);
     await decide(dpo, id, fromAnalyst).expect(200);
-    await decide(dpoAnalyst, id, own).expect(403);
+    await decide(dpoAnalyst, otherId, own).expect(403);
     await decide(manager, id, fromAnalyst).expect(403);
   });
 

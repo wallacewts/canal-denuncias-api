@@ -180,7 +180,7 @@ perfis negados.
 
 ### Tests for User Story 2 ⚠️
 
-- [ ] T023 [P] [US2] E2e `test/catalog/categories-admin.e2e-spec.ts` (sessão real): ADMIN lista todas (ativas e
+- [x] T023 [P] [US2] E2e `test/catalog/categories-admin.e2e-spec.ts` (sessão real): ADMIN lista todas (ativas e
       inativas, na ordem); cria (201, ativa, `CATEGORY_CREATED` com `resource_id`); código repetido → 409
       `CATEGORY_CODE_TAKEN` (também em duas criações simultâneas); código fora do formato, nome com mais de 80 ou campo
       extra → 400 sem eco; edita nome, descrição (inclusive `null`), ordem e ativo → 200 e `CATEGORY_UPDATED` só com os
@@ -191,7 +191,7 @@ perfis negados.
 
 ### Implementation for User Story 2
 
-- [ ] T024 [US2] `CategoriesService.listAll/create/update` em `src/modules/catalog/categories.service.ts` (`update()`
+- [x] T024 [US2] `CategoriesService.listAll/create/update` em `src/modules/catalog/categories.service.ts` (`update()`
       com `WHERE id` e `affected`; unicidade → `DomainConflictError('CATEGORY_CODE_TAKEN')`; trilha na mesma transação) e
       `CategoriesAdminController` em `src/modules/catalog/categories-admin.controller.ts` (`@AdminApi('categories')`,
       `@Can(CatalogPolicy, 'manageCategories')`, `@ApiOkResponse`/`@ApiCreatedResponse`/`@ApiErrors`) (depois do T023)

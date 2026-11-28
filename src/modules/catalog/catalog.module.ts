@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AccessControlModule } from '../access-control/access-control.module.js';
 import { AuditModule } from '../audit/audit.module.js';
+import { CategoriesAdminController } from './categories-admin.controller.js';
 import { CategoriesPublicController } from './categories-public.controller.js';
 import { CategoriesService } from './categories.service.js';
 import { Category } from './entities/category.entity.js';
@@ -15,7 +16,7 @@ import { SETTINGS_CLOCK, SettingsService } from './settings.service.js';
  */
 @Module({
   imports: [TypeOrmModule.forFeature([Category, Setting]), AuditModule, AccessControlModule],
-  controllers: [CategoriesPublicController, SettingsController],
+  controllers: [CategoriesPublicController, CategoriesAdminController, SettingsController],
   providers: [CategoriesService, SettingsService, { provide: SETTINGS_CLOCK, useValue: { now: () => Date.now() } }],
   exports: [TypeOrmModule, SettingsService],
 })

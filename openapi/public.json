@@ -162,6 +162,160 @@
           "public"
         ]
       }
+    },
+    "/api/public/v1/reports": {
+      "post": {
+        "operationId": "ReportsPublicController_submit",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "affectedSystems": {
+                    "maxLength": 2000,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "categoryCode": {
+                    "pattern": "^[A-Z][A-Z0-9_]{1,39}$",
+                    "type": "string"
+                  },
+                  "dataTypes": {
+                    "items": {
+                      "enum": [
+                        "PERSONAL",
+                        "FINANCIAL",
+                        "CREDENTIALS",
+                        "OTHER"
+                      ],
+                      "type": "string"
+                    },
+                    "maxItems": 4,
+                    "type": "array"
+                  },
+                  "description": {
+                    "maxLength": 10000,
+                    "minLength": 100,
+                    "type": "string"
+                  },
+                  "evidenceNotes": {
+                    "maxLength": 2000,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "howKnown": {
+                    "maxLength": 2000,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "involved": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "role": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "maxItems": 20,
+                    "type": "array"
+                  },
+                  "location": {
+                    "maxLength": 2000,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "occurredOn": {
+                    "maxLength": 10,
+                    "type": "string"
+                  },
+                  "reporterType": {
+                    "enum": [
+                      "EMPLOYEE",
+                      "PARTNER",
+                      "THIRD_PARTY"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "reporterType",
+                  "categoryCode",
+                  "description"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "accessKey": {
+                      "pattern": "^[0-9A-HJKMNP-TV-Z]{4}(-[0-9A-HJKMNP-TV-Z]{4}){6}$",
+                      "type": "string"
+                    },
+                    "protocol": {
+                      "pattern": "^DV-[0-9A-HJKMNP-TV-Z]{5}-[0-9A-HJKMNP-TV-Z]{5}$",
+                      "type": "string"
+                    },
+                    "receivedOn": {
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "protocol",
+                    "accessKey",
+                    "receivedOn"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Denúncia recebida. `accessKey` aparece só aqui (o servidor guarda apenas o hash); `receivedOn` é a data do recebimento em America/Sao_Paulo."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "corpo inválido (inclusive categoria inexistente ou inativa e qualquer campo de identificação)"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "códigos: PROTOCOL_UNAVAILABLE"
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
     }
   },
   "servers": [],

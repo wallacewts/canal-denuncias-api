@@ -133,7 +133,9 @@ modo que entrada e armazenamento não divergem.
 
 O Express usa 100 kB por padrão. O maior envio válido tem 26.000 unidades de texto (10.000 + 4 × 2.000 + 20 × 400);
 em JSON, um caractere fora do ASCII ocupa até 3 bytes e um caractere de controle escapado até 6 bytes (pior caso
-≈ 156 kB). Um envio válido com acentos e emojis poderia receber 413.
+≈ 156 kB). Só com acentos e emojis o maior envio fica em ≈ 78 kB; o que passa de 100 kB são textos colados com
+caracteres de controle (escapados como `\u00XX`), que o zod aceita. Um envio válido assim receberia 413 (medido na
+implementação: `test/reports/body-limit.e2e-spec.ts`).
 
 **Decision**: `app.useBodyParser('json', { limit: '256kb' })` em `src/app.setup.ts` (vale para todo o app; todo texto
 de entrada já tem limite pelo zod). Teste e2e com o maior corpo válido em caracteres de 3 bytes.

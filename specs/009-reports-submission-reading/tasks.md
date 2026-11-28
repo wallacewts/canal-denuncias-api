@@ -124,13 +124,13 @@ cenários 1 e 2).
 
 ### Tests for User Story 1 (escritos antes, falhando primeiro)
 
-- [ ] T015 [P] [US1] Teste em `src/modules/reports/report-submission.schema.spec.ts` (R5): aceita o corpo mínimo e o
+- [x] T015 [P] [US1] Teste em `src/modules/reports/report-submission.schema.spec.ts` (R5): aceita o corpo mínimo e o
       completo; recusa campo extra (inclusive `identity`, `name`, `email`, `attachments`), `reporterType` fora da
       lista, `categoryCode` fora do formato, descrição com 99 e 10.001 caracteres ou só espaços (aceita 100 e 10.000),
       texto opcional vazio, só espaços ou com 2.001, `occurredOn` `2026-13`, `2026-04-31` e `2026-02-30` (aceita
       `2026-02`, `2024-02-29`), `dataTypes` fora da lista ou repetido (aceita `[]`), 21 envolvidos, envolvido vazio,
       nome ou papel com 201 caracteres; nenhuma issue mapeada repete valor recebido (com `XQZ`)
-- [ ] T016 [P] [US1] E2e `test/reports/submission.e2e-spec.ts`: 201 com exatamente `protocol`, `accessKey`,
+- [x] T016 [P] [US1] E2e `test/reports/submission.e2e-spec.ts`: 201 com exatamente `protocol`, `accessKey`,
       `receivedOn`, `Cache-Control: no-store`, sem `Set-Cookie`; no banco `RECEIVED`, categoria e tipo em claro,
       `has_identity` falso, `content_enc`/`wrapped_dek` preenchidos, `access_key_hash` que o `AccessKeyHasher` confirma
       com a chave devolvida, `due_at` = `received_at` + `sla.triageHours`; uma linha em `report_status_history`
@@ -142,30 +142,30 @@ cenários 1 e 2).
       Vault (espião no `KEY_SERVICE` via `app.get(KEY_SERVICE)`, contando `generateDataKey`); Vault fora (modo de falha do `CryptoFixtureModule`) → 503 e nada gravado; colisão forçada pelo
       `ReportCredentials` (1ª tentativa repetida → sucesso com outro protocolo; 3 repetidas → 409 com `code: 'PROTOCOL_UNAVAILABLE'`
       e nada gravado em nenhuma tabela nem na trilha); dois envios iguais → protocolos e chaves distintos
-- [ ] T017 [P] [US1] E2e `test/reports/body-limit.e2e-spec.ts` (R6): o maior corpo válido (todos os textos no limite,
+- [x] T017 [P] [US1] E2e `test/reports/body-limit.e2e-spec.ts` (R6): o maior corpo válido (todos os textos no limite,
       20 envolvidos, caracteres de 3 bytes como `€`) é aceito com 201; corpo acima de 256 kB → 413 genérico sem eco; e
       medição do envio (SC-006) em `test/reports/submission-latency.e2e-spec.ts`, no padrão de
       `test/crypto/latency.e2e-spec.ts`: 50 envios, p95 sempre registrado, limite de 2 s só fora do CI
-- [ ] T018 [P] [US1] Teste de contrato `test/openapi/reports-contract.e2e-spec.ts` (parte pública, R10): o 201 real
+- [x] T018 [P] [US1] Teste de contrato `test/openapi/reports-contract.e2e-spec.ts` (parte pública, R10): o 201 real
       valida contra `openapi/public.json` e contra as regras do `toReceipt` do portal (campos preenchidos, `receivedOn`
       `AAAA-MM-DD`); corpos no formato do `toSubmission` (com e sem opcionais, `occurredOn` mês e dia) aceitos
 
 ### Implementation for User Story 1
 
-- [ ] T019 [US1] Schema de entrada `src/modules/reports/report-submission.schema.ts` com `strictObject`, `text()` e o
+- [x] T019 [US1] Schema de entrada `src/modules/reports/report-submission.schema.ts` com `strictObject`, `text()` e o
       `REPORT_DATA_TYPES` de `report-content.ts` (R5) (depois do T015)
-- [ ] T020 [P] [US1] Resposta do envio em `src/modules/reports/reports.responses.ts` (`ReportReceipt` zod → OpenAPI,
+- [x] T020 [P] [US1] Resposta do envio em `src/modules/reports/reports.responses.ts` (`ReportReceipt` zod → OpenAPI,
       com os padrões de protocolo, chave e data do contrato)
-- [ ] T021 [US1] `src/modules/reports/report-submission.service.ts` na ordem de R3: categoria ativa (400 pelo
+- [x] T021 [US1] `src/modules/reports/report-submission.service.ts` na ordem de R3: categoria ativa (400 pelo
       `validationExceptionFactory`), `newRecordId`, `ReportContentV1` validado, `createReportKey` + `sealJson`, chave e
       hash, snapshot de SLA e `computeDeadlines`, transação com `reports` + histórico + `REPORT_CREATED` pelo
       `AuditService.record(…, manager)`, nova tentativa só para 23505 da constraint do protocolo, até 3, e na terceira
       `DomainConflictError` `PROTOCOL_UNAVAILABLE` (409); resposta com
       `toReporterDate` (depois do T010, T013, T014, T019)
-- [ ] T022 [US1] `src/modules/reports/reports-public.controller.ts` com `@PublicApi('reports')`, `POST` sem parâmetro,
+- [x] T022 [US1] `src/modules/reports/reports-public.controller.ts` com `@PublicApi('reports')`, `POST` sem parâmetro,
       201, schema do T019 e documentação OpenAPI; registrar no `reports.module.ts` (depois do T020, T021)
-- [ ] T023 [US1] `app.useBodyParser('json', { limit: '256kb' })` em `src/app.setup.ts` (R6)
-- [ ] T024 [US1] `npm run openapi:export` e conferir `openapi/public.json`; T016 a T018 verdes; teste de convenção
+- [x] T023 [US1] `app.useBodyParser('json', { limit: '256kb' })` em `src/app.setup.ts` (R6)
+- [x] T024 [US1] `npm run openapi:export` e conferir `openapi/public.json`; T016 a T018 verdes; teste de convenção
       `test/conventions/public-routes.e2e-spec.ts` verde com a rota nova (sem parâmetro, sem cache público)
 
 **Checkpoint**: o denunciante envia e recebe protocolo e chave; o front pode trocar o simulador pela API.

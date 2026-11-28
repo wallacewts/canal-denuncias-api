@@ -21,6 +21,9 @@ export function setupApp(app: NestExpressApplication, options: SetupAppOptions =
   const config = app.get<ConfigService<Env, true>>(ConfigService);
 
   app.useLogger(app.get(Logger));
+  // Corpo JSON até 256 kB (D70): o maior envio de denúncia válido, com caracteres de vários bytes, passa de 100 kB.
+  // Todo texto de entrada continua limitado pelo zod.
+  app.useBodyParser('json', { limit: '256kb' });
   app.use(helmet());
   app.disable('x-powered-by');
   // A API roda atrás do proxy reverso. O IP real só é usado na auditoria de ações da equipe interna.

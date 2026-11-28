@@ -83,6 +83,8 @@ export async function generateFullDocument(rootModule: Type<unknown>): Promise<O
     const config = new DocumentBuilder()
       .setTitle('Canal de Denúncias API')
       .setVersion(await packageVersion())
+      // Credencial opaca do denunciante nas rotas `/public/v1/me/*` (feature 010, D74).
+      .addBearerAuth({ type: 'http', scheme: 'bearer', bearerFormat: 'opaque' }, 'reporter')
       .build();
     return SwaggerModule.createDocument(app, config);
   } finally {

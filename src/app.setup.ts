@@ -45,7 +45,12 @@ export function setupApp(app: NestExpressApplication, options: SetupAppOptions =
   if (config.get('NODE_ENV', { infer: true }) !== 'production') {
     const document = SwaggerModule.createDocument(
       app,
-      new DocumentBuilder().setTitle('Canal de Denúncias API').setVersion('0.1.0').addCookieAuth('session').build(),
+      new DocumentBuilder()
+        .setTitle('Canal de Denúncias API')
+        .setVersion('0.1.0')
+        .addCookieAuth('session')
+        .addBearerAuth({ type: 'http', scheme: 'bearer', bearerFormat: 'opaque' }, 'reporter')
+        .build(),
     );
     SwaggerModule.setup('docs', app, document);
   }

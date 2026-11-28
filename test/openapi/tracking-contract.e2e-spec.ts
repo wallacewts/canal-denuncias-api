@@ -1,0 +1,84 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { Response } from 'supertest';
+import type { TestApp } from '../support/test-app.js';
+import { createTrackingApp, openAccess, submitReport } from '../public-tracking/support.js';
+import { checkJsonSchema, type JsonSchema } from './json-schema-check.js';
+
+/** Validadores provisórios da tela de acompanhamento do portal (feature 003 do front, só leitura). Sem o repositório, pula. */
+const PORTAL_TYPES = join(
+  import.meta.dirname,
+  '../../../canal-denuncias-web/projects/portal/src/app/features/tracking/tracking.types.ts',
+);
+
+interface Operation {
+  responses: Record<string, { description?: string; content?: Record<string, { schema: JsonSchema }> }>;
+  security?: unknown[];
+}
+type Doc = {
+  paths: Record<string, Record<string, Operation>>;
+  components: { schemas: Record<string, JsonSchema>; securitySchemes?: Record<string, unknown> };
+};
+const publicDoc = () =>
+  JSON.parse(readFileSync(join(import.meta.dirname, '../../openapi/public.json'), 'utf8')) as Doc;
+
+export function expectContract(method: string, path: string, res: Response): void {
+  const doc = publicDoc();
+  const op = doc.paths[path]?.[method];
+  expect(op, `${method.toUpperCase()} ${path} ausente no OpenAPI`).toBeDefined();
+  const documented = op!.responses[String(res.status)];
+  expect(documented, `${method.toUpperCase()} ${path} → ${res.status} não documentado`).toBeDefined();
+  const schema = documented.content?.['application/json']?.schema;
+  expect(schema, `${method.toUpperCase()} ${path} → ${res.status} sem schema`).toBeDefined();
+  expect(checkJsonSchema(res.body, schema!, doc.components?.schemas ?? {})).toEqual([]);
+}
+
+/** Um app por arquivo: as partes (abertura, andamento) usam o mesmo. */
+let shared: TestApp | undefined;
+const sharedApp = async () => (shared ??= await createTrackingApp());
+
+afterAll(async () => {
+  await shared?.close();
+});
+
+/** Contrato da abertura do acesso (T015, contracts/acompanhamento-api.md, R8). */
+describe('Contrato OpenAPI do acompanhamento — abertura do acesso (e2e)', () => {
+  let t: TestApp;
+  let report: { protocol: string; accessKey: string };
+
+  beforeAll(async () => {
+    t = await sharedApp();
+    report = await submitReport(t);
+  }, 120_000);
+
+  it('200, 400 e 401 reais batem com o OpenAPI; 503 documentado', async () => {
+    expectContract('post', '/api/public/v1/tracking/sessions', await openAccess(t, report).expect(200));
+    expectContract('post', '/api/public/v1/tracking/sessions', await openAccess(t, { protocol: '' }).expect(400));
+    expectContract(
+      'post',
+      '/api/public/v1/tracking/sessions',
+      await openAccess(t, { protocol: 'DV-00000-00000', accessKey: 'x' }).expect(401),
+    );
+    const op = publicDoc().paths['/api/public/v1/tracking/sessions']?.post;
+    expect(JSON.stringify(op?.responses['401'])).toContain('INVALID_CREDENTIALS');
+    expect(op?.responses['503']).toBeDefined();
+  });
+
+  it('esquema de segurança Bearer opaco "reporter" publicado', () => {
+    expect(publicDoc().components.securitySchemes?.reporter).toEqual({
+      type: 'http',
+      scheme: 'bearer',
+      bearerFormat: 'opaque',
+    });
+  });
+
+  it.skipIf(!existsSync(PORTAL_TYPES))('o toAccessGrant do portal aceita a resposta real sem mudança', async () => {
+    const { toAccessGrant } = (await import(PORTAL_TYPES)) as {
+      toAccessGrant: (body: unknown) => { token: string; expiresAt: Date };
+    };
+    const res = await openAccess(t, report).expect(200);
+    const grant = toAccessGrant(res.body);
+    expect(grant.token).toBe(res.body.token);
+    expect(grant.expiresAt.toISOString()).toBe(res.body.expiresAt);
+  });
+});

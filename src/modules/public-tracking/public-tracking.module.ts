@@ -7,7 +7,9 @@ import { Report } from '../reports/entities/report.entity.js';
 import { ReportsModule } from '../reports/reports.module.js';
 import { REPORTER_SESSION_TTL, REPORTER_SESSION_TTL_MS } from './reporter-session-policy.js';
 import { ReporterSessions } from './reporter-sessions.js';
+import { TrackingAccessService } from './tracking-access.service.js';
 import { TRACKING_REDIS, TrackingRedisConnection } from './tracking-redis.js';
+import { TrackingSessionsController } from './tracking-sessions.controller.js';
 
 /**
  * Acompanhamento anônimo do denunciante por protocolo + chave (feature 010, PUB-01 a PUB-04). Nunca registra IP,
@@ -15,6 +17,7 @@ import { TRACKING_REDIS, TrackingRedisConnection } from './tracking-redis.js';
  */
 @Module({
   imports: [TypeOrmModule.forFeature([Report, ReportStatusHistory]), ReportsModule, CryptoModule, AuditModule],
+  controllers: [TrackingSessionsController],
   providers: [
     TrackingRedisConnection,
     {
@@ -24,6 +27,7 @@ import { TRACKING_REDIS, TrackingRedisConnection } from './tracking-redis.js';
     },
     { provide: REPORTER_SESSION_TTL, useValue: REPORTER_SESSION_TTL_MS },
     ReporterSessions,
+    TrackingAccessService,
   ],
 })
 export class PublicTrackingModule {}

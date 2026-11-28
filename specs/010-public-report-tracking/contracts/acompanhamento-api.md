@@ -35,7 +35,7 @@ caracteres; chave em maiúsculas, sem hífens nem espaços (D67). Caracteres amb
 | 401    | protocolo inexistente, fora do formato, chave errada ou denúncia expurgada (sempre igual)       | `code: "INVALID_CREDENTIALS"`, `message: "Protocolo ou chave inválidos."` |
 | 429    | limite por protocolo (10/15 min) ou global (60/min), igual para protocolo existente ou não      | `code: "TOO_MANY_ATTEMPTS"`, cabeçalho `Retry-After` (segundos)           |
 | 500    | falha ao gravar a trilha                                                                        | genérico, com `requestId`; nenhuma credencial                             |
-| 503    | Redis indisponível (limite ou gravação da credencial)                                           | `code: "SERVICE_UNAVAILABLE"`                                             |
+| 503    | Redis indisponível (limite ou gravação da credencial)                                           | genérico (todo 5xx sai sem `code`)                                        |
 
 Em todo 401: mesmo corpo (sem `requestId`), mesmos cabeçalhos (exceto `Date` e o identificador da requisição), mesmo
 trabalho (D75). **Trilha**: `REPORTER_ACCESS_GRANTED` (`REPORT`, id) no sucesso; `REPORTER_ACCESS_DENIED` (sem id) em
@@ -49,7 +49,7 @@ Esquema OpenAPI `reporter` (`http`, `bearer`, `bearerFormat: opaque`).
 - Cabeçalho obrigatório `Authorization: Bearer <token>`. Cookie ignorado.
 - 401 genérico, igual em todos os casos (`code: "REPORTER_UNAUTHORIZED"`, `message: "Acesso não autorizado."`): sem
   cabeçalho, outro esquema, token fora do formato, desconhecido, expirado, encerrado, denúncia inexistente ou expurgada.
-- 503 `SERVICE_UNAVAILABLE` com Redis indisponível.
+- 503 genérico (sem `code`) com Redis indisponível.
 - A credencial não abre nenhuma rota `/api/admin/*` (401 como sem identidade); a sessão da equipe não abre esta guarda.
 
 ## `GET /api/public/v1/me/report` (PUB-03)
@@ -101,4 +101,4 @@ Esquema OpenAPI `reporter` (`http`, `bearer`, `bearerFormat: opaque`).
 | Linha do tempo                | 1 ou 2 entradas fixas   | derivada do histórico, sem repetição consecutiva                 |
 | Encerramento no servidor      | não existe              | `DELETE /tracking/sessions/current` (o front pode adotar depois) |
 | `GET`/`POST /me/messages`     | simulados               | **ainda não existem** (MSG-01, MSG-02)                           |
-| Redis fora                    | não simulado            | 503 `SERVICE_UNAVAILABLE` (o front mostra o erro padrão)         |
+| Redis fora                    | não simulado            | 503 genérico (o front mostra o erro padrão)                      |

@@ -1,0 +1,41 @@
+import { Body, HttpCode, Post } from '@nestjs/common';
+import { ApiOkResponse, ApiResponse } from '@nestjs/swagger';
+import { ApiErrors } from '../../common/http/api-errors.decorator.js';
+import { toOpenApiSchema } from '../../common/http/openapi-schema.js';
+import { PublicApi } from '../../common/http/route-decorators.js';
+import { TrackingAccessService } from './tracking-access.service.js';
+import { accessGrantSchema, openAccessSchema, type AccessGrant, type OpenAccessInput } from './tracking.schemas.js';
+
+/** Resposta 503 documentada à parte: o mapa de `ApiErrors` não tem 503 e `src/common/http` não muda nesta feature. */
+export const ApiTrackingUnavailable = () =>
+  ApiResponse({
+    status: 503,
+    description: 'armazenamento das credenciais indisponível (genérico, sem código)',
+    schema: { $ref: '#/components/schemas/ApiError' },
+  });
+
+/**
+ * Abertura e encerramento do acesso do denunciante (PUB-01, PUB-04; contracts/acompanhamento-api.md). Protocolo e
+ * chave só no corpo, nunca na URL; sem cookie; nada de IP, user-agent ou corpo em log.
+ */
+@PublicApi('tracking')
+export class TrackingSessionsController {
+  constructor(private readonly access: TrackingAccessService) {}
+
+  @Post('sessions')
+  @HttpCode(200)
+  @ApiOkResponse({
+    description:
+      'Acesso concedido. `token` é uma credencial opaca de 15 minutos, sem renovação, só desta denúncia; vai no ' +
+      'cabeçalho `Authorization: Bearer` das rotas `/me/*`. `expiresAt` é o fim da validade (ISO 8601, UTC).',
+    schema: toOpenApiSchema(accessGrantSchema),
+  })
+  @ApiErrors({
+    400: 'corpo inválido (campo a mais ou ausente, vazio, só espaços ou longo demais)',
+    401: ['INVALID_CREDENTIALS'],
+  })
+  @ApiTrackingUnavailable()
+  open(@Body({ schema: openAccessSchema }) body: OpenAccessInput): Promise<AccessGrant> {
+    return this.access.open(body);
+  }
+}

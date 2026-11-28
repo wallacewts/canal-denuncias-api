@@ -73,19 +73,19 @@ chave e credencial nunca na URL nem em log; `src/common/http` não muda; nenhum 
 
 ## Phase 3: User Story 1 - Abrir o acesso (P1) 🎯 MVP
 
-- [ ] T013 [P] [US1] E2e `test/public-tracking/access.e2e-spec.ts`: sucesso (chaves exatas, token 43 base64url,
+- [x] T013 [P] [US1] E2e `test/public-tracking/access.e2e-spec.ts`: sucesso (chaves exatas, token 43 base64url,
       `expiresAt` pelo relógio, `no-store`, sem `Set-Cookie`); normalizações; quatro recusas com status, corpo sem
       `requestId` e cabeçalhos (exceto `Date` e `x-request-id`) idênticos; trilha `GRANTED`/`DENIED` com IP/UA nulos
       mesmo com `X-Forwarded-For`, `User-Agent`, `Cookie`; mesma quantidade de consultas SQL nas recusas; 400 para corpo
       inválido, vazio, só espaços, longo, campo a mais, sem trilha; falha da trilha → 500 sem credencial no Redis
-- [ ] T014 [P] [US1] `test/public-tracking/access-denied.timing-spec.ts` (40 amostras, medianas < 10%)
-- [ ] T015 [P] [US1] `test/openapi/tracking-contract.e2e-spec.ts` (`describe` da abertura): OpenAPI e `toAccessGrant`
-- [ ] T016 [US1] `src/modules/public-tracking/tracking.schemas.ts` (entrada com `text({ min: 1, max })` + não só
+- [x] T014 [P] [US1] `test/public-tracking/access-denied.timing-spec.ts` (40 amostras, medianas < 10%)
+- [x] T015 [P] [US1] `test/openapi/tracking-contract.e2e-spec.ts` (`describe` da abertura): OpenAPI e `toAccessGrant`
+- [x] T016 [US1] `src/modules/public-tracking/tracking.schemas.ts` (entrada com `text({ min: 1, max })` + não só
       espaços; resposta `{ token, expiresAt }`)
-- [ ] T017 [US1] `src/modules/public-tracking/tracking-access.service.ts` (hash fictício no `onModuleInit`, fluxo R2)
-- [ ] T018 [US1] `src/modules/public-tracking/tracking-sessions.controller.ts` (`@PublicApi('tracking')`,
+- [x] T017 [US1] `src/modules/public-tracking/tracking-access.service.ts` (hash fictício no `onModuleInit`, fluxo R2)
+- [x] T018 [US1] `src/modules/public-tracking/tracking-sessions.controller.ts` (`@PublicApi('tracking')`,
       `@Post('sessions')`, `@HttpCode(200)`) e `addBearerAuth` em `src/app.setup.ts` e `src/scripts/export-openapi.ts`
-- [ ] T019 [US1] `npm run openapi:export`
+- [x] T019 [US1] `npm run openapi:export`
 
 ---
 

@@ -4394,12 +4394,20 @@
               "schema": {
                 "additionalProperties": false,
                 "properties": {
+                  "file": {
+                    "description": "um único arquivo (PDF, PNG, JPEG ou texto)",
+                    "format": "binary",
+                    "type": "string"
+                  },
                   "messageId": {
+                    "description": "UUID de uma mensagem da equipe na mesma denúncia",
                     "format": "uuid",
-                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                     "type": "string"
                   }
                 },
+                "required": [
+                  "file"
+                ],
                 "type": "object"
               }
             }
@@ -4533,7 +4541,7 @@
                 }
               }
             },
-            "description": "códigos: ATTACHMENT_UPLOAD_INVALID, ATTACHMENT_EMPTY, ATTACHMENT_MESSAGE_INVALID (ou validação do messageId)"
+            "description": "códigos: ATTACHMENT_UPLOAD_INVALID (multipart, campo extra ou messageId fora do formato), ATTACHMENT_EMPTY, ATTACHMENT_MESSAGE_INVALID"
           },
           "401": {
             "content": {

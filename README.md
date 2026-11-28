@@ -68,7 +68,8 @@ npm run dev:logs                    # logs de todos os serviços (ou: npm run de
 npm run dev:down                    # para e remove os containers; volumes (dados e chaves) ficam
 ```
 
-O ClamAV continua opcional: `docker compose -f docker-compose.dev.yml --profile av up -d`.
+O ClamAV continua opcional: `docker compose -f docker-compose.dev.yml --profile av up -d clamav`. Sem ele, o envio de
+anexos responde 503 `ANTIVIRUS_UNAVAILABLE` (falha fechada, feature 013); os testes e2e usam um `clamd` falso.
 
 ### Hot reload
 
@@ -183,6 +184,9 @@ exemplo, alterado à mão) impede a API de subir, com o erro `SETTING_INVALID` e
 Corrija o valor no banco, dentro dos limites, e suba de novo. Mudança de retenção só vale para encerramentos futuros.
 Os prazos da denúncia (`due_at`, `reply_due_at`) e a data de expurgo (`retention_until`) são gravados na mudança de
 status (feature 011) e não são recalculados quando um parâmetro muda.
+A quantidade de anexos do denunciante por denúncia (`attachments.reporterMaxFiles`, de 1 a 20, padrão 5) também fica
+em `settings`; o tamanho máximo do arquivo fica no ambiente (`MAX_ATTACHMENT_BYTES`), porque precisa ser igual ao
+`client_max_body_size` do proxy.
 
 ## Scripts
 
@@ -288,6 +292,10 @@ O proxy reverso também protege o anonimato do denunciante. Use a configuração
 - **Mensagens sem rastro de horário para o denunciante** (feature 012): o texto é cifrado com a chave da denúncia; o
   denunciante vê a equipe só como `TEAM` ("Equipe de apuração" no front), só datas e um id opaco (o UUID v7 embute o
   horário); o limite de envio conta por denúncia (HMAC) e no total, nunca por IP (`REPORTER_MESSAGE_RATE_LIMIT_*`).
+- **Anexos sem rastro do denunciante** (feature 013): tipo decidido pelo conteúdo, antivírus antes de abrir o arquivo,
+  metadados (GPS, autor, aparelho, revisões de PDF) removidos, arquivo cifrado com a chave da denúncia e nunca em claro
+  em disco; o nome enviado pelo denunciante é descartado (`anexo-N.ext`); limite de envio por denúncia (HMAC) e no
+  total, nunca por IP (`REPORTER_ATTACHMENT_RATE_LIMIT_*`).
 - **Nenhuma telemetria sai para serviços externos.** O projeto foi gerado com o NestJS Observe, que foi removido de
   propósito.
 

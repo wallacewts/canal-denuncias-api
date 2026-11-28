@@ -58,7 +58,8 @@ explícita para um binário desconhecido não passar como texto.
 ## R3. Remoção de metadados (FR-004)
 
 **Decision (imagens)**: `sharp` (versão exata; binários pré-compilados para `linuxmusl-x64`, sem compilar na imagem):
-`sharp(buf, { limitInputPixels: 24_000_000, failOn: 'error', sequentialRead: true }).rotate()` e reencode no mesmo
+`sharp(buf, { limitInputPixels: 24_000_000, failOn: 'error', sequentialRead: true }).rotate()` (uma decodificação de
+imagem por vez por instância, cache do libvips desligado e uma thread por imagem, medido no teste de memória) e reencode no mesmo
 formato (`jpeg({ quality: 90 })` ou `png()`). O `sharp` não copia metadados para a saída sem `withMetadata`/`keepMetadata`
 (EXIF, GPS, XMP, IPTC, ICC: converte para sRGB e descarta o perfil); o `.rotate()` aplica a orientação antes. Bytes depois
 do fim da imagem (poliglotas) somem no reencode. Bomba de descompressão → `limitInputPixels` → 415. Teste confere a saída

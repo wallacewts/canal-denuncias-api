@@ -155,6 +155,21 @@ id`, cursor composto opaco, D71).
   `TOO_MANY_MESSAGES`, sem trilha) e teto de 500 mensagens do denunciante (409 `MESSAGE_LIMIT_REACHED`). Exceção ao
   `paginate()`: a leitura pública (teto de 2.000). Testes de mensagens usam `createMessagesApp()` (limite folgado com
   prefixo próprio); o do limite, prefixo e números próprios.
+- Anexos (feature 013, D94 a D100; contrato em `specs/013-report-attachments/contracts/anexos-api.md`): envio só pelo
+  `AttachmentIngestService` (pipeline único: pré-checagem, tipo pelo conteúdo com `file-type`, ClamAV no original pelo
+  `ClamavClient` com falha fechada, metadados pelo `scrubMetadata` com `sharp`/`pdf-lib`, job de órfão, cifra em fluxo
+  com a DEK da denúncia e `put` com chave UUID v4, linha `CLEAN` com `lockReport` e checagens refeitas). Arquivo só em
+  memória: multer só pelo `AttachmentUploadInterceptor` (teto `ATTACHMENT_INGEST_CONCURRENCY`, 503 `ATTACHMENTS_BUSY`),
+  nada de disco nem `tmpdir` (teste de convenção); uma decodificação de imagem por vez. O nome enviado pelo denunciante
+  nunca é guardado (`anexo-<reporter_seq>.<ext>`); o da equipe vai higienizado e cifrado
+  (`attachments.original_name_enc:<id>`). Rota pública com id opaco (`attachmentPublicId`, HMAC
+  `public-attachment-id`), autor `REPORTER`/`TEAM`, só a data; o denunciante vê os anexos da equipe só quando ligados a
+  mensagem da equipe. Download da equipe aninhado na denúncia (`resolve` antes); hash do cifrado conferido antes de
+  qualquer byte. Limite do denunciante pela `ReporterAttachmentUploadRoute()` (HMAC `throttle-report-attachment`,
+  `REPORTER_ATTACHMENT_RATE_LIMIT_*`, 429 `TOO_MANY_ATTACHMENTS`, sem trilha); quantidade em `settings`
+  (`attachments.reporterMaxFiles`), tamanho em `MAX_ATTACHMENT_BYTES`. Expurgo pelo `AttachmentsService.deleteAllForReport`.
+  Filas com `QUEUE_PREFIX` (os testes usam um por processo). Testes de anexos usam `createAttachmentsApp()` (`clamd`
+  falso, bucket próprio, limites folgados); contra o ClamAV real só com `CLAMAV_REAL=1`.
 - Status público do denunciante só por `src/modules/public-tracking/public-status.ts` (`ARCHIVED` herda o anterior,
   D77); a regra de "ainda pode responder" é `reporterCanReply` (a MSG-01 usa a mesma). `reports.reply_due_at` existe se,
   e somente se, `AWAITING_REPORTER`, e `CONCLUDED` exige desfecho (CHECKs, D78): a transição de status grava e limpa.

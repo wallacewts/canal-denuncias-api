@@ -68,7 +68,7 @@ export function invalidUpload(): DomainError {
 
 /**
  * Recebimento do arquivo (D94): primeiro a vaga (sem vaga, 503 `ATTACHMENTS_BUSY` sem ler o corpo), depois o multer do
- * `@nestjs/platform-express` **em memória** (sem `dest` nem `diskStorage`), com a leitura cortada no tamanho máximo,
+ * `@nestjs/platform-express` **em memória** (sem destino nem armazenamento em disco), com a leitura cortada no tamanho máximo,
  * um arquivo e um campo. O estouro de tamanho não responde aqui: segue para o serviço, que grava a recusa na trilha
  * (depois do escopo, na rota da equipe). Outros erros do multer viram 400 com mensagem fixa (nunca o nome do campo ou
  * do arquivo). A vaga é liberada no fim da resposta, com sucesso ou erro.

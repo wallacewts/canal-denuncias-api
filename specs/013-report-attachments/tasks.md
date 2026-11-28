@@ -180,14 +180,14 @@ anexo.
 
 **Independent Test**: spec, US3.
 
-- [ ] T029 [P] [US3] E2e `test/attachments/reporter-download.e2e-spec.ts` (antes, falhando): lista com os anexos do
+- [x] T029 [P] [US3] E2e `test/attachments/reporter-download.e2e-spec.ts` (antes, falhando): lista com os anexos do
       denunciante e os da equipe ligados a mensagem da equipe (por fábrica), sem os internos; chaves exatas de
       `PublicAttachment`; nenhum horário (nenhum `T` de data-hora, fuso ou UUID no corpo), nome de pessoa, id interno nem
       `scanStatus`; ids estáveis em duas leituras e iguais ao do envio; `messageId` igual ao id público da conversa;
       `ATTACHMENTS_VIEWED` com ator `REPORTER` sem IP; download dos próprios com os cabeçalhos da US2 e
       `ATTACHMENT_DOWNLOADED` sem IP; anexo de outra denúncia, interno, inexistente e id malformado → o mesmo 404 (corpo
       igual); denúncia encerrada lista e baixa; integridade adulterada → 500 e trilha; mais de 100 visíveis → 500 (L2); `no-store` em tudo
-- [ ] T030 [US3] `attachments.service.ts` (lista pública com visibilidade R8, `toReporterDate`, id público, `messageId`
+- [x] T030 [US3] `attachments.service.ts` (lista pública com visibilidade R8, `toReporterDate`, id público, `messageId`
       público) e busca por id público em tempo constante; `reporter-attachments.controller.ts` com `@Get('attachments')` e
       `@Get('attachments/:attachmentId/content')` (`ReporterRoute()`, `:attachmentId` com schema de 22 caracteres e 404 no
       malformado); `npm run openapi:export`
@@ -200,12 +200,12 @@ anexo.
 
 **Independent Test**: spec, US4.
 
-- [ ] T031 [P] [US4] E2e `test/attachments/cleanup.e2e-spec.ts` (antes, falhando): `deleteAllForReport` apaga todos os
+- [x] T031 [P] [US4] E2e `test/attachments/cleanup.e2e-spec.ts` (antes, falhando): `deleteAllForReport` apaga todos os
       objetos da denúncia e nenhum de outra; segunda chamada e chamada com objetos já apagados terminam sem erro; funciona
       com `wrapped_dek` nulo (sem Vault: espião no `KEY_SERVICE`); as linhas continuam; o processador, chamado com a chave
       de um objeto sem linha, apaga o objeto, e com a chave de um objeto com linha, não apaga; o job no Redis só tem
       `storageKey`; trilha do processador com ator de sistema, se gravar
-- [ ] T032 [US4] `attachments.service.ts` (`deleteAllForReport`) exportado pelo `AttachmentsModule`;
+- [x] T032 [US4] `attachments.service.ts` (`deleteAllForReport`) exportado pelo `AttachmentsModule`;
       `attachment-orphan.processor.ts` (`WorkerHost` da fila `attachments`, `systemJob()`); conferir que o worker não
       atrapalha os outros testes (fila com prefixo de teste ou processador desligável no `createTestApp`)
 
@@ -217,13 +217,13 @@ anexo.
 
 **Independent Test**: spec, US5.
 
-- [ ] T033 [P] [US5] Teste antes `src/modules/attachments/reporter-attachment-rate-limits.spec.ts` (leitura do ambiente) e
+- [x] T033 [P] [US5] Teste antes `src/modules/attachments/reporter-attachment-rate-limits.spec.ts` (leitura do ambiente) e
       e2e `test/attachments/rate-limit.e2e-spec.ts` com prefixo e números próprios: acima do limite por denúncia → 429
       `TOO_MANY_ATTACHMENTS` com `Retry-After`, sem antivírus (contador do `clamd` falso), sem Vault (espião), sem
       storage, sem trilha; outra denúncia não afetada; global → 429 para todas; chaves do Redis só `report:<hex>` e
       `global`; sem credencial → 401 sem contar; Redis fora → 503; teto de simultâneos ocupado (`clamd` falso mudo) → 503
       `ATTACHMENTS_BUSY` com `Retry-After` sem ler o corpo; `no-store` no 429 e no 503; limpeza só das próprias chaves
-- [ ] T034 [US5] `reporter-attachment-rate-limits.ts`, `reporter-attachment-throttle.guard.ts` (molde da D90,
+- [x] T034 [US5] `reporter-attachment-rate-limits.ts`, `reporter-attachment-throttle.guard.ts` (molde da D90,
       `RedisThrottlerStorage`, HMAC `throttle-report-attachment`) e `reporter-attachment-route.ts`
       (`ReporterAttachmentRoute()` = credencial + limite na ordem certa + `@ApiErrors` do 429); o `@Post('attachments')`
       passa a usá-lo; `npm run openapi:export`
@@ -236,13 +236,13 @@ anexo.
 
 **Independent Test**: spec, US6.
 
-- [ ] T035 [P] [US6] E2e `test/attachments/staff-upload.e2e-spec.ts` (antes, falhando): Gestora e Analista atribuída →
+- [x] T035 [P] [US6] E2e `test/attachments/staff-upload.e2e-spec.ts` (antes, falhando): Gestora e Analista atribuída →
       201 `StaffAttachment` com `uploadedBy` da pessoa e `ATTACHMENT_UPLOADED` com ator `STAFF`; com `messageId` de
       mensagem da equipe → visível ao denunciante (lista pública); sem `messageId` → invisível; `messageId` de mensagem do
       denunciante → 400; DPO e Administrador sem perfil → 403; Analista não atribuída e bloqueada → 404; expurgada → 410;
       encerrada → 409 `REPORT_CLOSED`; 51º anexo da equipe → 409; mesmas recusas de conteúdo da US1; sem limite de
       frequência (21 envios seguidos aceitos até o teto)
-- [ ] T036 [US6] `@Post(':id/attachments')` no `staff-attachments.controller.ts` com `@Can(ReportsPolicy, 'treatAny')`,
+- [x] T036 [US6] `@Post(':id/attachments')` no `staff-attachments.controller.ts` com `@Can(ReportsPolicy, 'treatAny')`,
       `resolve` com `reports.treat`, `authorize`, `IngestSlotInterceptor` + `FileInterceptor`; o serviço de ingestão aceita
       o autor `STAFF` (pessoa, `isOpen`, teto 50, mensagem `STAFF`, nome higienizado e cifrado); `npm run openapi:export`
 
@@ -250,23 +250,23 @@ anexo.
 
 ## Phase 9: Polish
 
-- [ ] T037 [P] E2e `test/attachments/no-leak.e2e-spec.ts`: nome e conteúdo com marcadores (longos e `XQZ`) em todas as
+- [x] T037 [P] E2e `test/attachments/no-leak.e2e-spec.ts`: nome e conteúdo com marcadores (longos e `XQZ`) em todas as
       rotas, em sucesso e em erro forçado (400, 409, 413, 415, 422, 429, 503, Vault fora); nada em logs capturados,
       `audit_logs.metadata`, corpos de erro, chaves e jobs do Redis, colunas em claro e objetos do storage; nenhum IP ou
       user-agent na trilha das rotas públicas; nenhum arquivo em disco
-- [ ] T038 [P] Contrato `test/openapi/attachments-contract.e2e-spec.ts`: respostas reais das rotas validadas pelo schema
+- [x] T038 [P] Contrato `test/openapi/attachments-contract.e2e-spec.ts`: respostas reais das rotas validadas pelo schema
       publicado; `PublicAttachment` com exatamente as chaves do contrato; corpo multipart documentado
-- [ ] T039 [P] Convenções (`test/conventions/*`): rotas públicas novas só com `:attachmentId` e fora de
+- [x] T039 [P] Convenções (`test/conventions/*`): rotas públicas novas só com `:attachmentId` e fora de
       `PUBLIC_CACHE_ALLOWED`; administrativas com `@Can`, fora de `ANYONE_ALLOWED`; `policy-abilities` sem método novo;
       nenhum `FileInterceptor`/multer com `dest` ou `diskStorage` em `src/`
-- [ ] T040 [P] E2e opcional `test/attachments/clamav-real.e2e-spec.ts` (só com `CLAMAV_REAL=1`): EICAR recusado e PDF
+- [x] T040 [P] E2e opcional `test/attachments/clamav-real.e2e-spec.ts` (só com `CLAMAV_REAL=1`): EICAR recusado e PDF
       limpo aceito contra o ClamAV real do profile `av`; medição do SC-008 (10 MB em até 10 s) registrada na validação final
-- [ ] T041 [P] `AGENTS.md` e `README.md` (anexos: pipeline e ordem, multer só em memória, `clamd` com falha fechada,
+- [x] T041 [P] `AGENTS.md` e `README.md` (anexos: pipeline e ordem, multer só em memória, `clamd` com falha fechada,
       `sharp`/`pdf-lib`, id público opaco, visibilidade, rota aninhada do download, limites e onde ficam,
       `REPORTER_ATTACHMENT_RATE_LIMIT_*`, `deleteAllForReport`, job de órfão, testes com `clamd` falso); edições pontuais
-- [ ] T042 [P] `docs/tarefas/11-attachments.md`: critérios marcados e nota do que fica (RET-02 chama
+- [x] T042 [P] `docs/tarefas/11-attachments.md`: critérios marcados e nota do que fica (RET-02 chama
       `deleteAllForReport`; health do ClamAV com a HLT); edição pontual
-- [ ] T043 Validação final: lint, typecheck, test, test:e2e (uma suíte por vez, pela trava), test:timing (isolado, pela
+- [x] T043 Validação final: lint, typecheck, test, test:e2e (uma suíte por vez, pela trava), test:timing (isolado, pela
       trava), build, imagem Docker com `sharp` sem root e Trivy, cobertura ≥ 80% em `src/modules/attachments` e
       `src/infra/antivirus` (limiar no `vitest.config.coverage.ts`), `migration:generate` sem diferença, `openapi/` sem
       divergência (só as rotas de anexo no commit)

@@ -25,7 +25,7 @@ function multipartBody(messageId: { description: string; format?: string; patter
 
 /** Recusas comuns dos envios (pipeline único, D94 a D96). */
 export const UPLOAD_ERRORS = {
-  400: 'códigos: ATTACHMENT_UPLOAD_INVALID, ATTACHMENT_EMPTY, ATTACHMENT_MESSAGE_INVALID (ou validação do messageId)',
+  400: 'códigos: ATTACHMENT_UPLOAD_INVALID (multipart, campo extra ou messageId fora do formato), ATTACHMENT_EMPTY, ATTACHMENT_MESSAGE_INVALID',
   409: ['REPORT_CLOSED', 'ATTACHMENT_LIMIT_REACHED'],
   413: ['ATTACHMENT_TOO_LARGE'],
   415: ['ATTACHMENT_TYPE_NOT_ALLOWED'],

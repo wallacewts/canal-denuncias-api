@@ -17,7 +17,7 @@ import {
   type StaffAttachment,
   type StaffAttachmentList,
 } from './attachments.responses.js';
-import { staffUploadSchema, type StaffUploadInput } from './attachments.schemas.js';
+import { parseUploadFields, staffUploadSchema } from './attachments.schemas.js';
 import { StaffAttachmentsService } from './staff-attachments.service.js';
 
 /**
@@ -84,8 +84,8 @@ export class StaffAttachmentsController {
     @CurrentUser() user: StaffUser,
     @Param('id', { schema: uuid() }) id: string,
     @UploadedAttachment() upload: AttachmentUpload,
-    @Body({ schema: staffUploadSchema }) body: StaffUploadInput,
+    @Body() fields: unknown,
   ): Promise<StaffAttachment> {
-    return this.attachments.upload(user, id, upload, body.messageId);
+    return this.attachments.upload(user, id, upload, parseUploadFields(staffUploadSchema, fields).messageId);
   }
 }

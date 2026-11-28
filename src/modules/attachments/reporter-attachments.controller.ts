@@ -19,7 +19,7 @@ import {
   type PublicAttachment,
   type PublicAttachmentList,
 } from './attachments.responses.js';
-import { reporterUploadSchema, type ReporterUploadInput } from './attachments.schemas.js';
+import { parseUploadFields, reporterUploadSchema } from './attachments.schemas.js';
 import { AttachmentsService } from './attachments.service.js';
 import { reporterFileName } from './file-name.js';
 
@@ -48,8 +48,9 @@ export class ReporterAttachmentsController {
   async upload(
     @Reporter() reporter: ReporterContext,
     @UploadedAttachment() upload: AttachmentUpload,
-    @Body({ schema: reporterUploadSchema }) body: ReporterUploadInput,
+    @Body() fields: unknown,
   ): Promise<PublicAttachment> {
+    const body = parseUploadFields(reporterUploadSchema, fields);
     const saved = await this.ingest.ingest({
       reportId: reporter.reportId,
       uploader: { type: 'REPORTER' },

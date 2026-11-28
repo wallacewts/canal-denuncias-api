@@ -295,11 +295,20 @@
               "schema": {
                 "additionalProperties": false,
                 "properties": {
+                  "file": {
+                    "description": "um único arquivo (PDF, PNG, JPEG ou texto)",
+                    "format": "binary",
+                    "type": "string"
+                  },
                   "messageId": {
+                    "description": "id público de uma mensagem do próprio denunciante",
                     "pattern": "^[A-Za-z0-9_-]{22}$",
                     "type": "string"
                   }
                 },
+                "required": [
+                  "file"
+                ],
                 "type": "object"
               }
             }
@@ -383,7 +392,7 @@
                 }
               }
             },
-            "description": "códigos: ATTACHMENT_UPLOAD_INVALID, ATTACHMENT_EMPTY, ATTACHMENT_MESSAGE_INVALID (ou validação do messageId)"
+            "description": "códigos: ATTACHMENT_UPLOAD_INVALID (multipart, campo extra ou messageId fora do formato), ATTACHMENT_EMPTY, ATTACHMENT_MESSAGE_INVALID"
           },
           "401": {
             "content": {

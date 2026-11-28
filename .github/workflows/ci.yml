@@ -76,6 +76,7 @@ jobs:
       DATABASE_MIGRATOR_URL: postgres://app_migrator:ci_migrator_pw@localhost:5432/canal_denuncias
       DATABASE_URL: postgres://app_runtime:ci_runtime_pw@localhost:5432/canal_denuncias
       DATABASE_AUDIT_MAINTENANCE_URL: postgres://app_audit_maintenance:ci_audit_maintenance_pw@localhost:5432/canal_denuncias
+      DATABASE_IDENTITY_WORKER_URL: postgres://app_identity_worker:ci_identity_worker_pw@localhost:5432/canal_denuncias
       # Superusuário só para os testes: cria o banco-modelo e um banco por suíte (test/support/).
       TEST_ADMIN_DATABASE_URL: postgres://postgres:ci_superuser_pw@localhost:5432/postgres
       SESSION_SECRET: ci-session-secret-com-pelo-menos-32-bytes
@@ -96,13 +97,15 @@ jobs:
           APP_MIGRATOR_PASSWORD: ci_migrator_pw
           APP_RUNTIME_PASSWORD: ci_runtime_pw
           APP_AUDIT_MAINTENANCE_PASSWORD: ci_audit_maintenance_pw
-      - name: Prepara o Vault de teste (Transit, KEKs e AppRoles api e maintenance de dev, como no docker compose)
+          APP_IDENTITY_WORKER_PASSWORD: ci_identity_worker_pw
+      - name: Prepara o Vault de teste (Transit, KEKs, AppRoles de dev e PKI do identity-worker, como no docker compose)
         run: >-
           docker run --rm --network host
           -e VAULT_ADDR=http://127.0.0.1:8200 -e VAULT_TOKEN=dev-root-token
           -v "$PWD/docker/vault/init-transit.sh:/init-transit.sh:ro"
           -v "$PWD/docker/vault/api-dev-policy.hcl:/api-dev-policy.hcl:ro"
           -v "$PWD/docker/vault/maintenance-dev-policy.hcl:/maintenance-dev-policy.hcl:ro"
+          -v "$PWD/docker/vault/identity-worker-dev-policy.hcl:/identity-worker-dev-policy.hcl:ro"
           --entrypoint /bin/sh hashicorp/vault:2.2 /init-transit.sh
       - name: Sobe o storage S3 de teste (SeaweedFS, como no docker compose)
         run: |

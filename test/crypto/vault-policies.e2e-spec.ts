@@ -143,6 +143,7 @@ describe('Políticas do Vault de produção (e2e)', () => {
   it.each([
     ['api-dev-policy.hcl', 'api.hcl'],
     ['maintenance-dev-policy.hcl', 'maintenance.hcl'],
+    ['identity-worker-dev-policy.hcl', 'identity-worker.hcl'],
   ])('a política de desenvolvimento %s concede exatamente o mesmo que %s', async (dev, prod) => {
     const devCaps = capabilities(await readFile(new URL(dev, DEV_DIR), 'utf8'));
     const prodCaps = capabilities(await readFile(new URL(prod, POLICY_DIR), 'utf8'));

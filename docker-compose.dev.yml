@@ -110,6 +110,7 @@ services:
       - ./docker/vault/init-transit.sh:/init-transit.sh:ro
       - ./docker/vault/api-dev-policy.hcl:/api-dev-policy.hcl:ro
       - ./docker/vault/maintenance-dev-policy.hcl:/maintenance-dev-policy.hcl:ro
+      - ./docker/vault/identity-worker-dev-policy.hcl:/identity-worker-dev-policy.hcl:ro
     entrypoint: ['/bin/sh', '/dev-init.sh']
     # root só para gravar no volume vault-keys; os arquivos ficam com o dono `vault` (lidos pelo container vault).
     user: '0'

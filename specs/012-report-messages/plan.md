@@ -83,15 +83,24 @@ _GATE: Must pass before Phase 0 research. Re-check after Phase 1 design._
 
 **Re-check após o design**: todos ✅. Uma exceção ao `paginate()` (leitura pública) no Complexity Tracking.
 
+## Decisões do usuário (2026-11-28)
+
+- **Q1**: limite aprovado (10/15 min por denúncia, 120/min no total, teto de 500); US5 entra.
+- **Q2**: equipe não escreve em denúncia encerrada (409 `REPORT_CLOSED`). **Q3**: só quem trata marca as do denunciante
+  como lidas; o DPO não. **Q4**: a equipe vê o instante exato de todas as mensagens (risco registrado na D87); o
+  denunciante só a data. **Q5**: id público por HMAC.
+- Correções do analyze aplicadas: M1 (FR-019 com 2.000), M2 (`no-store` testado em T012, T015, T025), L1 (`created_at`
+  depois da trava), L2 (vários bytes em T012), L3 (T020/T021 reordenadas), L4 (só o corpo no teste de horário).
+
 ## Decisões novas (registrar no `docs/adr/README.md` na T001; hoje termina em D86)
 
-| #   | Tema                                     | Decisão (resumo)                                                                                                                                                                                                                                                                                  |
-| --- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| D87 | Mensagens para o denunciante             | Autor em código (`REPORTER`/`TEAM`), só a data das duas partes, id público opaco (HMAC finalidade `public-message-id`, 22 caracteres) em vez do UUID v7; `{ items }` sem paginação com teto de 2.000 (R3, R4)                                                                                     |
-| D88 | Envio e concorrência                     | Cifragem fora; transação com `lockReport`; denunciante pela `reporterCanReply`, equipe por `isOpen`, 409 `REPORT_CLOSED` nos dois lados; volta de `AWAITING_REPORTER` pelo `CaseTransitions.apply` com ator denunciante na mesma transação (R1, R2)                                               |
-| D89 | Exigência da mensagem (implementa a D82) | Pré-condição `REPORTER_MESSAGE`: mensagem `STAFF` com `created_at >` a última entrada em `UNDER_INVESTIGATION` (sem entrada: qualquer uma); fragmento SQL único no estado, no detalhe e na gravação; 400 `REPORTER_MESSAGE_REQUIRED`; `unmet` (R2)                                                |
-| D90 | Limite de envio do denunciante           | Por denúncia (HMAC `throttle-report`, padrão 10/15 min) e global (120/min), janela fixa no Redis, 429 `TOO_MANY_MESSAGES` com `Retry-After`, sem trilha, `REPORTER_MESSAGE_RATE_LIMIT_*`; teto de 500 mensagens do denunciante (409 `MESSAGE_LIMIT_REACHED`). Segunda exceção restrita à D15 (R5) |
-| D91 | Leitura e marcação de lidas              | Público marca as da equipe; administrativo (`paginate()`) marca as do denunciante da página só para quem tem `reports.treat` (o DPO não); respostas com `read`, nunca o instante; `MESSAGES_VIEWED` `{ count, marked }`; MSG-05 fora (R4, R7)                                                     |
+| #   | Tema                                     | Decisão (resumo)                                                                                                                                                                                                                                                                                                                                           |
+| --- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D87 | Mensagens para o denunciante             | Autor em código (`REPORTER`/`TEAM`), só a data das duas partes, id público opaco (HMAC finalidade `public-message-id`, 22 caracteres) em vez do UUID v7; `{ items }` sem paginação com teto de 2.000; a equipe vê o instante exato de todas as mensagens (Q4, risco aceito de cruzamento do horário do denunciante com crachá ou VPN pela equipe) (R3, R4) |
+| D88 | Envio e concorrência                     | Cifragem fora; transação com `lockReport`; denunciante pela `reporterCanReply`, equipe por `isOpen`, 409 `REPORT_CLOSED` nos dois lados; volta de `AWAITING_REPORTER` pelo `CaseTransitions.apply` com ator denunciante na mesma transação (R1, R2)                                                                                                        |
+| D89 | Exigência da mensagem (implementa a D82) | Pré-condição `REPORTER_MESSAGE`: mensagem `STAFF` com `created_at >` a última entrada em `UNDER_INVESTIGATION` (sem entrada: qualquer uma); fragmento SQL único no estado, no detalhe e na gravação; 400 `REPORTER_MESSAGE_REQUIRED`; `unmet` (R2)                                                                                                         |
+| D90 | Limite de envio do denunciante           | Por denúncia (HMAC `throttle-report`, padrão 10/15 min) e global (120/min), janela fixa no Redis, 429 `TOO_MANY_MESSAGES` com `Retry-After`, sem trilha, `REPORTER_MESSAGE_RATE_LIMIT_*`; teto de 500 mensagens do denunciante (409 `MESSAGE_LIMIT_REACHED`). Segunda exceção restrita à D15 (R5)                                                          |
+| D91 | Leitura e marcação de lidas              | Público marca as da equipe; administrativo (`paginate()`) marca as do denunciante da página só para quem tem `reports.treat` (o DPO não); respostas com `read`, nunca o instante; `MESSAGES_VIEWED` `{ count, marked }`; MSG-05 fora (R4, R7)                                                                                                              |
 
 ## Project Structure
 

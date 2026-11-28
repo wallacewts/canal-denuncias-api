@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-28
 
-**Status**: Draft (aguarda as decisões do usuário antes do implement)
+**Status**: Approved (decisões do usuário em 2026-11-28)
 
 **Input**: User description: "Próximo item do backlog: `docs/tarefas/10-messages.md` (MSG-01 a MSG-05). Os critérios
 de aceite e as decisões do `docs/adr/README.md` valem como requisitos — em especial D15, D25, D45, D46, D56, D59 a
@@ -297,9 +297,9 @@ body, sentOn }`.
   caminho e tiram a denúncia só da credencial.
 - **FR-018**: Textos das mensagens NUNCA DEVEM aparecer em logs, na trilha, em respostas de erro ou em colunas em claro;
   a trilha só recebe ids, enums e inteiros.
-- **FR-019**: A leitura pública sem paginação DEVE ter teto conhecido (soma do teto do denunciante e de um teto de
-  leitura); acima dele, erro genérico, como a linha do tempo da feature 011.
-- **FR-020**: Toda resposta, inclusive de erro, DEVE ser `no-store`.
+- **FR-019**: A leitura pública sem paginação DEVE ter teto de 2.000 mensagens no total; acima dele, erro genérico,
+  como a linha do tempo da feature 011.
+- **FR-020**: Toda resposta das quatro rotas, inclusive de erro (400, 401, 409, 429), DEVE ser `no-store` (teste).
 
 **Testes (princípio VII)**
 
@@ -370,18 +370,21 @@ body, sentOn }`.
   secreta e estável dele (mesma razão da D74 para a credencial).
 - **Leitura pública sem paginação**: o portal valida `{ items }` com chaves exatas e mostra a conversa inteira; o teto
   de mensagens do denunciante limita o tamanho. Exceção justificada ao `paginate()`, como a linha do tempo da 011.
-- **Mensagem da equipe em denúncia encerrada**: recusada (409 `REPORT_CLOSED`), simétrica à do denunciante, que não
-  poderia responder; a mensagem de encerramento é escrita antes de concluir. Ponto para confirmação do usuário.
+- **Mensagem da equipe em denúncia encerrada** (Q2, decisão do usuário): recusada (409 `REPORT_CLOSED`), simétrica à do
+  denunciante, que não poderia responder; a mensagem de encerramento é escrita antes de concluir.
 - **Quem marca as mensagens do denunciante como lidas**: só quem pode tratar a denúncia (responsável ou Gestora); a
-  leitura do DPO não marca, para a responsável não perder a resposta. Ponto para confirmação.
+  leitura do DPO não marca, para a responsável não perder a resposta (Q3, decisão do usuário).
 - **Lida, não "lida em"**: as respostas mostram só se a mensagem foi lida; o instante em que o denunciante leu não é
   exposto à equipe (seria mais um horário de atividade do denunciante). O banco guarda o instante na coluna existente.
 - **Limite de frequência**: decisão nova sobre abuso (princípio IX, D15), no molde da D76: por denúncia (derivação
   secreta) e global, janela fixa, 429 sem trilha, números pelo ambiente (padrão proposto: 10 a cada 15 min por denúncia,
-  120 por minuto no total) e teto de 500 mensagens do denunciante por denúncia. Ponto para confirmação.
+  120 por minuto no total) e teto de 500 mensagens do denunciante por denúncia (Q1, aprovado pelo usuário).
 - **Exigência de mensagem (D82)**: "depois da última entrada em `UNDER_INVESTIGATION`" é comparado pelo instante de
   criação da mensagem contra o instante da última linha de histórico com destino `UNDER_INVESTIGATION`; sem essa linha,
   qualquer mensagem da equipe vale.
+- **Horário para a equipe** (Q4, decisão do usuário): a equipe vê o instante exato de todas as mensagens, também as do
+  denunciante, como diz o backlog (MSG-02, MSG-04). Risco aceito e registrado na D87: o horário da mensagem do
+  denunciante pode ser cruzado pela equipe com crachá ou VPN; o denunciante e as exportações veem só a data.
 - **Limite de 5.000**: para as duas partes (backlog MSG-01; a nota interna usa o mesmo).
 - **MSG-05 fora**: marco Produção e depende de NOT-02 (módulo de notificações vazio); a entrega da notificação sem
   conteúdo fica para a feature de notificações, que pode reagir ao `MESSAGE_SENT` do denunciante.

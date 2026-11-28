@@ -5,6 +5,19 @@ de apuração".
 
 **Depende de:** PUB-02, CASE-01, CRYPTO-03, ACL-02.
 
+> **Feature 012 (D87 a D91, `specs/012-report-messages/`).** Contrato em
+> `specs/012-report-messages/contracts/mensagens-api.md`. Ajustes ao texto abaixo decididos em 28/11/2026:
+>
+> - Corpo `{ body }` com 1 a 5.000 caracteres, não só espaços, nas duas partes. Denúncia encerrada → 409 `REPORT_CLOSED`
+>   também para a equipe (Q2).
+> - Rota pública: `{ items: [{ id, author, body, sentOn }] }` sem paginação (teto de 2.000); `id` é opaco (HMAC), não o
+>   UUID v7, que embute o horário (D87).
+> - Limite do denunciante (D90): 10 envios a cada 15 min por denúncia e 120 por minuto no total → 429
+>   `TOO_MANY_MESSAGES`; teto de 500 mensagens do denunciante por denúncia → 409 `MESSAGE_LIMIT_REACHED`.
+> - A equipe vê o instante exato de todas as mensagens (risco aceito, D87) e só se foi lida (`read`), nunca quando.
+>   Só quem trata a denúncia marca as do denunciante como lidas; o DPO não (D91).
+> - MSG-03 exige a mensagem da equipe para aguardar o denunciante (D89). MSG-05 fica para a feature de notificações.
+
 ---
 
 ### MSG-01 · Denunciante envia mensagem

@@ -28,9 +28,9 @@ nenhuma migration.
 
 ## Phase 1: Setup
 
-- [ ] T001 Registrar em `docs/adr/README.md`, depois da D86 (conferir antes), com status "Decidido", D87 a D91 conforme a
+- [x] T001 Registrar em `docs/adr/README.md`, depois da D86 (conferir antes), com status "Decidido", D87 a D91 conforme a
       tabela de `plan.md` e as respostas do usuário; mesmas larguras de coluna
-- [ ] T002 [P] `docs/tarefas/10-messages.md` (corpo e códigos: `REPORT_CLOSED`, `MESSAGE_LIMIT_REACHED`,
+- [x] T002 [P] `docs/tarefas/10-messages.md` (corpo e códigos: `REPORT_CLOSED`, `MESSAGE_LIMIT_REACHED`,
       `TOO_MANY_MESSAGES`, `REPORTER_MESSAGE_REQUIRED`; id público opaco; `read`; quem marca como lida; MSG-05 fora; nota
       "feature 012"), `docs/tarefas/09-case-management.md` (D82 em vigor com a MSG-03) e `docs/tarefas/README.md` (tabela
       "Decisões tomadas" com as respostas do usuário)
@@ -78,7 +78,9 @@ createdAt?, read? })` (corpo cifrado de verdade quando o teste pede, bytes fict�
       401 (sem credencial, expirada, encerrada, expurgada); coluna `body_enc` sem o texto e aberta com a DEK e AAD da
       mensagem; `author_user_id` nulo; `MESSAGE_SENT` com ator denunciante, IP e user-agent nulos mesmo com
       `X-Forwarded-For`, `User-Agent` e `Cookie` no pedido; Vault indisponível → 503 sem gravar; falha da trilha desfaz
-      mensagem e transição; resposta no formato público (autor `REPORTER`, `sentOn` só data)
+      mensagem e transição; resposta no formato público (autor `REPORTER`, `sentOn` só data); texto com caracteres de
+      vários bytes (emoji e acentos) com 5.000 unidades aceito e 5.001 recusado; `Cache-Control: no-store` no 201, 400,
+      401 e 409
 - [ ] T013 [P] [US1] E2e `test/messages/concurrency.e2e-spec.ts` (`describe` do denunciante, 20 repetições): envio ×
       `AWAITING_REPORTER → CONCLUDED` da equipe → (mensagem gravada, status `UNDER_INVESTIGATION`, transição 409
       `REPORT_CHANGED`) ou (concluída, envio 409 `REPORT_CLOSED`, nenhuma mensagem); duas mensagens simultâneas em
@@ -95,11 +97,11 @@ createdAt?, read? })` (corpo cifrado de verdade quando o teste pede, bytes fict�
 - [ ] T015 [P] [US2] E2e em `test/messages/reporter-messages.e2e-spec.ts` (`describe` da leitura): conversa das duas
       partes (autores da equipe com nomes-marcadores) em ordem cronológica; chaves exatas `{ items: [{ id, author, body,
 sentOn }] }`; autor `REPORTER`/`TEAM`; nenhum nome, id de pessoa ou UUID interno; teste do backlog: o corpo da
-      resposta (leitura e envio) não casa com hora (`T\d{2}:`), fuso, `Z` de data-hora nem com os UUIDs das mensagens;
+      resposta (leitura e envio; só o corpo, o cabeçalho HTTP `Date` fica de fora) não casa com hora (`T\d{2}:`), fuso, `Z` de data-hora nem com os UUIDs das mensagens;
       `sentOn` pela data de America/Sao_Paulo perto da meia-noite (`REPORTS_CLOCK`); `id` igual em duas leituras e igual ao
       do 201; marca as da equipe como lidas uma vez (o `read_at` não muda na segunda leitura), as do denunciante não;
       `MESSAGES_VIEWED` com ator denunciante sem IP, `{ count, marked }`, antes da resposta (falha da trilha → sem
-      conversa); encerrada → 200; vazia → `{ items: [] }`; acima de 2.000 → erro genérico
+      conversa); encerrada → 200; vazia → `{ items: [] }`; acima de 2.000 → erro genérico; `Cache-Control: no-store` no 200
 - [ ] T016 [US2] `ReporterMessagesService.list` (R4, `openMany`, marcação e trilha na mesma transação) e
       `@Get('messages')` no `reporter-messages.controller.ts`; `npm run openapi:export`
 
@@ -123,14 +125,14 @@ sentOn }] }`; autor `REPORTER`/`TEAM`; nenhum nome, id de pessoa ou UUID interno
       qualquer mensagem da equipe vale; em `test/case-management/concurrency.e2e-spec.ts`: a condição na gravação (gancho
       `CASE_STATE_READER` que devolve `reporter_message` verdadeiro sem mensagem no banco → 409 `REPORT_CHANGED`); envio da
       equipe × transição para `AWAITING_REPORTER` (20 repetições) nunca aceita sem mensagem
-- [ ] T020 [US3] Ajustar os testes da 011 que pedem `UNDER_INVESTIGATION → AWAITING_REPORTER` para criar antes uma
-      mensagem da equipe (`createMessage`): `test/case-management/{transitions,concurrency,access-blocks,history}.e2e-spec.ts`
-      e `reporter-transition.e2e-spec.ts` se preciso; o caso "aceita sem mensagem (D82)" vira o teste de T019
-- [ ] T021 [US3] `src/modules/case-management/report-state-machine.ts` (pré-condição), `case-state.ts`
+- [ ] T020 [US3] `src/modules/case-management/report-state-machine.ts` (pré-condição), `case-state.ts`
       (`staffMessageSinceInvestigationSql(alias)`, coluna `reporter_message` no `CASE_STATE_COLUMNS`, `CaseRow`, `unmet`),
       `case.responses.ts` (`unmet` com `REPORTER_MESSAGE`, `.max(2)`), `case-transitions.ts` (`andWhere` da pré-condição),
       `transition.service.ts` (400 depois do `ASSIGNEE_REQUIRED`) e `src/modules/reports/reports-query.service.ts`
       (coluna no detalhe, mesmo fragmento) (depois de T017, T019)
+- [ ] T021 [US3] Ajustar os testes da 011 que pedem `UNDER_INVESTIGATION → AWAITING_REPORTER` para criar antes uma
+      mensagem da equipe (`createMessage`): `test/case-management/{transitions,concurrency,access-blocks,history}.e2e-spec.ts`
+      e `reporter-transition.e2e-spec.ts` se preciso; o caso "aceita sem mensagem (D82)" vira o teste de T019 (depois de T020)
 - [ ] T022 [US3] `src/modules/messages/staff-messages.service.ts` (`send`, R2) e `staff-messages.controller.ts`
       (`@AdminApi('reports')`, `@Post(':id/messages')`, `@Can(ReportsPolicy, 'treatAny')`); `test/openapi/case-contract`
       e `reports-contract` ajustados ao `unmet`; `npm run openapi:export`
@@ -155,8 +157,8 @@ sentOn }] }`; autor `REPORTER`/`TEAM`; nenhum nome, id de pessoa ou UUID interno
       denúncia → 429 `TOO_MANY_MESSAGES` com `Retry-After`, sem chamada ao Vault (espião no `KEY_SERVICE`), sem mensagem e
       sem trilha; outra denúncia não afetada; global → 429 para todas; chaves do Redis só `report:<hex>` e `global` (sem id
       da denúncia, protocolo, IP ou texto); sem credencial → 401 sem contar; Redis indisponível → 503; teto de 500 (500
-      mensagens preparadas por fábrica) → 409 `MESSAGE_LIMIT_REACHED` e a equipe ainda escreve; limpeza só das próprias
-      chaves
+      mensagens preparadas por fábrica) → 409 `MESSAGE_LIMIT_REACHED` e a equipe ainda escreve; `Cache-Control: no-store`
+      no 429; limpeza só das próprias chaves
 - [ ] T026 [US5] `src/modules/messages/reporter-message-throttle.guard.ts` (R5, `RedisThrottlerStorage`, HMAC
       `throttle-report`) e `reporter-message-route.ts` (`ReporterMessageRoute()` = `ReporterRoute()` + guarda + `@ApiErrors`
       do 429, na ordem certa); o `@Post('messages')` passa a usá-lo; teto já no serviço (T014); `npm run openapi:export`
@@ -182,8 +184,8 @@ sentOn }] }`; autor `REPORTER`/`TEAM`; nenhum nome, id de pessoa ou UUID interno
 
 ## Dependencies
 
-- Setup → Foundational → US1. US2 depende da T014 (controller). US3 depende da Foundational (T009, T011); a T020 depende
-  da T021 (os testes da 011 só quebram depois da pré-condição). US4 depende da T022. US5 depende da T014. Polish por
+- Setup → Foundational → US1. US2 depende da T014 (controller). US3 depende da Foundational (T009, T011); a T021 depende
+  da T020 (os testes da 011 só quebram depois da pré-condição). US4 depende da T022. US5 depende da T014. Polish por
   último.
 - Paralelos: T001 ∥ T002; T003 ∥ T004 ∥ T005 ∥ T010 ∥ T011; testes de cada story entre si. E2e sempre um por vez no
   stack compartilhado.

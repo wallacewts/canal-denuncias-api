@@ -20,7 +20,7 @@ Nenhuma dependência nova. Nenhuma migration: a tabela `messages`, o CHECK `mess
    (503 do cofre sem gravar);
 4. transação: `lockReport(m, reportId)` (`FOR UPDATE`, D81) → `reporterCanReply(toPublicStatus(status, outcome))`
    falso → 409 `REPORT_CLOSED` → teto do denunciante (R5, 409 `MESSAGE_LIMIT_REACHED`) → `INSERT messages` (autor
-   `REPORTER`, sem pessoa, `created_at = REPORTS_CLOCK.now()`) → se `status = AWAITING_REPORTER`,
+   `REPORTER`, sem pessoa, `created_at = REPORTS_CLOCK.now()` lido **depois** da trava, nunca antes da cifragem) → se `status = AWAITING_REPORTER`,
    `CaseTransitions.apply(m, { reportId, from: AWAITING_REPORTER, to: UNDER_INVESTIGATION, actor: { type: 'REPORTER' } })`
    → `MESSAGE_SENT`;
 5. 201 com a mensagem pública (R3).
@@ -43,7 +43,8 @@ Vault fora de transação).
 
 **Decision (envio)**: `StaffMessagesService.send(user, id, body)`: `resolve(user, id, 'reports.treat', { content: true })`
 (404/410) → `authorize(ReportsPolicy, 'treat')` (403) → `newRecordId` + cifragem fora da transação → transação:
-`lockReport` → `!isOpen(status)` → 409 `REPORT_CLOSED` → `INSERT` (autor `STAFF`, `author_user_id = user.id`) →
+`lockReport` → `!isOpen(status)` → 409 `REPORT_CLOSED` → `INSERT` (autor `STAFF`, `author_user_id = user.id`,
+`created_at` lido do relógio depois da trava) →
 `MESSAGE_SENT` → 201 com a mensagem administrativa. A rota declara `@Can(ReportsPolicy, 'treatAny')`.
 
 **Decision (exigência)**: a tabela ganha a pré-condição `'REPORTER_MESSAGE'` em

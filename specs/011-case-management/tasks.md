@@ -158,11 +158,11 @@ AWAITING_REPORTER` aceita sem mensagem (D82); prazos e `reply_due_at` pelo reló
 
 ## Phase 7: User Story 5 - Notas internas (P2)
 
-- [ ] T029 [P] [US5] E2e `test/case-management/notes.e2e-spec.ts`: criar como Gestora e Analista atribuída, ler como
+- [x] T029 [P] [US5] E2e `test/case-management/notes.e2e-spec.ts`: criar como Gestora e Analista atribuída, ler como
       DPO; 403 DPO ao criar; 400 vazio, só espaços, acima de 5.000; cifragem com AAD por nota (coluna sem texto);
       paginação por cursor em ordem de criação; `INTERNAL_NOTE_CREATED` e `INTERNAL_NOTES_VIEWED` antes da resposta; 410
       em expurgada; nenhuma rota pública devolve notas (percorre as rotas `@PublicApi` registradas)
-- [ ] T030 [US5] `src/modules/case-management/internal-notes.service.ts` e `case-notes.controller.ts` (`POST`/`GET
+- [x] T030 [US5] `src/modules/case-management/internal-notes.service.ts` e `case-notes.controller.ts` (`POST`/`GET
 :id/notes`); `npm run openapi:export`
 
 ---

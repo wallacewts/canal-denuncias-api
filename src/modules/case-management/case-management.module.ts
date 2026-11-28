@@ -8,6 +8,7 @@ import { ReportsModule } from '../reports/reports.module.js';
 import { AccessBlocksService } from './access-blocks.service.js';
 import { AssignmentService } from './assignment.service.js';
 import { CaseAdminController } from './case-admin.controller.js';
+import { CaseNotesController } from './case-notes.controller.js';
 import { CASE_STATE_READER, DbCaseStateReader } from './case-state.reader.js';
 import { CaseStateService } from './case-state.service.js';
 import { CaseTransitions } from './case-transitions.js';
@@ -16,6 +17,7 @@ import { ReportAccessBlock } from './entities/report-access-block.entity.js';
 import { ReportAssignment } from './entities/report-assignment.entity.js';
 import { ReportStatusHistory } from './entities/report-status-history.entity.js';
 import { CaseTextCipher } from './case-text-cipher.js';
+import { InternalNotesService } from './internal-notes.service.js';
 import { PriorityService } from './priority.service.js';
 import { TransitionService } from './transition.service.js';
 
@@ -32,7 +34,7 @@ import { TransitionService } from './transition.service.js';
     CryptoModule,
     ReportsModule,
   ],
-  controllers: [CaseAdminController],
+  controllers: [CaseAdminController, CaseNotesController],
   providers: [
     { provide: CASE_STATE_READER, useClass: DbCaseStateReader },
     CaseStateService,
@@ -42,6 +44,7 @@ import { TransitionService } from './transition.service.js';
     AssignmentService,
     AccessBlocksService,
     PriorityService,
+    InternalNotesService,
   ],
   exports: [TypeOrmModule, CaseTransitions],
 })

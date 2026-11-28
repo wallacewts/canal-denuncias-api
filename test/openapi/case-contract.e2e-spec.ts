@@ -121,6 +121,20 @@ describe('Contrato OpenAPI da gestão do caso (e2e)', () => {
     expectContract('put', path, await put(manager, await caseReport(t, { status: 'ARCHIVED' }), { priority: 'LOW' }).expect(409));
   });
 
+  it('notas: 201, 200 (página), 400, 403', async () => {
+    const path = `${BASE}/{id}/notes`;
+    const id = await caseReport(t, { assignedToId: analyst.id });
+    const post = (who: StaffSession, body: object) =>
+      request(t.app.getHttpServer()).post(`${BASE}/${id}/notes`).set('Cookie', who.cookie).send(body);
+    expectContract('post', path, await post(analyst, { body: 'Nota do contrato' }).expect(201));
+    expectContract('post', path, await post(analyst, { body: '' }).expect(400));
+    expectContract('post', path, await post(dpo, { body: 'x' }).expect(403));
+    const get = (query: string) =>
+      request(t.app.getHttpServer()).get(`${BASE}/${id}/notes${query}`).set('Cookie', dpo.cookie);
+    expectContract('get', path, await get('').expect(200));
+    expectContract('get', path, await get('?after=XQZ').expect(400));
+  });
+
   it('detalhe com o estado do caso', async () => {
     const id = await caseReport(t, { status: 'AWAITING_REPORTER', assignedToId: analyst.id });
     const res = await request(t.app.getHttpServer()).get(`${BASE}/${id}`).set('Cookie', manager.cookie).expect(200);

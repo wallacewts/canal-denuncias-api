@@ -53,3 +53,17 @@ export const accessBlockListSchema = z.strictObject({
     .max(1000),
 });
 export type AccessBlockList = z.infer<typeof accessBlockListSchema>;
+
+/** Nota interna (CASE-06): autor, instante exato e o texto decifrado. Nunca visível ao denunciante. */
+export const internalNoteSchema = z.strictObject({
+  id: z.uuid(),
+  author: person,
+  createdAt: z.iso.datetime(),
+  body: z.string().max(5000),
+});
+export type InternalNoteView = z.infer<typeof internalNoteSchema>;
+export const internalNotePageSchema = z.strictObject({
+  items: z.array(internalNoteSchema).max(100),
+  nextCursor: z.string().nullable(),
+});
+export type InternalNotePage = z.infer<typeof internalNotePageSchema>;

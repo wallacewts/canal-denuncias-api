@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { Priority } from '../../common/enums/priority.enum.js';
 import { ReportOutcome } from '../../common/enums/report-outcome.enum.js';
 import { ReportStatus } from '../../common/enums/report-status.enum.js';
+import { pageQueryShape } from '../../common/pagination/page.schema.js';
 import { strictObject, text } from '../../common/validation/schemas.js';
 
 /** Entradas da gestão do caso (contracts/gestao-caso-api.md): fonte do schema publicado no OpenAPI. */
@@ -37,3 +38,10 @@ export type SelfBlockInput = z.infer<typeof selfBlockSchema>;
 /** Prioridade (CASE-04). */
 export const prioritySchema = strictObject({ priority: z.enum(Priority) });
 export type PriorityInput = z.infer<typeof prioritySchema>;
+
+/** Nota interna (CASE-06): 1 a 5.000 caracteres, não só espaços. */
+export const noteSchema = strictObject({ body: requiredText(NOTE_MAX) });
+export type NoteInput = z.infer<typeof noteSchema>;
+/** Página de notas (cursor, em ordem de criação). */
+export const notesQuerySchema = strictObject({ ...pageQueryShape });
+export type NotesQuery = z.infer<typeof notesQuerySchema>;

@@ -6,6 +6,7 @@ import { CryptoModule } from '../crypto/crypto.module.js';
 import { Report } from '../reports/entities/report.entity.js';
 import { ReportsModule } from '../reports/reports.module.js';
 import { REPORTER_SESSION_TTL, REPORTER_SESSION_TTL_MS } from './reporter-session-policy.js';
+import { ReporterSessionGuard } from './reporter-session.guard.js';
 import { ReporterSessions } from './reporter-sessions.js';
 import { TrackingAccessService } from './tracking-access.service.js';
 import { TRACKING_REDIS, TrackingRedisConnection } from './tracking-redis.js';
@@ -28,6 +29,9 @@ import { TrackingSessionsController } from './tracking-sessions.controller.js';
     { provide: REPORTER_SESSION_TTL, useValue: REPORTER_SESSION_TTL_MS },
     ReporterSessions,
     TrackingAccessService,
+    ReporterSessionGuard,
   ],
+  // A guarda e as credenciais servem às rotas do denunciante de outros módulos (mensagens, anexos).
+  exports: [ReporterSessions, ReporterSessionGuard],
 })
 export class PublicTrackingModule {}

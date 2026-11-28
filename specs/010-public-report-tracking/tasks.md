@@ -91,12 +91,12 @@ chave e credencial nunca na URL nem em log; `src/common/http` não muda; nenhum 
 
 ## Phase 4: User Story 2 - Guarda (P1)
 
-- [ ] T020 [P] [US2] Fixture `test/support/fixtures/reporter-fixture.module.ts` (`@PublicApi('me')`, `@Get('fixture')`
+- [x] T020 [P] [US2] Fixture `test/support/fixtures/reporter-fixture.module.ts` (`@PublicApi('me')`, `@Get('fixture')`
       com `ReporterRoute()`) e e2e `test/public-tracking/reporter-guard.e2e-spec.ts`, emitindo credenciais pelo
       `ReporterSessions` (independe da US1): A só vê A; sem cabeçalho, `Basic`, fora do formato, inventado, alterado,
       expirado (TTL curto), apagado, denúncia inexistente ou expurgada → 401 idêntico; cookie da equipe → 401;
       credencial em `GET /api/admin/v1/reports` → 401; Redis falhando → 503; credencial fora dos logs
-- [ ] T021 [US2] `src/modules/public-tracking/reporter-session.guard.ts` (`ReporterSessionGuard`, `ReporterRoute()` com
+- [x] T021 [US2] `src/modules/public-tracking/reporter-session.guard.ts` (`ReporterSessionGuard`, `ReporterRoute()` com
       `@ApiBearerAuth('reporter')`, `@Reporter()`)
 
 ---

@@ -65,6 +65,26 @@ describe('Contrato OpenAPI da gestão do caso (e2e)', () => {
     expectContract('post', path, await transition(t, manager, shredded, { to: 'INVALID', justification: 'x' }).expect(410));
   });
 
+  it('atribuição: PUT e DELETE assignee e assignable-users (200, 400, 403, 409)', async () => {
+    const id = await caseReport(t);
+    const put = (who: StaffSession, body: object, target = id) =>
+      request(t.app.getHttpServer()).put(`${BASE}/${target}/assignee`).set('Cookie', who.cookie).send(body);
+    const del = (who: StaffSession, target = id) =>
+      request(t.app.getHttpServer()).delete(`${BASE}/${target}/assignee`).set('Cookie', who.cookie);
+    const list = (who: StaffSession) =>
+      request(t.app.getHttpServer()).get(`${BASE}/${id}/assignable-users`).set('Cookie', who.cookie);
+    expectContract('get', `${BASE}/{id}/assignable-users`, await list(manager).expect(200));
+    expectContract('get', `${BASE}/{id}/assignable-users`, await list(analyst).expect(403));
+    expectContract('put', `${BASE}/{id}/assignee`, await put(manager, { userId: analyst.id }).expect(200));
+    expectContract('put', `${BASE}/{id}/assignee`, await put(manager, { userId: 'XQZ' }).expect(400));
+    expectContract('put', `${BASE}/{id}/assignee`, await put(manager, { userId: dpo.id }).expect(409));
+    expectContract('put', `${BASE}/{id}/assignee`, await put(dpo, { userId: analyst.id }).expect(403));
+    expectContract('delete', `${BASE}/{id}/assignee`, await del(manager).expect(200));
+    const closed = await caseReport(t, { status: 'INVALID' });
+    expectContract('delete', `${BASE}/{id}/assignee`, await del(manager, closed).expect(409));
+    expectContract('delete', `${BASE}/{id}/assignee`, await del(manager, randomUUID()).expect(404));
+  });
+
   it('detalhe com o estado do caso', async () => {
     const id = await caseReport(t, { status: 'AWAITING_REPORTER', assignedToId: analyst.id });
     const res = await request(t.app.getHttpServer()).get(`${BASE}/${id}`).set('Cookie', manager.cookie).expect(200);

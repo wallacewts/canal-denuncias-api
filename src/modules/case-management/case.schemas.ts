@@ -22,3 +22,7 @@ export const transitionSchema = strictObject({
   from: z.enum(ReportStatus).optional(),
 });
 export type TransitionInput = z.infer<typeof transitionSchema>;
+
+/** Atribuição (CASE-03). */
+export const assigneeSchema = strictObject({ userId: z.uuid() });
+export type AssigneeInput = z.infer<typeof assigneeSchema>;

@@ -5,6 +5,7 @@ import { AuditModule } from '../audit/audit.module.js';
 import { CatalogModule } from '../catalog/catalog.module.js';
 import { CryptoModule } from '../crypto/crypto.module.js';
 import { ReportsModule } from '../reports/reports.module.js';
+import { AssignmentService } from './assignment.service.js';
 import { CaseAdminController } from './case-admin.controller.js';
 import { CASE_STATE_READER, DbCaseStateReader } from './case-state.reader.js';
 import { CaseStateService } from './case-state.service.js';
@@ -36,6 +37,7 @@ import { TransitionService } from './transition.service.js';
     CaseTextCipher,
     CaseTransitions,
     TransitionService,
+    AssignmentService,
   ],
   exports: [TypeOrmModule, CaseTransitions],
 })

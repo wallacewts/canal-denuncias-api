@@ -120,13 +120,13 @@ AWAITING_REPORTER` aceita sem mensagem (D82); prazos e `reply_due_at` pelo reló
 
 ## Phase 4: User Story 2 - Atribuição (P1)
 
-- [ ] T023 [P] [US2] E2e `test/case-management/assignment.e2e-spec.ts`: elegíveis (só ativas, Analistas, sem bloqueio,
+- [x] T023 [P] [US2] E2e `test/case-management/assignment.e2e-spec.ts`: elegíveis (só ativas, Analistas, sem bloqueio,
       por nome); atribuir, trocar (fecha a anterior com `released_by_id`), retirar, repetir sem gravar; 409
       `ASSIGNEE_NOT_ELIGIBLE` (inexistente, `BLOCKED`, `DISABLED`, sem perfil), `ASSIGNEE_BLOCKED`, `REPORT_CLOSED`;
       403 para Analista e DPO; trilha `REPORT_UNASSIGNED`/`REPORT_ASSIGNED` só com ids; Analista retirada passa a 404;
       corrida atribuição × desativação (20 repetições, nunca inativa com aberta) e atribuição × retirada de perfil;
       `assigned_to_id` igual à atribuição aberta
-- [ ] T024 [US2] `src/modules/case-management/assignment.service.ts` (travas denúncia → pessoa, R5) e rotas `PUT`/`DELETE
+- [x] T024 [US2] `src/modules/case-management/assignment.service.ts` (travas denúncia → pessoa, R5) e rotas `PUT`/`DELETE
 :id/assignee`, `GET :id/assignable-users` no controller; schemas e respostas; `npm run openapi:export`
 
 ---

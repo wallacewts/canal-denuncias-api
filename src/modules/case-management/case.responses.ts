@@ -33,3 +33,7 @@ export const reportCaseStateSchema = z.strictObject({
   allowedTransitions: z.array(caseTransitionSchema).max(7),
 });
 export type ReportCaseState = z.infer<typeof reportCaseStateSchema>;
+
+/** Analistas elegíveis para a denúncia (D84): ativas, Analistas, sem bloqueio ativo; por nome, até 500. */
+export const assignableUsersSchema = z.strictObject({ items: z.array(person).max(500) });
+export type AssignableUsers = z.infer<typeof assignableUsersSchema>;

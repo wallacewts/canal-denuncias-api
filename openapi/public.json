@@ -552,6 +552,16 @@
             },
             "description": "códigos: INVALID_CREDENTIALS"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "códigos: TOO_MANY_ATTEMPTS"
+          },
           "503": {
             "content": {
               "application/json": {

@@ -1,9 +1,10 @@
-import { Body, HttpCode, Post } from '@nestjs/common';
+import { Body, HttpCode, Post, UseGuards } from '@nestjs/common';
 import { ApiOkResponse, ApiResponse } from '@nestjs/swagger';
 import { ApiErrors } from '../../common/http/api-errors.decorator.js';
 import { toOpenApiSchema } from '../../common/http/openapi-schema.js';
 import { PublicApi } from '../../common/http/route-decorators.js';
 import { TrackingAccessService } from './tracking-access.service.js';
+import { TrackingThrottleGuard } from './tracking-throttle.guard.js';
 import { accessGrantSchema, openAccessSchema, type AccessGrant, type OpenAccessInput } from './tracking.schemas.js';
 
 /** Resposta 503 documentada à parte: o mapa de `ApiErrors` não tem 503 e `src/common/http` não muda nesta feature. */
@@ -24,6 +25,8 @@ export class TrackingSessionsController {
 
   @Post('sessions')
   @HttpCode(200)
+  // Limite sem IP (D76): nunca o AuthThrottleGuard, que conta por IP.
+  @UseGuards(TrackingThrottleGuard)
   @ApiOkResponse({
     description:
       'Acesso concedido. `token` é uma credencial opaca de 15 minutos, sem renovação, só desta denúncia; vai no ' +
@@ -33,6 +36,7 @@ export class TrackingSessionsController {
   @ApiErrors({
     400: 'corpo inválido (campo a mais ou ausente, vazio, só espaços ou longo demais)',
     401: ['INVALID_CREDENTIALS'],
+    429: ['TOO_MANY_ATTEMPTS'],
   })
   @ApiTrackingUnavailable()
   open(@Body({ schema: openAccessSchema }) body: OpenAccessInput): Promise<AccessGrant> {

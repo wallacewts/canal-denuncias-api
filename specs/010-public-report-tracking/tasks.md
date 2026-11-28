@@ -116,11 +116,11 @@ chave e credencial nunca na URL nem em log; `src/common/http` não muda; nenhum 
 
 ## Phase 6: User Story 4 - Limite (P1)
 
-- [ ] T028 [P] [US4] Unitários `tracking-rate-limits.spec.ts` e `tracking-throttle.guard.spec.ts` (chave HMAC do
+- [x] T028 [P] [US4] Unitários `tracking-rate-limits.spec.ts` e `tracking-throttle.guard.spec.ts` (chave HMAC do
       protocolo normalizado, nenhuma chave com o protocolo, nunca lê `req.ip` nem cabeçalhos)
-- [ ] T029 [P] [US4] E2e `test/public-tracking/rate-limit.e2e-spec.ts`
-- [ ] T030 [US4] `src/modules/public-tracking/tracking-rate-limits.ts`
-- [ ] T031 [US4] `src/modules/public-tracking/tracking-throttle.guard.ts` no `POST sessions`; `npm run openapi:export`
+- [x] T029 [P] [US4] E2e `test/public-tracking/rate-limit.e2e-spec.ts`
+- [x] T030 [US4] `src/modules/public-tracking/tracking-rate-limits.ts`
+- [x] T031 [US4] `src/modules/public-tracking/tracking-throttle.guard.ts` no `POST sessions`; `npm run openapi:export`
 
 ---
 

@@ -54,7 +54,7 @@ describe('Contrato OpenAPI do acompanhamento — abertura do acesso (e2e)', () =
     report = await submitReport(t);
   }, 120_000);
 
-  it('200, 400 e 401 reais batem com o OpenAPI; 503 documentado', async () => {
+  it('200, 400 e 401 reais batem com o OpenAPI; 429 e 503 documentados', async () => {
     expectContract('post', '/api/public/v1/tracking/sessions', await openAccess(t, report).expect(200));
     expectContract('post', '/api/public/v1/tracking/sessions', await openAccess(t, { protocol: '' }).expect(400));
     expectContract(
@@ -64,6 +64,7 @@ describe('Contrato OpenAPI do acompanhamento — abertura do acesso (e2e)', () =
     );
     const op = publicDoc().paths['/api/public/v1/tracking/sessions']?.post;
     expect(JSON.stringify(op?.responses['401'])).toContain('INVALID_CREDENTIALS');
+    expect(JSON.stringify(op?.responses['429'])).toContain('TOO_MANY_ATTEMPTS');
     expect(op?.responses['503']).toBeDefined();
   });
 

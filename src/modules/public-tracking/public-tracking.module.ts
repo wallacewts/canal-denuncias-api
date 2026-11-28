@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuditModule } from '../audit/audit.module.js';
 import { ReportStatusHistory } from '../case-management/entities/report-status-history.entity.js';
@@ -11,7 +12,9 @@ import { ReporterSessionGuard } from './reporter-session.guard.js';
 import { ReporterTrackingService } from './reporter-tracking.service.js';
 import { ReporterSessions } from './reporter-sessions.js';
 import { TrackingAccessService } from './tracking-access.service.js';
+import { TRACKING_RATE_LIMITS, trackingRateLimitsFromEnv } from './tracking-rate-limits.js';
 import { TRACKING_REDIS, TrackingRedisConnection } from './tracking-redis.js';
+import { TrackingThrottleGuard } from './tracking-throttle.guard.js';
 import { TrackingSessionsController } from './tracking-sessions.controller.js';
 
 /**
@@ -33,6 +36,8 @@ import { TrackingSessionsController } from './tracking-sessions.controller.js';
     TrackingAccessService,
     ReporterSessionGuard,
     ReporterTrackingService,
+    { provide: TRACKING_RATE_LIMITS, inject: [ConfigService], useFactory: trackingRateLimitsFromEnv },
+    TrackingThrottleGuard,
   ],
   // A guarda e as credenciais servem às rotas do denunciante de outros módulos (mensagens, anexos).
   exports: [ReporterSessions, ReporterSessionGuard],

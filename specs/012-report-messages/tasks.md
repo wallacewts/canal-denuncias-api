@@ -178,9 +178,12 @@ sentOn }] }`; autor `REPORTER`/`TEAM`; nenhum nome, id de pessoa ou UUID interno
       limite `REPORTER_MESSAGE_RATE_LIMIT_*` e teto, quem marca como lida, exceção de paginação da leitura pública)
 - [x] T031 [P] `docs/tarefas/10-messages.md`: critérios marcados e nota do que fica (MSG-05 com NOT-02; anexos em
       mensagem com ATT-02)
-- [ ] T032 Validação final: lint, typecheck, test, test:e2e (uma suíte por vez), test:timing (isolado), build, cobertura
+- [x] T032 Validação final: lint, typecheck, test, test:e2e (uma suíte por vez), test:timing (isolado), build, cobertura
       ≥ 80% em `src/modules/messages` (limiar no `vitest.config.coverage.ts`), `migration:generate` sem diferença,
-      `openapi/` sem divergência, medição do SC-005 fora do CI
+      `openapi/` sem divergência, medição do SC-005 fora do CI (feito em 2026-11-28: unitários 1.327 verdes; e2e 118
+      arquivos verdes, 747 testes; timing verde; build ok; `migration:generate` sem mudança; cobertura de `src/modules/messages`
+      com 100% das linhas e 80% dos ramos, limiar no `vitest.config.coverage.ts`; envio e leitura entre 10 e 60 ms por
+      requisição nas suítes)
 
 ## Dependencies
 

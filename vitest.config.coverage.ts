@@ -34,6 +34,7 @@ export default defineConfig({
         'src/modules/public-tracking/**': { lines: 80, functions: 80, statements: 80, branches: 70 },
         'src/modules/case-management/**': { lines: 80, functions: 80, statements: 80, branches: 70 },
         'src/modules/retention/**': { lines: 80, functions: 80, statements: 80, branches: 70 },
+        'src/modules/messages/**': { lines: 80, functions: 80, statements: 80, branches: 70 },
       },
     },
   },

@@ -35,7 +35,8 @@ Função usada pela máquina de estados (CASE-01) ao encerrar.
 **Critérios de aceite**
 
 - [ ] Seleciona `retention_until < agora`, `shredded_at` nulo e sem legal hold (RET-03), em lotes.
-- [ ] Para cada denúncia: apaga os objetos do storage primeiro; depois, numa transação, apaga anexos, mensagens,
+- [ ] Para cada denúncia: apaga os objetos do storage primeiro (`AttachmentsService.deleteAllForReport`, feature 013,
+      D100); depois, numa transação, apaga anexos, mensagens,
       notas, identidade, pedidos de revelação e bloqueios por conflito, zera `justification_enc` do histórico e, em
       `reports`, zera `content_enc` e `wrapped_dek`, troca `access_key_hash` por um marcador e preenche
       `shredded_at`.

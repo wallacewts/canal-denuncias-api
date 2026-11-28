@@ -31,14 +31,14 @@ anexo.
 
 ## Phase 1: Setup
 
-- [ ] T001 Reler `docs/adr/README.md` e registrar, depois da D93 (o hook de pre-commit realinha a tabela: reler o arquivo inteiro
+- [x] T001 Reler `docs/adr/README.md` e registrar, depois da D93 (o hook de pre-commit realinha a tabela: reler o arquivo inteiro
       antes), com status "Decidido", as decisões D94 a D100 conforme o `plan.md` e as decisões do usuário (Q1 a Q6);
       edição pontual
-- [ ] T002 [P] `docs/tarefas/11-attachments.md` (rotas definitivas, códigos 409/413/415/422/429/503, listas, caminho
+- [x] T002 [P] `docs/tarefas/11-attachments.md` (rotas definitivas, códigos 409/413/415/422/429/503, listas, caminho
       aninhado do download da equipe, limites e onde ficam, visibilidade dos anexos da equipe, nota "feature 013"),
       `docs/tarefas/14-retention.md` (RET-02 usa `deleteAllForReport`) e `docs/tarefas/README.md` (tabela "Decisões
       tomadas" com as respostas do usuário; ponto em aberto 6 respondido para esta feature); edições pontuais
-- [ ] T003 Dependências em versão exata: `npm install --save-exact sharp pdf-lib@1.17.1 file-type@22.3.0` (pelo container
+- [x] T003 Dependências em versão exata: `npm install --save-exact sharp pdf-lib@1.17.1 file-type@22.3.0` (pelo container
       `tools`); conferir `npm audit` e que o `sharp` traz o binário `linuxmusl-x64` sem compilar; `Dockerfile` (instalação
       com dependências opcionais da plataforma, imagem sem root) e `npm run build`; registrar a versão do `sharp` no ADR
       da T001

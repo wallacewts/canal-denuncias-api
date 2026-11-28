@@ -5,6 +5,17 @@ validação do tipo real do arquivo e armazenamento cifrado com nome aleatório.
 
 **Depende de:** CRYPTO-04, TRV-06, PUB-02, ACL-02.
 
+> **Feature 013** (`specs/013-report-attachments`, D94 a D100; contrato em
+> `specs/013-report-attachments/contracts/anexos-api.md`): um arquivo por requisição (multipart `file` e `messageId`
+> opcional); quantidade do denunciante em `settings` (`attachments.reporterMaxFiles`, padrão 5) e tamanho no ambiente
+> (`MAX_ATTACHMENT_BYTES`, 10 MiB); o nome enviado pelo denunciante não é guardado (`anexo-N.ext`), o da equipe vai
+> cifrado; códigos 409 `REPORT_CLOSED`/`ATTACHMENT_LIMIT_REACHED`, 400 `ATTACHMENT_MESSAGE_INVALID`/`ATTACHMENT_EMPTY`,
+> 413 `ATTACHMENT_TOO_LARGE`, 415 `ATTACHMENT_TYPE_NOT_ALLOWED`, 422 `ATTACHMENT_INFECTED`, 429 `TOO_MANY_ATTACHMENTS`,
+> 503 `ATTACHMENTS_BUSY`/`ANTIVIRUS_UNAVAILABLE`; listas `GET /api/public/v1/me/attachments` e
+> `GET /api/admin/v1/reports/:id/attachments`; o denunciante vê os anexos da equipe só quando ligados a uma mensagem da
+> equipe; download da equipe em `GET /api/admin/v1/reports/:id/attachments/:attachmentId/content` (aninhado, para o
+> escopo vir antes); limite de envio do denunciante (D97).
+
 ---
 
 ### ATT-01 · Pipeline de recebimento
@@ -57,7 +68,8 @@ REPORTER`.
 
 **Estimativa:** M · **Marco:** Produção · **Depende de:** ATT-01
 
-- **Endpoints:** `GET /api/admin/v1/attachments/:id/content` (equipe com acesso à denúncia) e
+- **Endpoints:** `GET /api/admin/v1/reports/:id/attachments/:attachmentId/content` (equipe com acesso à denúncia; caminho
+  aninhado pela feature 013, D99) e
   `GET /api/public/v1/me/attachments/:id/content` (denunciante, só anexos da própria denúncia).
 - **Auditoria:** `ATTACHMENT_DOWNLOADED`; `ATTACHMENT_INTEGRITY_FAILED` se a verificação falhar.
 

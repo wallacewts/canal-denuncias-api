@@ -151,7 +151,7 @@
 - [x] T033 [P] `AGENTS.md` (regras do cofre de identidade, inclusive as exceções do plano: busca do pedido antes do
       `resolve` e escopo da fila por `scopePredicateSql`), `README.md` (worker, perfil, privacidade), backlog 12 marcado
       (AppRole é `identity-worker`, não `identity-vault`) e `docs/tarefas/README.md` (decisões)
-- [ ] T034 Checagens separadas: lint, typecheck, test, test:e2e (com a trava), test:timing (isolado, com a trava),
+- [x] T034 Checagens separadas: lint, typecheck, test, test:e2e (com a trava), test:timing (isolado, com a trava),
       build, openapi:export
 
 ---

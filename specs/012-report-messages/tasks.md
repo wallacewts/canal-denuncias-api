@@ -141,12 +141,12 @@ sentOn }] }`; autor `REPORTER`/`TEAM`; nenhum nome, id de pessoa ou UUID interno
 
 ## Phase 6: User Story 4 - A equipe lê a conversa (P1) 🎯 MVP
 
-- [ ] T023 [P] [US4] E2e em `test/messages/staff-messages.e2e-spec.ts` (`describe` da leitura): Gestora, Analista
+- [x] T023 [P] [US4] E2e em `test/messages/staff-messages.e2e-spec.ts` (`describe` da leitura): Gestora, Analista
       atribuída e DPO leem; ordem de criação com cursor; autor `STAFF` com nome (também de pessoa desativada ou retirada)
       e `REPORTER` sem dado; instante exato; `read` reflete a marcação; Gestora e Analista atribuída marcam as do
       denunciante só da página devolvida; DPO não marca; `MESSAGES_VIEWED` `{ count, marked }` antes da resposta; 404
       fora do escopo, 410 expurgada, 401 sem sessão; nenhuma resposta traz `readAt`
-- [ ] T024 [US4] `StaffMessagesService.list` (R4, `paginate()`, marcação condicionada a `reports.treat` pela função de
+- [x] T024 [US4] `StaffMessagesService.list` (R4, `paginate()`, marcação condicionada a `reports.treat` pela função de
       escopo) e `@Get(':id/messages')` com `@Can(ReportsPolicy, 'readAny')`; `npm run openapi:export`
 
 ---

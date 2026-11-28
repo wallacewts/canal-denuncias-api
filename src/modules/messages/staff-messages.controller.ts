@@ -1,7 +1,7 @@
-import { Body, HttpCode, Param, Post } from '@nestjs/common';
+import { Body, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
 import { CurrentUser } from '@nestjs/authentication';
 import { Can } from '@nestjs/authorization';
-import { ApiCreatedResponse, ApiResponse } from '@nestjs/swagger';
+import { ApiCreatedResponse, ApiOkResponse, ApiResponse } from '@nestjs/swagger';
 import { ApiErrors } from '../../common/http/api-errors.decorator.js';
 import { toOpenApiSchema } from '../../common/http/openapi-schema.js';
 import { AdminApi } from '../../common/http/route-decorators.js';
@@ -9,8 +9,18 @@ import { uuid } from '../../common/validation/schemas.js';
 import type { StaffUser } from '../../infra/auth/staff-user.js';
 import { ReportsPolicy } from '../access-control/policies/reports.policy.js';
 import { NOT_FOUND, SESSION, SHREDDED } from '../case-management/case-admin.controller.js';
-import { staffMessageSchema, type StaffMessage } from './messages.responses.js';
-import { messageSchema, type MessageInput } from './messages.schemas.js';
+import {
+  staffMessagePageSchema,
+  staffMessageSchema,
+  type StaffMessage,
+  type StaffMessagePage,
+} from './messages.responses.js';
+import {
+  messageSchema,
+  staffMessagesQuerySchema,
+  type MessageInput,
+  type StaffMessagesQuery,
+} from './messages.schemas.js';
 import { StaffMessagesService } from './staff-messages.service.js';
 
 /**
@@ -44,5 +54,24 @@ export class StaffMessagesController {
     @Body({ schema: messageSchema }) body: MessageInput,
   ): Promise<StaffMessage> {
     return this.messages.send(user, id, body.body);
+  }
+
+  @Can(ReportsPolicy, 'readAny')
+  @Get(':id/messages')
+  @ApiOkResponse({
+    description:
+      'Página da conversa em ordem de criação (Page<StaffMessage>, cursor opaco), com quem escreveu na equipe e o ' +
+      'instante exato; `read` diz se o outro lado leu (nunca quando). Quem pode tratar a denúncia marca como lidas as ' +
+      'mensagens do denunciante da página; o DPO não. Grava MESSAGES_VIEWED antes da resposta.',
+    schema: toOpenApiSchema(staffMessagePageSchema),
+  })
+  @ApiErrors({ 400: 'id, limite ou cursor inválido', 401: SESSION, 403: 'sem reports.read', 404: NOT_FOUND })
+  @ApiResponse(SHREDDED)
+  list(
+    @CurrentUser() user: StaffUser,
+    @Param('id', { schema: uuid() }) id: string,
+    @Query({ schema: staffMessagesQuerySchema }) query: StaffMessagesQuery,
+  ): Promise<StaffMessagePage> {
+    return this.messages.list(user, id, query);
   }
 }

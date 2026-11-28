@@ -3,9 +3,13 @@ import { AuthorizationService } from '@nestjs/authorization';
 import { InjectDataSource } from '@nestjs/typeorm';
 import type { DataSource } from 'typeorm';
 import { ActorType } from '../../common/enums/actor-type.enum.js';
+import { AuditResult } from '../../common/enums/audit-result.enum.js';
+import { paginate } from '../../common/pagination/cursor.js';
 import type { StaffUser } from '../../infra/auth/staff-user.js';
 import { ReportsPolicy } from '../access-control/policies/reports.policy.js';
 import { ReportAccessService } from '../access-control/report-access.service.js';
+import { allowsReport, reportScope } from '../access-control/report-scope.js';
+import { AuditAction, AuditResourceType } from '../audit/audit-action.enum.js';
 import { AuditService } from '../audit/audit.service.js';
 import { lockReport } from '../case-management/case-locks.js';
 import { CaseTextCipher } from '../case-management/case-text-cipher.js';
@@ -14,7 +18,9 @@ import { newRecordId } from '../crypto/record-id.js';
 import { REPORTS_CLOCK, type ReportsClock } from '../reports/reports-clock.js';
 import { User } from '../users/entities/user.entity.js';
 import { insertMessage, reportClosed } from './message-writer.js';
-import type { StaffMessage } from './messages.responses.js';
+import { Message } from './entities/message.entity.js';
+import type { StaffMessage, StaffMessagePage } from './messages.responses.js';
+import type { StaffMessagesQuery } from './messages.schemas.js';
 import { BODY_FIELD } from './reporter-messages.service.js';
 
 /**
@@ -62,6 +68,66 @@ export class StaffMessagesService {
       body,
       createdAt: createdAt.toISOString(),
       read: false,
+    };
+  }
+
+  /**
+   * Página da conversa em ordem de criação, com o nome de quem escreveu na equipe e o instante exato (D87). Quem pode
+   * tratar a denúncia (mesma função de escopo) marca como lidas as mensagens do denunciante desta página; o DPO não (D91).
+   * A página é aberta com uma chamada ao cofre, fora da transação; a marcação e o `MESSAGES_VIEWED` vão juntos, antes da
+   * resposta.
+   */
+  async list(user: StaffUser, reportId: string, query: StaffMessagesQuery): Promise<StaffMessagePage> {
+    const facts = await this.access.resolve(user, reportId, 'reports.read', { content: true });
+    await this.authorization.authorize(ReportsPolicy, 'read', user, facts);
+    const qb = this.ds
+      .getRepository(Message)
+      .createQueryBuilder('msg')
+      .leftJoin('msg.authorUser', 'a')
+      .addSelect(['a.id', 'a.name'])
+      .where('msg.reportId = :reportId', { reportId });
+    const page = await paginate(qb, { limit: query.limit, after: query.after });
+    const bodies = await this.cipher.openMany(
+      reportId,
+      page.items.map((msg) => ({ field: BODY_FIELD, recordId: msg.id, sealed: msg.bodyEnc })),
+    );
+    const marks = allowsReport(reportScope(user, 'reports.treat'), facts);
+    const toMark = marks
+      ? page.items.filter((msg) => msg.authorType === ActorType.REPORTER && msg.readAt === null).map((msg) => msg.id)
+      : [];
+    const marked = await this.ds.transaction(async (m) => {
+      let count = 0;
+      if (toMark.length > 0) {
+        const [, affected] = (await m.query(
+          `UPDATE messages SET read_at = now() WHERE id = ANY($1::uuid[]) AND read_at IS NULL`,
+          [toMark],
+        )) as [unknown, number];
+        count = affected;
+      }
+      await this.audit.record(
+        {
+          action: AuditAction.MESSAGES_VIEWED,
+          resourceType: AuditResourceType.REPORT,
+          resourceId: reportId,
+          result: AuditResult.SUCCESS,
+          metadata: { count: page.items.length, marked: count },
+        },
+        m,
+      );
+      return new Set(toMark);
+    });
+    return {
+      items: page.items.map((msg, i) => ({
+        id: msg.id,
+        author:
+          msg.authorType === ActorType.STAFF
+            ? { type: 'STAFF' as const, user: { id: msg.authorUserId!, name: msg.authorUser?.name ?? '' } }
+            : { type: 'REPORTER' as const },
+        body: bodies[i],
+        createdAt: msg.createdAt.toISOString(),
+        read: msg.readAt !== null || marked.has(msg.id),
+      })),
+      nextCursor: page.nextCursor,
     };
   }
 }

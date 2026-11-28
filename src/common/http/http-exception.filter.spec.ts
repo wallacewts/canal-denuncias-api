@@ -23,8 +23,12 @@ interface ErrorBody {
 }
 
 function run(exception: unknown, request: Record<string, unknown> = { id: REQUEST_ID }) {
-  const res = { statusCode: 0, body: undefined as unknown as ErrorBody };
+  const res = { statusCode: 0, body: undefined as unknown as ErrorBody, headers: {} as Record<string, string> };
   const response = {
+    setHeader(name: string, value: string) {
+      res.headers[name.toLowerCase()] = value;
+      return response;
+    },
     status(code: number) {
       res.statusCode = code;
       return response;
@@ -215,5 +219,13 @@ describe('HttpExceptionFilter: erros de domínio com código (D56)', () => {
   it('details aceita enum em maiúsculas e inteiros', () => {
     const { body } = run(new DomainError(422, 'PASSWORD_COMMON', 'Senha fraca.', { rule: 'PASSWORD_COMMON', min: 12 }));
     expect(body).toMatchObject({ statusCode: 422, details: { rule: 'PASSWORD_COMMON', min: 12 } });
+  });
+
+  it('toda resposta de erro sai sem cache (D64), inclusive a que nasce num guard', () => {
+    for (const exception of [new Error('x'), dbError('23505')]) {
+      const res = run(exception);
+      expect(res.headers['cache-control']).toBe('no-store');
+      expect(res.headers.pragma).toBe('no-cache');
+    }
   });
 });

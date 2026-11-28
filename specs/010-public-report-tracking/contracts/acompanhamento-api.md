@@ -37,7 +37,11 @@ caracteres; chave em maiúsculas, sem hífens nem espaços (D67). Caracteres amb
 | 500    | falha ao gravar a trilha                                                                        | genérico, com `requestId`; nenhuma credencial                             |
 | 503    | Redis indisponível (limite ou gravação da credencial)                                           | genérico (todo 5xx sai sem `code`)                                        |
 
-Em todo 401: mesmo corpo (sem `requestId`), mesmos cabeçalhos (exceto `Date` e o identificador da requisição), mesmo
+Toda resposta, de sucesso ou de erro (inclusive 401 da guarda, 429 e 503 que nascem antes da rota), sai com
+`Cache-Control: no-store` e `Pragma: no-cache` (D64).
+
+Em todo 401: mesmo corpo (só o `requestId` muda: ele vem em toda resposta de erro, como o `ApiError` exige), mesmos
+cabeçalhos (exceto `Date` e o identificador da requisição), mesmo
 trabalho (D75). **Trilha**: `REPORTER_ACCESS_GRANTED` (`REPORT`, id) no sucesso; `REPORTER_ACCESS_DENIED` (sem id) em
 todo 401; nada no 400 e no 429. Ator `REPORTER`, IP e UA nulos, sem metadata.
 

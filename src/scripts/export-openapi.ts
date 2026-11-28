@@ -92,6 +92,21 @@ export async function generateFullDocument(rootModule: Type<unknown>): Promise<O
   }
 }
 
+/**
+ * Só os esquemas de segurança usados pelas rotas da área: o `reporter` (credencial do denunciante) não aparece no
+ * documento administrativo, que autentica só pela sessão por cookie (D53).
+ */
+function usedSecuritySchemes(full: OpenAPIObject, paths: OpenAPIObject['paths']): Record<string, never> {
+  const used = new Set<string>();
+  for (const item of Object.values(paths)) {
+    for (const op of Object.values(item as Record<string, { security?: Array<Record<string, unknown>> }>)) {
+      for (const requirement of op?.security ?? []) for (const name of Object.keys(requirement)) used.add(name);
+    }
+  }
+  const all = (full.components?.securitySchemes ?? {}) as Record<string, never>;
+  return Object.fromEntries(Object.entries(all).filter(([name]) => used.has(name))) as Record<string, never>;
+}
+
 /** Separa o documento completo em um por área. O que está fora das duas áreas (health, docs) fica de fora. */
 export function splitByArea(full: OpenAPIObject): Record<Area, OpenAPIObject> {
   const result = {} as Record<Area, OpenAPIObject>;
@@ -102,8 +117,14 @@ export function splitByArea(full: OpenAPIObject): Record<Area, OpenAPIObject> {
       info: { ...full.info, title: `${full.info.title} (${area})` },
       tags: [{ name: area }],
       paths,
-      components: { ...full.components, schemas: { ...full.components?.schemas } },
+      components: {
+        ...full.components,
+        schemas: { ...full.components?.schemas },
+        securitySchemes: usedSecuritySchemes(full, paths),
+      },
     };
+    if (Object.keys(result[area].components!.securitySchemes!).length === 0)
+      delete result[area].components!.securitySchemes;
   }
   return result;
 }

@@ -297,7 +297,7 @@
                 }
               }
             },
-            "description": "códigos: REPORTER_UNAUTHORIZED\n\ncódigos: REPORTER_UNAUTHORIZED"
+            "description": "códigos: REPORTER_UNAUTHORIZED"
           },
           "503": {
             "content": {
@@ -560,7 +560,16 @@
                 }
               }
             },
-            "description": "códigos: TOO_MANY_ATTEMPTS"
+            "description": "códigos: TOO_MANY_ATTEMPTS",
+            "headers": {
+              "Retry-After": {
+                "description": "Segundos até a janela do limite acabar.",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
           },
           "503": {
             "content": {

@@ -14,6 +14,7 @@ interface RequestLike {
 interface ResponseLike {
   status(code: number): ResponseLike;
   json(body: unknown): unknown;
+  setHeader(name: string, value: string): unknown;
 }
 
 interface Resolved {
@@ -97,6 +98,10 @@ export class HttpExceptionFilter implements ExceptionFilter {
       ...domain,
       requestId,
     };
+    // Erro nunca vai para cache (D64), mesmo quando nasce num guard, antes do `NoStoreInterceptor` da rota (401 da
+    // guarda do denunciante e da sessão, 429 do limite de tentativas, 503 sem Redis).
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Pragma', 'no-cache');
     res.status(status).json(body);
   }
 

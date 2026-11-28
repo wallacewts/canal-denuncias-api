@@ -76,6 +76,22 @@ describe('Contrato OpenAPI do acompanhamento — abertura do acesso (e2e)', () =
     });
   });
 
+  it('429 declara o cabeçalho Retry-After; admin.json sem o esquema "reporter"; 401 sem descrição repetida', () => {
+    const op = publicDoc().paths['/api/public/v1/tracking/sessions']?.post as unknown as {
+      responses: Record<string, { headers?: Record<string, { schema?: { type?: string } }> }>;
+    };
+    expect(op.responses['429'].headers?.['Retry-After']?.schema?.type).toBe('integer');
+    const admin = JSON.parse(readFileSync(join(import.meta.dirname, '../../openapi/admin.json'), 'utf8')) as Doc;
+    expect(admin.components.securitySchemes?.reporter).toBeUndefined();
+    for (const [path, method] of [
+      ['/api/public/v1/me/report', 'get'],
+      ['/api/public/v1/tracking/sessions/current', 'delete'],
+    ] as const) {
+      const description = publicDoc().paths[path]?.[method]?.responses['401']?.description ?? '';
+      expect(description.match(/REPORTER_UNAUTHORIZED/g), `${method} ${path}`).toHaveLength(1);
+    }
+  });
+
   it.skipIf(!existsSync(PORTAL_TYPES))('o toAccessGrant do portal aceita a resposta real sem mudança', async () => {
     const { toAccessGrant } = (await import(PORTAL_TYPES)) as {
       toAccessGrant: (body: unknown) => { token: string; expiresAt: Date };

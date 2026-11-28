@@ -1,6 +1,5 @@
 import { Get } from '@nestjs/common';
 import { ApiOkResponse } from '@nestjs/swagger';
-import { ApiErrors } from '../../common/http/api-errors.decorator.js';
 import { toOpenApiSchema } from '../../common/http/openapi-schema.js';
 import { PublicApi } from '../../common/http/route-decorators.js';
 import { Reporter, ReporterRoute, type ReporterContext } from './reporter-session.guard.js';
@@ -24,7 +23,6 @@ export class ReporterMeController {
       'só com o dia (America/Sao_Paulo); nada do relato.',
     schema: toOpenApiSchema(trackingReportSchema),
   })
-  @ApiErrors({ 401: ['REPORTER_UNAUTHORIZED'] })
   @ApiTrackingUnavailable()
   report(@Reporter() reporter: ReporterContext): Promise<TrackingReport> {
     return this.tracking.report(reporter.reportId);

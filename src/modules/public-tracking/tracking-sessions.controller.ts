@@ -41,7 +41,17 @@ export class TrackingSessionsController {
   @ApiErrors({
     400: 'corpo inválido (campo a mais ou ausente, vazio, só espaços ou longo demais)',
     401: ['INVALID_CREDENTIALS'],
-    429: ['TOO_MANY_ATTEMPTS'],
+  })
+  @ApiResponse({
+    status: 429,
+    description: 'códigos: TOO_MANY_ATTEMPTS',
+    headers: {
+      'Retry-After': {
+        description: 'Segundos até a janela do limite acabar.',
+        schema: { type: 'integer', minimum: 1 },
+      },
+    },
+    schema: { $ref: '#/components/schemas/ApiError' },
   })
   @ApiTrackingUnavailable()
   open(@Body({ schema: openAccessSchema }) body: OpenAccessInput): Promise<AccessGrant> {

@@ -2,7 +2,10 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import request, { type Response } from 'supertest';
+import { vi } from 'vitest';
 import { Role } from '../../src/common/enums/role.enum.js';
+import { KEY_SERVICE, type KeyService } from '../../src/infra/vault/key-service.js';
+import { KeyServiceUnavailableError } from '../../src/infra/vault/key-service.errors.js';
 import { caseReport, createCaseApp, session, transition, type CaseApp } from '../case-management/support.js';
 import type { StaffSession } from '../users/support.js';
 import { checkJsonSchema, type JsonSchema } from './json-schema-check.js';
@@ -63,6 +66,24 @@ describe('Contrato OpenAPI da gestão do caso (e2e)', () => {
     const shredded = await caseReport(t, { status: 'IN_TRIAGE' });
     await t.ds.query(`UPDATE reports SET shredded_at = now() WHERE id = $1`, [shredded]);
     expectContract('post', path, await transition(t, manager, shredded, { to: 'INVALID', justification: 'x' }).expect(410));
+    const vaultDown = await caseReport(t, { status: 'IN_TRIAGE' });
+    vi.spyOn(t.app.get<KeyService>(KEY_SERVICE), 'decryptDataKey').mockRejectedValueOnce(
+      new KeyServiceUnavailableError('unreachable'),
+    );
+    expectContract('post', path, await transition(t, manager, vaultDown, { to: 'INVALID', justification: 'x' }).expect(503));
+  });
+
+  it('equipe que pode ser bloqueada (CASE-09): 200, 400, 403, 404 e 410', async () => {
+    const path = `${BASE}/{id}/blockable-users`;
+    const id = await caseReport(t);
+    const get = (who: StaffSession, target: string) =>
+      request(t.app.getHttpServer()).get(`${BASE}/${target}/blockable-users`).set('Cookie', who.cookie);
+    expectContract('get', path, await get(manager, id).expect(200));
+    expectContract('get', path, await get(manager, 'XQZ').expect(400));
+    expectContract('get', path, await get(analyst, id).expect(403));
+    expectContract('get', path, await get(manager, randomUUID()).expect(404));
+    await t.ds.query(`UPDATE reports SET shredded_at = now() WHERE id = $1`, [id]);
+    expectContract('get', path, await get(manager, id).expect(410));
   });
 
   it('atribuição: PUT e DELETE assignee e assignable-users (200, 400, 403, 409)', async () => {

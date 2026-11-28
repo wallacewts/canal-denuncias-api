@@ -5,6 +5,7 @@ import type { DataSource, EntityManager } from 'typeorm';
 import { AuditResult } from '../../common/enums/audit-result.enum.js';
 import { DomainConflictError } from '../../common/http/domain-error.js';
 import type { StaffUser } from '../../infra/auth/staff-user.js';
+import { ABILITY_CATALOG } from '../access-control/abilities.js';
 import { ReportsPolicy } from '../access-control/policies/reports.policy.js';
 import { ReportAccessService } from '../access-control/report-access.service.js';
 import { AuditAction, AuditResourceType } from '../audit/audit-action.enum.js';
@@ -14,9 +15,12 @@ import { REPORTS_CLOCK, type ReportsClock } from '../reports/reports-clock.js';
 import { lockReport, releaseAssignment } from './case-locks.js';
 import { CaseStateService } from './case-state.service.js';
 import { CaseTextCipher } from './case-text-cipher.js';
-import type { AccessBlockList, ReportCaseState } from './case.responses.js';
+import type { AccessBlockList, BlockableUsers, ReportCaseState } from './case.responses.js';
 
 const REASON_FIELD = 'report_access_blocks.reason_enc';
+
+/** Perfis que leem denúncias, pelo catálogo (D55): quem pode ter conflito de interesse numa denúncia. */
+const READER_ROLES: readonly string[] = ABILITY_CATALOG['reports.read'].roles;
 
 interface BlockRow {
   id: string;
@@ -114,6 +118,40 @@ export class AccessBlocksService {
         reason: reasons.get(r.id) ?? null,
       })),
     };
+  }
+
+  /**
+   * Quem a Gestora pode bloquear (CASE-09, D93): ativas, com perfil que lê denúncias, sem bloqueio ativo; por nome, até
+   * 500. Mesmo escopo e mesma trilha da lista dos bloqueios: a lista revela, por exclusão, quem está bloqueado, então
+   * grava `REPORT_ACCESS_BLOCKS_VIEWED` com a contagem dos bloqueios ativos antes da resposta.
+   */
+  async blockable(user: StaffUser, id: string): Promise<BlockableUsers> {
+    const facts = await this.access.resolve(user, id, 'reports.triage', { content: true });
+    await this.authorization.authorize(ReportsPolicy, 'triage', user, facts);
+    const items = (await this.ds.query(
+      `SELECT u.id::text AS id, u.name, array_agg(ur.role::text ORDER BY ur.role) AS roles
+         FROM users u
+         JOIN user_roles ur ON ur.user_id = u.id AND ur.role::text = ANY($2::text[])
+        WHERE u.status = 'ACTIVE'
+          AND NOT EXISTS (SELECT 1 FROM report_access_blocks b
+                           WHERE b.report_id = $1 AND b.user_id = u.id AND b.released_at IS NULL)
+        GROUP BY u.id
+        ORDER BY lower(u.name), u.id
+        LIMIT 500`,
+      [id, READER_ROLES],
+    )) as BlockableUsers['items'];
+    const [{ count }] = (await this.ds.query(
+      `SELECT count(*)::int AS count FROM report_access_blocks WHERE report_id = $1 AND released_at IS NULL`,
+      [id],
+    )) as Array<{ count: number }>;
+    await this.audit.record({
+      action: AuditAction.REPORT_ACCESS_BLOCKS_VIEWED,
+      resourceType: AuditResourceType.REPORT,
+      resourceId: id,
+      result: AuditResult.SUCCESS,
+      metadata: { count },
+    });
+    return { items };
   }
 
   private async create(user: StaffUser, id: string, userId: string, reason: string | undefined): Promise<void> {

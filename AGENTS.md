@@ -142,7 +142,8 @@ id`, cursor composto opaco, D71).
   D82, D89). Escrita que mexe em mais de uma tabela trava a denúncia (`lockReport`) antes da pessoa (`FOR SHARE`). Bloqueio por conflito só é encerrado (`released_at`), nunca
   apagado; escopo e `resolve` olham só os ativos; o motivo é cifrado com AAD pelo id do bloqueio. Escritas do caso
   respondem `ReportCaseState` (pelo `case-state.ts`, só funções puras, para o detalhe usar sem ciclo de módulo).
-  Exceções ao `paginate()`: analistas elegíveis (`LIMIT 500`, por nome) e a linha do tempo (teto de 1.000 eventos).
+  Exceções ao `paginate()`: analistas elegíveis e equipe que pode ser bloqueada (`LIMIT 500`, por nome; a segunda grava
+  `REPORT_ACCESS_BLOCKS_VIEWED` como a lista dos bloqueios, D93) e a linha do tempo (teto de 1.000 eventos).
 - Mensagens (feature 012, D87 a D91; contrato em `specs/012-report-messages/contracts/mensagens-api.md`): texto só
   cifrado com a DEK da denúncia pelo `CaseTextCipher` (AAD `messages.body_enc:<id>`), antes da transação; na transação,
   `lockReport` e a conferência do status (denunciante pela `reporterCanReply`, equipe por `isOpen`; 409 `REPORT_CLOSED`),

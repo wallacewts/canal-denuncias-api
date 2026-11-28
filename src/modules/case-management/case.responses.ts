@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { Priority } from '../../common/enums/priority.enum.js';
+import { Role } from '../../common/enums/role.enum.js';
 import { ReportOutcome } from '../../common/enums/report-outcome.enum.js';
 import { ReportStatus } from '../../common/enums/report-status.enum.js';
 
@@ -37,6 +38,15 @@ export type ReportCaseState = z.infer<typeof reportCaseStateSchema>;
 /** Analistas elegíveis para a denúncia (D84): ativas, Analistas, sem bloqueio ativo; por nome, até 500. */
 export const assignableUsersSchema = z.strictObject({ items: z.array(person).max(500) });
 export type AssignableUsers = z.infer<typeof assignableUsersSchema>;
+
+/**
+ * Equipe que pode ser bloqueada por conflito (CASE-09, D93): ativas, com perfil que lê denúncias e sem bloqueio ativo;
+ * `roles` só com os perfis que leem denúncias; por nome, até 500.
+ */
+export const blockableUsersSchema = z.strictObject({
+  items: z.array(person.extend({ roles: z.array(z.enum(Role)).min(1).max(5) })).max(500),
+});
+export type BlockableUsers = z.infer<typeof blockableUsersSchema>;
 
 /** Bloqueios ativos da denúncia (D85): só para a Gestora, com o motivo decifrado (nulo na autodeclaração sem motivo). */
 export const accessBlockListSchema = z.strictObject({

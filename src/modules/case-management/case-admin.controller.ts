@@ -15,7 +15,9 @@ import { PriorityService } from './priority.service.js';
 import {
   accessBlockListSchema,
   assignableUsersSchema,
+  blockableUsersSchema,
   type AccessBlockList,
+  type BlockableUsers,
   reportCaseStateSchema,
   type AssignableUsers,
   type ReportCaseState,
@@ -40,6 +42,12 @@ export const STATE_DESCRIPTION =
   'Estado do caso (ReportCaseState): status, desfecho, prioridade, responsável, prazos, encerramento, data de expurgo e ' +
   'as transições que quem pede pode fazer agora. Nunca conteúdo do relato.';
 export const TRIAGE_ONLY = 'sem reports.triage (só a Gestora) ou troca de senha pendente';
+/** Cofre de chaves fora do ar ao cifrar ou decifrar (genérico, sem código): o mapa de `ApiErrors` não tem 503. */
+export const KEYS_UNAVAILABLE = {
+  status: 503,
+  description: 'cofre de chaves indisponível ao cifrar a justificativa (genérico, sem código); nada é gravado',
+  schema: { $ref: '#/components/schemas/ApiError' },
+} as const;
 export const SHREDDED = {
   status: 410,
   description: 'códigos: REPORT_SHREDDED (conteúdo expurgado; só para quem alcança a denúncia)',
@@ -47,7 +55,7 @@ export const SHREDDED = {
 } as const;
 
 /**
- * Gestão do caso pela equipe (CASE-01 a CASE-05, contracts/gestao-caso-api.md). A rota declara a habilidade (D62); o
+ * Gestão do caso pela equipe (CASE-01 a CASE-05 e CASE-09, contracts/gestao-caso-api.md). A rota declara a habilidade (D62); o
  * escopo e o bloqueio por conflito vêm do `ReportAccessService.resolve` no serviço.
  */
 @AdminApi('reports')
@@ -71,6 +79,7 @@ export class CaseAdminController {
     409: ['INVALID_TRANSITION', 'REPORT_CHANGED'],
   })
   @ApiResponse(SHREDDED)
+  @ApiResponse(KEYS_UNAVAILABLE)
   transition(
     @CurrentUser() user: StaffUser,
     @Param('id', { schema: uuid() }) id: string,
@@ -116,6 +125,21 @@ export class CaseAdminController {
   @ApiErrors({ 400: 'id inválido', 401: SESSION, 403: TRIAGE_ONLY, 404: NOT_FOUND })
   assignable(@CurrentUser() user: StaffUser, @Param('id', { schema: uuid() }) id: string): Promise<AssignableUsers> {
     return this.assignments.eligible(user, id);
+  }
+
+  @Can(ReportsPolicy, 'triageAny')
+  @Get(':id/blockable-users')
+  @ApiOkResponse({
+    description:
+      'Pessoas que podem ser bloqueadas por conflito nesta denúncia: ativas, com perfil que lê denúncias (Analista, ' +
+      'Gestora, DPO) e sem bloqueio ativo, por nome, até 500 (sem paginação). `roles` traz só os perfis que leem ' +
+      'denúncias. A leitura grava REPORT_ACCESS_BLOCKS_VIEWED (contagem dos bloqueios ativos) antes da resposta.',
+    schema: toOpenApiSchema(blockableUsersSchema),
+  })
+  @ApiErrors({ 400: 'id inválido', 401: SESSION, 403: TRIAGE_ONLY, 404: NOT_FOUND })
+  @ApiResponse(SHREDDED)
+  blockable(@CurrentUser() user: StaffUser, @Param('id', { schema: uuid() }) id: string): Promise<BlockableUsers> {
+    return this.blocks.blockable(user, id);
   }
 
   @Can(ReportsPolicy, 'triageAny')

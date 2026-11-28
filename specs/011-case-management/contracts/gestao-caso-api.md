@@ -1,4 +1,4 @@
-# Contrato: gestão do caso (CASE-01 a CASE-07)
+# Contrato: gestão do caso (CASE-01 a CASE-07 e CASE-09)
 
 Área administrativa: sessão com MFA verificado (401 sem ela); sem a habilidade da rota, 403 com `ACCESS_DENIED`.
 Erros no formato `ApiError` (D56): `{ statusCode, error, message, requestId, code?, details? }`; nos 400 de validação,
@@ -61,7 +61,7 @@ Corpo (`strictObject`):
 | 409    | `INVALID_TRANSITION`     | par fora da tabela (`details: { from, to }`, só códigos)                                   |
 | 409    | `REPORT_CHANGED`         | `from` diferente do atual, ou corrida perdida (status, atribuição ou bloqueio mudou)       |
 | 410    | `REPORT_SHREDDED`        | expurgada, com justificativa                                                               |
-| 503    | —                        | cofre indisponível ao cifrar a justificativa                                               |
+| 503    | —                        | cofre indisponível ao cifrar a justificativa (também no `openapi/admin.json`, CASE-09)     |
 
 A partir da MSG-03: 400 `REPORTER_MESSAGE_REQUIRED` em `UNDER_INVESTIGATION → AWAITING_REPORTER` sem mensagem da
 equipe (hoje a transição não exige mensagem, D82).
@@ -112,6 +112,25 @@ Trilha (só quando muda): `REPORT_PRIORITY_CHANGED` (`{ from?, to }`).
 
 Só bloqueios ativos. Trilha: `REPORT_ACCESS_BLOCKS_VIEWED` (`REPORT`, id, `{ count }`) antes da resposta. 410 se
 expurgada.
+
+### `GET /api/admin/v1/reports/:id/blockable-users` — `@Can(ReportsPolicy, 'triageAny')` (CASE-09, D93)
+
+Quem a Gestora pode bloquear por conflito nesta denúncia (para escolher no `POST /access-blocks`). **200**:
+
+```text
+{ items: Array<{
+    id: uuid,
+    name: string,
+    roles: Array<'COMPLIANCE_MANAGER' | 'ANALYST' | 'DPO'>   // só os perfis que leem denúncias, ao menos um
+} > }
+```
+
+Pessoas ativas com perfil que lê denúncias (Analista, Gestora, DPO; os perfis de `reports.read` no catálogo), sem
+bloqueio ativo nesta denúncia, por nome, no máximo 500 (sem paginação). A própria Gestora aparece (bloquear a si mesma
+pelo `POST` responde 204). Mesmo escopo da lista dos bloqueios: 400 id inválido, 403 sem `reports.triage` (Analista,
+DPO, Administrador, Auditor), 404 inexistente ou fora do escopo (inclusive a Gestora bloqueada na denúncia), 410 se
+expurgada. Trilha: `REPORT_ACCESS_BLOCKS_VIEWED` (`REPORT`, id, `{ count }` = bloqueios ativos) antes da resposta, porque
+a lista revela por exclusão quem está bloqueado.
 
 ### `POST /api/admin/v1/reports/:id/access-blocks` — `@Can(ReportsPolicy, 'triageAny')`
 

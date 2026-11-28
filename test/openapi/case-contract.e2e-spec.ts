@@ -110,6 +110,17 @@ describe('Contrato OpenAPI da gestão do caso (e2e)', () => {
     expectContract('post', path, await selfByRoute.expect(204));
   });
 
+  it('prioridade: 200, 400, 403 e 409', async () => {
+    const path = `${BASE}/{id}/priority`;
+    const put = (who: StaffSession, target: string, body: object) =>
+      request(t.app.getHttpServer()).put(`${BASE}/${target}/priority`).set('Cookie', who.cookie).send(body);
+    const id = await caseReport(t);
+    expectContract('put', path, await put(manager, id, { priority: 'MEDIUM' }).expect(200));
+    expectContract('put', path, await put(manager, id, { priority: 'XQZ' }).expect(400));
+    expectContract('put', path, await put(analyst, id, { priority: 'LOW' }).expect(403));
+    expectContract('put', path, await put(manager, await caseReport(t, { status: 'ARCHIVED' }), { priority: 'LOW' }).expect(409));
+  });
+
   it('detalhe com o estado do caso', async () => {
     const id = await caseReport(t, { status: 'AWAITING_REPORTER', assignedToId: analyst.id });
     const res = await request(t.app.getHttpServer()).get(`${BASE}/${id}`).set('Cookie', manager.cookie).expect(200);

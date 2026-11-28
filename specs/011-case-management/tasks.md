@@ -148,10 +148,10 @@ AWAITING_REPORTER` aceita sem mensagem (D82); prazos e `reply_due_at` pelo reló
 
 ## Phase 6: User Story 4 - Prioridade (P2)
 
-- [ ] T027 [P] [US4] E2e `test/case-management/priority.e2e-spec.ts`: definir, trocar, mesmo valor sem gravar nem
+- [x] T027 [P] [US4] E2e `test/case-management/priority.e2e-spec.ts`: definir, trocar, mesmo valor sem gravar nem
       auditar, 400 fora do enum, 409 `REPORT_CLOSED`, 403 Analista/DPO, `REPORT_PRIORITY_CHANGED` com `from`/`to`, filtro
       da caixa
-- [ ] T028 [US4] `src/modules/case-management/priority.service.ts` (`RETURNING old`) e `PUT :id/priority`;
+- [x] T028 [US4] `src/modules/case-management/priority.service.ts` (`RETURNING old`) e `PUT :id/priority`;
       `npm run openapi:export`
 
 ---

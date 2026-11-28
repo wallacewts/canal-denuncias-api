@@ -11,6 +11,7 @@ import type { StaffUser } from '../../infra/auth/staff-user.js';
 import { ReportsPolicy } from '../access-control/policies/reports.policy.js';
 import { AccessBlocksService } from './access-blocks.service.js';
 import { AssignmentService } from './assignment.service.js';
+import { PriorityService } from './priority.service.js';
 import {
   accessBlockListSchema,
   assignableUsersSchema,
@@ -22,10 +23,12 @@ import {
 import {
   accessBlockSchema,
   assigneeSchema,
+  prioritySchema,
   selfBlockSchema,
   transitionSchema,
   type AccessBlockInput,
   type AssigneeInput,
+  type PriorityInput,
   type SelfBlockInput,
   type TransitionInput,
 } from './case.schemas.js';
@@ -53,6 +56,7 @@ export class CaseAdminController {
     private readonly transitions: TransitionService,
     private readonly assignments: AssignmentService,
     private readonly blocks: AccessBlocksService,
+    private readonly priorities: PriorityService,
   ) {}
 
   @Can(ReportsPolicy, 'treatAny')
@@ -197,5 +201,17 @@ export class CaseAdminController {
     @Param('userId', { schema: uuid() }) userId: string,
   ): Promise<ReportCaseState> {
     return this.blocks.unblock(user, id, userId);
+  }
+
+  @Can(ReportsPolicy, 'triageAny')
+  @Put(':id/priority')
+  @ApiOkResponse({ description: STATE_DESCRIPTION, schema: toOpenApiSchema(reportCaseStateSchema) })
+  @ApiErrors({ 400: 'corpo inválido', 401: SESSION, 403: TRIAGE_ONLY, 404: NOT_FOUND, 409: ['REPORT_CLOSED'] })
+  priority(
+    @CurrentUser() user: StaffUser,
+    @Param('id', { schema: uuid() }) id: string,
+    @Body({ schema: prioritySchema }) body: PriorityInput,
+  ): Promise<ReportCaseState> {
+    return this.priorities.set(user, id, body.priority);
   }
 }

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { Priority } from '../../common/enums/priority.enum.js';
 import { ReportOutcome } from '../../common/enums/report-outcome.enum.js';
 import { ReportStatus } from '../../common/enums/report-status.enum.js';
 import { strictObject, text } from '../../common/validation/schemas.js';
@@ -32,3 +33,7 @@ export const accessBlockSchema = strictObject({ userId: z.uuid(), reason: requir
 export type AccessBlockInput = z.infer<typeof accessBlockSchema>;
 export const selfBlockSchema = strictObject({ reason: requiredText(REASON_MAX).optional() });
 export type SelfBlockInput = z.infer<typeof selfBlockSchema>;
+
+/** Prioridade (CASE-04). */
+export const prioritySchema = strictObject({ priority: z.enum(Priority) });
+export type PriorityInput = z.infer<typeof prioritySchema>;

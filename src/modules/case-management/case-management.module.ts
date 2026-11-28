@@ -16,6 +16,7 @@ import { ReportAccessBlock } from './entities/report-access-block.entity.js';
 import { ReportAssignment } from './entities/report-assignment.entity.js';
 import { ReportStatusHistory } from './entities/report-status-history.entity.js';
 import { CaseTextCipher } from './case-text-cipher.js';
+import { PriorityService } from './priority.service.js';
 import { TransitionService } from './transition.service.js';
 
 /**
@@ -40,6 +41,7 @@ import { TransitionService } from './transition.service.js';
     TransitionService,
     AssignmentService,
     AccessBlocksService,
+    PriorityService,
   ],
   exports: [TypeOrmModule, CaseTransitions],
 })

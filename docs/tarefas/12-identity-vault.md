@@ -5,6 +5,14 @@ justificativa, aprovação de outra pessoa (four-eyes), janela curta e auditoria
 
 **Depende de:** CRYPTO-02, CRYPTO-03, REP-02, ACL-01, AUDIT-02. IDV-06 é o serviço isolado que faz a cifragem e a decifragem.
 
+> **Feature 014 (`specs/014-identity-vault/`, D101 a D107).** Diferenças em relação ao texto abaixo: o worker lacra e
+> devolve o lacre, e a API grava `reporter_identities` na transação da denúncia (o IDV-01 pede a mesma transação, o que
+> o perfil próprio do worker não permite; D102); o canal é HTTPS com certificado dos dois lados (D101); o AppRole é
+> `identity-worker` (como em `docs/deploy/vault/`), não `identity-vault`; a lista do DPO grava
+> `IDENTITY_REVEAL_REQUESTS_VIEWED`, porque decifra justificativas (princípio V, D103); há uma rota de leitura dos
+> pedidos da denúncia para quem pede (`GET /api/admin/v1/reports/:id/identity-reveal-requests`, para o front, D103); a
+> notificação aos DPOs fica para a NOT-02.
+
 ---
 
 ### IDV-01 · Gravar a identificação no envio

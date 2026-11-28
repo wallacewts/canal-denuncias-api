@@ -188,9 +188,12 @@ AWAITING_REPORTER` aceita sem mensagem (D82); prazos e `reply_due_at` pelo reló
       encerramento lógico, exceções de paginação, `CaseTransitions` para a MSG-01)
 - [x] T036 [P] `docs/tarefas/09-case-management.md` e `14-retention.md`: critérios marcados e nota do que as próximas
       tarefas reaproveitam (MSG-01 `CaseTransitions.apply`, MSG-03 libera `AWAITING_REPORTER`, CASE-08 lê `reply_due_at`)
-- [ ] T037 Validação final: lint, typecheck, test, test:e2e (uma suíte por vez), test:timing (isolado, sem regressão do
+- [x] T037 Validação final: lint, typecheck, test, test:e2e (uma suíte por vez), test:timing (isolado, sem regressão do
       404 da feature 007), build, cobertura ≥ 80% em `src/modules/case-management` e `src/modules/retention`,
-      `migration:generate` sem diferença, `openapi/` sem divergência, medição do SC-007 fora do CI
+      `migration:generate` sem diferença, `openapi/` sem divergência, medição do SC-007 fora do CI (feito em 2026-11-28: e2e 109 arquivos verdes; timing
+      verde, o login oscilou uma vez com carga e passou ao repetir; cobertura de 98,4% das linhas em `case-management` e
+      `retention`, com limiar de 80% no `vitest.config.coverage.ts`; p95 com 20 rodadas: triagem 13,6 ms, atribuição
+      13,8 ms, encaminhamento 13,8 ms, conclusão 17,3 ms, linha do tempo 14,1 ms)
 
 ## Dependencies
 

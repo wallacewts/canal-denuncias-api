@@ -170,6 +170,16 @@ id`, cursor composto opaco, D71).
   (`attachments.reporterMaxFiles`), tamanho em `MAX_ATTACHMENT_BYTES`. Expurgo pelo `AttachmentsService.deleteAllForReport`.
   Filas com `QUEUE_PREFIX` (os testes usam um por processo). Testes de anexos usam `createAttachmentsApp()` (`clamd`
   falso, bucket próprio, limites folgados); contra o ClamAV real só com `CLAMAV_REAL=1`.
+- Notificações (feature 015, D108 a D112; contrato em `specs/015-staff-notifications/contracts/notificacoes.md`): e-mail
+  só pela fila `notifications` (job `send` com `{ kind, userId }` e, no resumo, as contagens; `jobId` por evento e pessoa)
+  e só pela porta `MAIL_TRANSPORT` (`nodemailer`; `MAIL_TRANSPORT=memory` só nos testes). Modelos só em
+  `notification-templates.ts`, texto puro, sem nenhum dado da denúncia (nem id, protocolo, categoria ou nome) e com o
+  link `BACKOFFICE_URL`; endereço e situação lidos no envio (só `ACTIVE` recebe); erro de envio só com o código. Módulo
+  que avisa publica um evento do catálogo `src/common/events/domain-events.ts` (payload só com ids) por
+  `publishDomainEvent`, **depois** do commit, nunca dentro da transação; o ouvinte trata o erro (log sem dados) e a
+  operação não falha (sem outbox, risco aceito na D110). Resumo diário pelo job scheduler do BullMQ com `tz`
+  `America/Sao_Paulo`, contagem pelo `scopePredicateSql`. Testes de notificações usam `test/notifications/support.ts`
+  (`waitForMails`, `drain`).
 - Status público do denunciante só por `src/modules/public-tracking/public-status.ts` (`ARCHIVED` herda o anterior,
   D77); a regra de "ainda pode responder" é `reporterCanReply` (a MSG-01 usa a mesma). `reports.reply_due_at` existe se,
   e somente se, `AWAITING_REPORTER`, e `CONCLUDED` exige desfecho (CHECKs, D78): a transição de status grava e limpa.

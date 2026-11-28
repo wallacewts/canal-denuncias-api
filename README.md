@@ -188,6 +188,24 @@ A quantidade de anexos do denunciante por denúncia (`attachments.reporterMaxFil
 em `settings`; o tamanho máximo do arquivo fica no ambiente (`MAX_ATTACHMENT_BYTES`), porque precisa ser igual ao
 `client_max_body_size` do proxy.
 
+## Notificações
+
+A equipe recebe avisos por e-mail (feature 015): nova denúncia (Gestoras), atribuição (a Analista), mensagem do
+denunciante (a responsável ou, sem ela, as Gestoras), pedido e decisão de revelação de identidade (DPOs; quem pediu) e o
+resumo diário de prazos (só os números de vencidas e a vencer em 24 h, às 08:00 de São Paulo por padrão). Nenhum e-mail
+leva dado da denúncia: só o tipo do aviso e o link do backoffice. O envio passa pela fila `notifications` e só sai para
+quem está ativo na hora do envio; o denunciante nunca recebe e-mail (D06). Em desenvolvimento os e-mails chegam no
+Mailpit (http://localhost:8025); nos testes, numa caixa em memória (`MAIL_TRANSPORT=memory`).
+
+| Variável                          | Para quê                                                                   |
+| --------------------------------- | -------------------------------------------------------------------------- |
+| `SMTP_HOST`, `SMTP_PORT`          | Servidor de e-mail da empresa                                              |
+| `SMTP_USER`, `SMTP_PASSWORD`      | Credencial do SMTP (opcional)                                              |
+| `SMTP_FROM`                       | Remetente (obrigatório em produção)                                        |
+| `SMTP_SECURE`, `SMTP_REQUIRE_TLS` | TLS direto (porta 465) ou STARTTLS exigido; `false` por padrão (Mailpit)   |
+| `BACKOFFICE_URL`                  | Link dos e-mails, só a raiz do backoffice (obrigatório em produção)        |
+| `NOTIFICATIONS_SLA_DIGEST_CRON`   | Horário do resumo diário (cron de 5 campos no fuso de São Paulo, ou `off`) |
+
 ## Scripts
 
 | Script                                                          | Faz                                                                     |

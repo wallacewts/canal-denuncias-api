@@ -87,7 +87,8 @@ de apuração".
 
 **Critérios de aceite**
 
-- [ ] Mensagem do denunciante gera notificação ao responsável, sem conteúdo.
+- [x] Mensagem do denunciante gera notificação ao responsável, sem conteúdo (feature 015; sem responsável, as
+      Gestoras sem bloqueio na denúncia).
 
 > Fora da feature 012: depende do NOT-02 (módulo de notificações vazio). A feature de notificações pode reagir ao
 > `MESSAGE_SENT` com ator denunciante; nunca levar o texto. Anexos em mensagem ficam com a ATT-02 (PTRK-03).

@@ -45,7 +45,9 @@ justificativa, aprovação de outra pessoa (four-eyes), janela curta e auditoria
 - [ ] Só para denúncia com `has_identity = true`.
 - [ ] No máximo um pedido `PENDING` por denúncia.
 - [ ] Justificativa de 50 a 2.000 caracteres, cifrada com a DEK da denúncia.
-- [ ] Notifica os DPOs quando NOT-02 estiver pronta.
+- [ ] Notifica os DPOs quando NOT-02 estiver pronta. NOT-02 pronta (feature 015): depois do commit do pedido,
+      `publishDomainEvent(..., DOMAIN_EVENTS.identityRevealRequested, { reportId, requestId, requestedById })`; na
+      decisão (IDV-04), `identityRevealDecided` com `decidedById`. Modelos e destinatários já existem.
 
 ### IDV-03 · Listar pedidos
 

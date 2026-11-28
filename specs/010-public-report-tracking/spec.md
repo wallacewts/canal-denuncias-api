@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-28
 
-**Status**: Draft (aguardando a decisão do usuário antes do implement)
+**Status**: Approved (decisões do usuário em 2026-11-28)
 
 **Input**: User description: "Próximo item do backlog: `docs/tarefas/08-public-tracking.md` (PUB-01 a PUB-04). Os
 critérios de aceite, inclusive as propostas do front já aprovadas (PUB-01: `expiresAt` e normalização da chave digitada;
@@ -43,8 +43,8 @@ encerramento do acesso no servidor.
   registro de IP, user-agent, cabeçalhos ou corpo; respostas `no-store`; erro de validação sem eco; erros de regra com
   código estável (D56). O proxy do portal remove `X-Forwarded-For`, `X-Real-IP`, `Forwarded` e `Cookie` (D38) e o portal
   guarda a credencial só em memória, enviando-a apenas em `/public/v1/me/*` (D39).
-- **Segredo da credencial**: a variável `REPORTER_TOKEN_SECRET` (no mínimo 32 bytes, diferente dos outros segredos) já é
-  exigida na inicialização desde a feature 001.
+- **Chaves de HMAC por finalidade (feature 006)**: `src/infra/auth/hmac-keys.ts` deriva uma chave por finalidade; esta
+  feature acrescenta duas finalidades (credencial do denunciante e contador por protocolo).
 
 **Fora do escopo**: mensagens do denunciante (MSG-01, MSG-02: enviar e ler; a tela do front também as chama), anexos em
 complementos (ATT), mudança de status pela equipe e preenchimento do prazo de resposta (CASE-01 a CASE-08), expurgo
@@ -54,9 +54,19 @@ complementos (ATT), mudança de status pela equipe e preenchimento do prazo de r
 
 ### Session 2026-11-28
 
-- Sem perguntas bloqueantes: as escolhas abertas foram resolvidas com padrões documentados em Assumptions e ficam
-  listadas para confirmação do usuário antes do implement (prazo de resposta gravado, status público de `ARCHIVED`,
-  números do limite de tentativas, inclusão da PUB-04 e o id da denúncia dentro da credencial).
+- Q1: status público de `ARCHIVED` sem desfecho? → A: `CLOSED` (com desfecho, `CONCLUDED`); o backlog é ajustado
+  (FR-012).
+- Q2: onde fica o prazo de resposta? → A: gravado em `reports.reply_due_at`, com regra de equivalência no banco; a
+  CASE-01 passa a preencher (FR-025). Junto, o banco passa a exigir desfecho em `CONCLUDED` (achado D1 do analyze).
+- Q3: números do limite? → A: 10 tentativas por protocolo a cada 15 minutos e 60 no total por minuto, sem bloqueio
+  progressivo; é a nova decisão sobre abuso que o princípio IX exige, restrita à rota de entrada (FR-020).
+- Q4: PUB-04 nesta feature? → A: sim (US5).
+- Q5: id da denúncia dentro da credencial? → A: não. A credencial passa a ser um **valor aleatório opaco** (256 bits ou
+  mais, base64url), guardado no servidor só como HMAC, com a denúncia associada, por 15 minutos e sem renovação: o id
+  (UUID v7) embute o horário exato do envio, e uma credencial vazada poderia ser cruzada com logs de rede (FR-006).
+- Analyze (2026-11-28): campos vazios ou só com espaços → 400 (I1); cabeçalhos iguais exceto `Date` e o identificador da
+  requisição (A1); o trabalho igual vale para pedidos que passam no limite e na validação (F1); medição de desempenho
+  fora do CI na validação final (S1).
 
 ## User Scenarios & Testing _(mandatory)_
 
@@ -84,7 +94,7 @@ malformado e denúncia expurgada e conferir respostas idênticas, tempos equival
    no cenário 1.
 3. **Given** um protocolo que não existe, uma chave errada para um protocolo existente, um protocolo fora do formato ou
    uma denúncia expurgada com a chave certa, **When** o acesso é pedido, **Then** a resposta é sempre o mesmo 401, com o
-   mesmo corpo e os mesmos cabeçalhos (exceto o identificador da requisição), e a trilha ganha um
+   mesmo corpo e os mesmos cabeçalhos (exceto `Date` e o identificador da requisição), e a trilha ganha um
    `REPORTER_ACCESS_DENIED` sem id de recurso e sem nada do que foi digitado.
 4. **Given** os quatro casos de recusa do cenário 3, **When** o tempo de resposta é medido em muitas tentativas,
    **Then** a diferença entre protocolo inexistente e chave errada fica dentro da mesma margem já usada para o login da
@@ -107,8 +117,8 @@ não serve para outra denúncia, não serve na área da equipe, e a sessão da e
 **Why this priority**: a credencial é o que separa uma denúncia da outra; sem a guarda, quem tem um acesso poderia ler
 outra denúncia ou entrar na área administrativa.
 
-**Independent Test**: abrir o acesso a duas denúncias e cruzar as credenciais; usar credencial expirada, adulterada,
-assinada com outro segredo, de outra audiência ou sem assinatura; usar a sessão da equipe nas rotas do denunciante e a
+**Independent Test**: abrir o acesso a duas denúncias e cruzar as credenciais; usar credencial expirada, encerrada,
+alterada em um caractere, inventada ou malformada; usar a sessão da equipe nas rotas do denunciante e a
 credencial do denunciante nas rotas da equipe.
 
 **Acceptance Scenarios**:
@@ -116,8 +126,8 @@ credencial do denunciante nas rotas da equipe.
 1. **Given** a credencial da denúncia A, **When** o andamento é consultado, **Then** a resposta é sempre da denúncia A,
    nunca da B, e não há como pedir outra denúncia (nenhum parâmetro de caminho ou de consulta).
 2. **Given** uma rota do acompanhamento, **When** ela é chamada sem o cabeçalho `Authorization: Bearer`, com esquema
-   diferente, com credencial expirada, adulterada, assinada com outro segredo, de outra audiência, sem assinatura ou com
-   algoritmo diferente do esperado, **Then** 401 genérico, igual em todos os casos.
+   diferente, com credencial expirada, encerrada, alterada em um caractere, inventada (no formato certo) ou fora do
+   formato, **Then** 401 genérico, igual em todos os casos.
 3. **Given** uma credencial válida de uma denúncia que foi expurgada depois da emissão, **When** uma rota do
    acompanhamento é chamada, **Then** 401 genérico.
 4. **Given** uma pessoa da equipe com sessão válida, **When** ela chama uma rota do acompanhamento só com o cookie de
@@ -209,7 +219,7 @@ navegador, para o caso de alguém ter copiado a credencial num computador compar
 o encerramento no servidor é uma camada a mais, não o fluxo principal.
 
 **Independent Test**: abrir o acesso, encerrar, usar a mesma credencial e receber 401; conferir que outra credencial da
-mesma denúncia continua valendo e que a marca de revogação some depois da expiração.
+mesma denúncia continua valendo e que nada da credencial encerrada fica guardado no servidor.
 
 **Acceptance Scenarios**:
 
@@ -217,11 +227,11 @@ mesma denúncia continua valendo e que a marca de revogação some depois da exp
    qualquer rota do acompanhamento com essa credencial responde 401.
 2. **Given** duas credenciais emitidas para a mesma denúncia, **When** uma é encerrada, **Then** a outra continua valendo
    até expirar.
-3. **Given** uma credencial encerrada, **When** o prazo original dela passa, **Then** a marca de revogação deixa de
-   existir (nada fica guardado além da validade da credencial).
+3. **Given** uma credencial encerrada, **When** o armazenamento é examinado, **Then** nada dela continua guardado
+   (o encerramento apaga; a expiração também apaga sozinha).
 4. **Given** um pedido de encerramento sem credencial ou com credencial inválida, **When** ele chega, **Then** 401.
-5. **Given** que o armazenamento das revogações está indisponível, **When** uma rota do acompanhamento é chamada,
-   **Then** erro genérico de indisponibilidade (nunca acesso concedido sem conferir a revogação).
+5. **Given** que o armazenamento das credenciais está indisponível, **When** uma rota do acompanhamento é chamada,
+   **Then** erro genérico de indisponibilidade (nunca acesso concedido sem conferir a credencial).
 
 ### Edge Cases
 
@@ -250,32 +260,34 @@ mesma denúncia continua valendo e que a marca de revogação some depois da exp
 **Abrir o acesso (PUB-01)**
 
 - **FR-001**: DEVE existir `POST /api/public/v1/tracking/sessions`, sem parâmetro de caminho nem de query, com corpo
-  exatamente `{ protocol, accessKey }` (textos limitados em tamanho; campo a mais, ausente ou de outro tipo → 400 sem
-  eco). Protocolo e chave NUNCA vão na URL.
+  exatamente `{ protocol, accessKey }` (textos limitados em tamanho, não vazios e não só de espaços; campo a mais,
+  ausente ou de outro tipo → 400 sem eco). Protocolo e chave NUNCA vão na URL.
 - **FR-002**: A chave recebida DEVE ser normalizada para a forma canônica (maiúsculas, sem hífens nem espaços) antes de
   verificar o hash argon2id; o protocolo DEVE ser normalizado do mesmo modo que o portal faz (maiúsculas, sem espaços, e
   com os hífens no formato `DV-XXXXX-XXXXX` quando tiver `DV` e 10 caracteres).
-- **FR-003**: Todo pedido de acesso que passe na validação DEVE fazer o mesmo trabalho, qualquer que seja o desfecho:
-  uma consulta pela denúncia do protocolo, uma verificação argon2id (contra o hash real ou contra um hash fictício com
-  os mesmos parâmetros, quando o protocolo não existe ou está fora do formato) e um registro na trilha.
+- **FR-003**: Todo pedido de acesso que passe no limite de tentativas e na validação DEVE fazer o mesmo trabalho,
+  qualquer que seja o desfecho: uma consulta pela denúncia do protocolo, uma verificação argon2id (contra o hash real ou
+  contra um hash fictício com os mesmos parâmetros, quando o protocolo não existe ou está fora do formato) e um registro
+  na trilha.
 - **FR-004**: Protocolo inexistente, protocolo fora do formato, chave errada e denúncia expurgada DEVEM responder o mesmo
-  401, com corpo e cabeçalhos iguais (exceto o identificador da requisição), e gravar `REPORTER_ACCESS_DENIED` sem id de
-  recurso e sem metadata (o protocolo tentado nunca é gravado).
+  401, com corpo e cabeçalhos iguais (exceto `Date` e o identificador da requisição), e gravar `REPORTER_ACCESS_DENIED`
+  sem id de recurso e sem metadata (o protocolo tentado nunca é gravado).
 - **FR-005**: O sucesso DEVE responder 200, sem cache, com exatamente `token` e `expiresAt`, e gravar
-  `REPORTER_ACCESS_GRANTED` com o id da denúncia, na mesma unidade de trabalho que decide o acesso.
-- **FR-006**: A credencial DEVE valer 15 minutos, sem renovação, só para aquela denúncia (`sub` = id da denúncia,
-  audiência `reporter`), assinada com o segredo próprio do denunciante (`REPORTER_TOKEN_SECRET`, 32 bytes ou mais), com
-  emissor, data de emissão, expiração e identificador único; o algoritmo é fixo e nunca "nenhum".
-- **FR-007**: `expiresAt` DEVE ser a data e hora ISO 8601 em UTC exatamente igual à expiração gravada na credencial,
-  para o front avisar antes de expirar sem ler a credencial.
+  `REPORTER_ACCESS_GRANTED` com o id da denúncia, na mesma unidade de trabalho que decide o acesso; a credencial só é
+  entregue depois de gravada a trilha.
+- **FR-006**: A credencial DEVE ser um valor aleatório opaco de pelo menos 256 bits, em base64url, sem nenhuma informação
+  da denúncia dentro dela. O servidor guarda só um HMAC da credencial (chave por finalidade), associado ao id da
+  denúncia, por 15 minutos, sem renovação; a credencial em claro nunca é gravada nem registrada.
+- **FR-007**: `expiresAt` DEVE ser a data e hora ISO 8601 em UTC do fim da validade (emissão + 15 minutos), para o front
+  avisar antes de expirar.
 
 **Guarda do denunciante (PUB-02)**
 
 - **FR-008**: As rotas `/api/public/v1/me/*` e o encerramento do acesso DEVEM exigir a credencial no cabeçalho
-  `Authorization: Bearer`; ausente, malformada, adulterada, de outro segredo, de outra audiência ou emissor, expirada,
-  com algoritmo diferente, revogada ou de denúncia inexistente ou expurgada → 401 genérico, igual em todos os casos.
-- **FR-009**: A guarda DEVE conferir, a cada requisição, que a denúncia da credencial existe e não foi expurgada e que a
-  credencial não foi revogada; o id da denúncia vem só da credencial, nunca da requisição.
+  `Authorization: Bearer`; ausente, de outro esquema, fora do formato, desconhecida, expirada, encerrada ou de denúncia
+  inexistente ou expurgada → 401 genérico, igual em todos os casos.
+- **FR-009**: A guarda DEVE conferir, a cada requisição, que a credencial ainda está guardada no servidor e que a
+  denúncia associada existe e não foi expurgada; o id da denúncia vem só do servidor, nunca da requisição.
 - **FR-010**: O cookie de sessão da equipe NÃO DEVE abrir rota do denunciante, e a credencial do denunciante NÃO DEVE
   abrir rota administrativa (que continua autenticando só pela sessão por cookie, D53).
 
@@ -284,7 +296,7 @@ mesma denúncia continua valendo e que a marca de revogação some depois da exp
 - **FR-011**: DEVE existir `GET /api/public/v1/me/report`, que devolve exatamente `status`, `outcome`, `replyDeadline`,
   `category` (`code`, `name`), `receivedOn`, `timeline` (lista de `{ on, status }`) e `canReply`, sem cache.
 - **FR-012**: O status público DEVE seguir o mapeamento do cenário 1 da US3 (com `ARCHIVED` → `CONCLUDED` se houver
-  desfecho, `CLOSED` se não houver); o status interno NUNCA aparece na resposta.
+  desfecho, `CLOSED` se não houver; Q1); o status interno NUNCA aparece na resposta.
 - **FR-013**: `outcome` DEVE vir só quando o status público for `CONCLUDED`, com os códigos do enum de desfecho; nos
   demais, nulo. Os rótulos em português ficam no front.
 - **FR-014**: `replyDeadline` DEVE ser a data (sem hora, D69) do prazo de resposta do denunciante gravado na denúncia,
@@ -304,7 +316,8 @@ mesma denúncia continua valendo e que a marca de revogação some depois da exp
 **Limite de tentativas (segurança da PUB-01)**
 
 - **FR-020**: A abertura do acesso DEVE ter limite de tentativas por protocolo (normalizado) e global, em janelas fixas,
-  com números configuráveis por ambiente, compartilhado entre instâncias.
+  sem bloqueio progressivo, com números configuráveis por ambiente (padrões: 10 por protocolo a cada 15 minutos e 60 no
+  total por minuto; Q3), compartilhado entre instâncias.
 - **FR-021**: A contagem NÃO DEVE usar IP, user-agent, cookie, cabeçalho ou qualquer dado que identifique a pessoa; a
   chave de contagem por protocolo DEVE ser derivada do protocolo por função de mão única com chave secreta (nunca o
   protocolo em claro).
@@ -314,60 +327,61 @@ mesma denúncia continua valendo e que a marca de revogação some depois da exp
 **Encerrar o acesso (PUB-04)**
 
 - **FR-023**: DEVE existir `DELETE /api/public/v1/tracking/sessions/current`, protegida pela guarda do denunciante, que
-  responde 204 e marca o identificador único da credencial como revogado até a expiração dela; depois disso, a mesma
-  credencial recebe 401.
-- **FR-024**: A marca de revogação NÃO DEVE guardar nada além do identificador aleatório da credencial e DEVE sumir
-  sozinha na expiração; armazenamento indisponível → erro genérico de indisponibilidade, nunca acesso sem conferência.
+  responde 204 e apaga do servidor a credencial usada; depois disso, a mesma credencial recebe 401.
+- **FR-024**: Armazenamento das credenciais indisponível → erro genérico de indisponibilidade (503) na abertura, na
+  guarda e no encerramento, nunca acesso sem conferência.
 
-**Prazo de resposta gravado (dependência da PUB-03)**
+**Regras do banco (dependências da PUB-03)**
 
-- **FR-025**: A denúncia DEVE guardar o prazo de resposta do denunciante como instante exato, preenchido só enquanto
-  estiver em `AWAITING_REPORTER` (regra também no banco); a PUB-03 só lê. Quem preenche e limpa é a transição de status
-  (CASE-01), com o cálculo de prazos da feature 008; até lá, só dados preparados nos testes usam o campo.
+- **FR-025**: A denúncia DEVE guardar o prazo de resposta do denunciante como instante exato, preenchido se, e somente
+  se, estiver em `AWAITING_REPORTER` (regra também no banco; Q2); a PUB-03 só lê. Quem preenche e limpa é a transição de
+  status (CASE-01), com o cálculo de prazos da feature 008; até lá, só dados preparados nos testes usam o campo. O banco
+  também DEVE exigir desfecho em toda denúncia `CONCLUDED`, para o mapeamento de `ARCHIVED` ser confiável.
 
 **Testes (princípio VII)**
 
 - **FR-026**: Testes escritos antes e falhando primeiro para: normalização de protocolo e chave; 401 idêntico nos quatro
-  casos de recusa; mesmo trabalho e tempo equivalente entre protocolo inexistente e chave errada; credencial (validade,
-  audiência, assinatura, algoritmo, revogação, denúncia expurgada, cruzamento entre denúncias, sessão da equipe e área
-  administrativa); cada status interno → status público, desfecho, prazo e `canReply`; linha do tempo; ausência de
-  status interno, horário e nome; trilha com IP e user-agent nulos mesmo com `X-Forwarded-For`; limite de tentativas sem
-  IP; encerramento; nada de protocolo, chave ou credencial em logs, trilha ou erros (inclusive com textos curtos).
+  casos de recusa; mesmo trabalho e tempo equivalente entre protocolo inexistente e chave errada; credencial (formato,
+  validade, encerramento, credencial inventada ou alterada, denúncia expurgada, cruzamento entre denúncias, sessão da
+  equipe e área administrativa); cada status interno → status público, desfecho, prazo e `canReply`; linha do tempo;
+  ausência de status interno, horário e nome; trilha com IP e user-agent nulos mesmo com `X-Forwarded-For`; limite de
+  tentativas sem IP; encerramento; nada de protocolo, chave ou credencial em logs, trilha, erros ou chaves do
+  armazenamento (inclusive com textos curtos).
 
 ### Privacy & Security _(mandatory)_
 
-- **Personal or sensitive data handled**: protocolo e chave digitados (credencial do denunciante; a chave só em memória,
-  durante a verificação), a credencial emitida (só em memória no portal e no cabeçalho das rotas do denunciante), status,
-  desfecho, categoria e datas da denúncia (metadados já em claro). Nenhum conteúdo do relato é lido ou decifrado.
-- **Anonymity impact**: quatro rotas públicas (`POST /tracking/sessions`, `DELETE /tracking/sessions/current`,
-  `GET /me/report` e a guarda de `/me/*`), sem parâmetro de caminho nem query, sem cookie lido ou emitido; protocolo e
+- **Personal or sensitive data handled**: protocolo e chave digitados (a chave só em memória, durante a verificação), a
+  credencial emitida (só em memória no portal e no cabeçalho das rotas do denunciante; no servidor, só o HMAC dela),
+  status, desfecho, categoria e datas da denúncia (metadados já em claro). Nenhum conteúdo do relato é lido ou decifrado.
+- **Anonymity impact**: três rotas públicas (`POST /tracking/sessions`, `DELETE /tracking/sessions/current`,
+  `GET /me/report`) e a guarda de `/me/*`, sem parâmetro de caminho nem query, sem cookie lido ou emitido; protocolo e
   chave só no corpo, a credencial só no cabeçalho `Authorization`. Nenhum IP, user-agent, cabeçalho, cookie ou
   fingerprint em log, banco, trilha ou contador de tentativas: o limite conta por protocolo derivado com chave secreta e
   no total, nunca por pessoa. Respostas idênticas e de mesmo custo para protocolo inexistente, chave errada e denúncia
-  expurgada (nenhum oráculo de existência). A trilha guarda o horário exato dos acessos concedidos (D25), com ator
-  denunciante e sem IP. A credencial carrega o id da denúncia (UUID v7, que embute o instante de criação): fica só no
-  navegador do próprio denunciante, em memória (D39), e nunca em log.
+  expurgada (nenhum oráculo de existência). A credencial é opaca: não carrega o id da denúncia nem horário, então uma
+  credencial vazada não pode ser cruzada com logs de rede pelo instante do envio. A trilha guarda o horário exato dos
+  acessos concedidos (D25), com ator denunciante e sem IP.
 - **Encryption**: nada é cifrado ou decifrado nesta feature. A chave do denunciante é conferida por argon2id (hash
-  irreversível, D67); a credencial é assinada (não cifrada) com segredo próprio, distinto do segredo da sessão da equipe.
+  irreversível, D67); a credencial é guardada no servidor só como HMAC-SHA-256 com chave por finalidade.
 - **Access**: sem conta (D05, D16). Abrir o acesso exige protocolo e chave; as rotas do denunciante exigem a credencial
   daquela denúncia e só alcançam ela. A credencial não abre a área administrativa, e a sessão da equipe não abre a área
   do denunciante.
 - **Audit events**: `REPORTER_ACCESS_GRANTED` (id da denúncia), `REPORTER_ACCESS_DENIED` (sem recurso, sem metadata),
   `REPORTER_REPORT_VIEWED` (id da denúncia), todos com ator denunciante, IP e user-agent nulos, sem metadata. O 429 e o
-  encerramento do acesso não geram registro.
-- **Retention**: a credencial não é guardada no servidor; a marca de revogação vive até a expiração (no máximo 15
-  minutos); contadores de tentativa vivem até o fim da janela. Denúncia expurgada recusa o acesso (401 genérico). O
+  encerramento do acesso não geram registro. Com o limite global de 60 por minuto, um ataque contínuo grava no máximo
+  cerca de 86 mil `REPORTER_ACCESS_DENIED` por dia (risco aceito: a trilha é permanente por 5 anos, D49).
+- **Retention**: a credencial (como HMAC) e o id da denúncia associado vivem no máximo 15 minutos no servidor, ou até o
+  encerramento; contadores de tentativa vivem até o fim da janela. Denúncia expurgada recusa o acesso (401 genérico). O
   prazo de resposta gravado segue a retenção dos metadados da denúncia.
 
 ### Key Entities
 
-- **Credencial do denunciante**: prova de acesso de curta duração a uma denúncia (denúncia, audiência, emissão,
-  expiração, identificador único). Não é guardada no servidor.
-- **Marca de revogação**: identificador único de uma credencial encerrada, com vida até a expiração dela.
+- **Credencial do denunciante**: valor aleatório opaco de curta duração. No servidor, só o HMAC dela, associado à
+  denúncia, com validade de 15 minutos.
 - **Contador de tentativas**: contagem por protocolo derivado e contagem global, por janela fixa.
 - **Andamento público**: projeção da denúncia para o denunciante (status público, desfecho, prazo, categoria,
   recebimento, linha do tempo, `canReply`).
-- **Denúncia** (existe): ganha o prazo de resposta do denunciante gravado.
+- **Denúncia** (existe): ganha o prazo de resposta do denunciante gravado e a exigência de desfecho em `CONCLUDED`.
 - **Histórico de status** (existe): fonte da linha do tempo.
 
 ## Success Criteria _(mandatory)_
@@ -377,46 +391,41 @@ mesma denúncia continua valendo e que a marca de revogação some depois da exp
 - **SC-001**: As respostas reais de abertura do acesso e de andamento passam, sem mudança, nos validadores do front
   (`toAccessGrant`, `toTrackingReport`, com chaves exatas) em 100% dos casos testados.
 - **SC-002**: Em 100% das recusas testadas (protocolo inexistente, chave errada, protocolo malformado, denúncia
-  expurgada), status, corpo (sem o identificador da requisição) e cabeçalhos são idênticos.
+  expurgada), status, corpo (sem o identificador da requisição) e cabeçalhos (exceto `Date` e o identificador da
+  requisição) são idênticos.
 - **SC-003**: A diferença das medianas de tempo entre protocolo inexistente e chave errada fica abaixo de 10% em
   medição isolada, como no teste de tempo do login da equipe.
 - **SC-004**: Em 100% das tentativas testadas (inclusive com `X-Forwarded-For`, `User-Agent` e `Cookie`), nem logs, nem
-  trilha, nem banco, nem contadores guardam IP, user-agent, cabeçalho, cookie, protocolo ou chave digitados, ou a
-  credencial; nenhuma resposta emite cookie.
+  trilha, nem banco, nem armazenamento de credenciais e contadores guardam IP, user-agent, cabeçalho, cookie, protocolo
+  ou chave digitados, ou a credencial em claro; nenhuma resposta emite cookie.
 - **SC-005**: Para os 7 status internos (e `ARCHIVED` com e sem desfecho), o status público, o desfecho, o prazo e o
   `canReply` batem com o mapeamento em 100% dos casos, e nenhum status interno ou horário aparece na resposta.
-- **SC-006**: 100% das credenciais cruzadas, expiradas, adulteradas, revogadas, de denúncia expurgada ou de outra
-  audiência são recusadas com o mesmo 401; nenhuma abre rota administrativa.
+- **SC-006**: 100% das credenciais cruzadas, expiradas, encerradas, inventadas, alteradas, fora do formato ou de
+  denúncia expurgada são recusadas com o mesmo 401; nenhuma abre rota administrativa.
 - **SC-007**: O limite por protocolo bloqueia exatamente na tentativa N+1 e o global na M+1, igualmente para protocolo
   existente e inexistente, em 100% das execuções.
 - **SC-008**: O denunciante abre o acesso em até 1 segundo em 95% dos pedidos e vê o andamento em até 1 segundo, no
-  ambiente de referência (medido fora do CI).
+  ambiente de referência (medido fora do CI, na validação final).
 
 ## Assumptions
 
-- **Status 200 na abertura do acesso**: a credencial não cria registro no servidor, e o simulador do front já responde
-  200; o front aceita qualquer 2xx.
-- **`ARCHIVED` sem desfecho → `CLOSED`**: o backlog mapeia `ARCHIVED` sempre para `CONCLUDED`, mas uma denúncia
-  arquivada a partir de `INVALID` não tem desfecho e apareceria como "Concluída" sem desfecho. Proposta: `ARCHIVED` herda
-  o status público anterior (`CONCLUDED` com desfecho, `CLOSED` sem); o banco já garante desfecho só em `CONCLUDED` e
-  `ARCHIVED`. A confirmar com o usuário; o backlog é ajustado se aceito.
-- **Prazo de resposta gravado**: hoje nenhuma coluna guarda o prazo de resposta do denunciante (o `computeDeadlines`
-  calcula, mas nada grava). Calcular na leitura a partir do histórico e do parâmetro atual faria o prazo mudar quando o
-  parâmetro mudasse, contra a regra de prazo gravado da feature 008. Proposta: a denúncia ganha o campo agora, com regra
-  no banco (preenchido se, e somente se, `AWAITING_REPORTER`); a CASE-01 passa a preencher e limpar. A confirmar.
-- **Limite de tentativas**: o backlog da PUB-01 não pede limite, mas o pedido da feature pede, e a regra atual de
-  "rota de entrada passa pelo limite por IP do login" não pode valer aqui (princípio I). Padrões propostos: 10
-  tentativas por protocolo a cada 15 minutos e 300 tentativas no total por minuto, configuráveis por ambiente; nenhuma
-  progressão de bloqueio (para um atacante que conheça um protocolo não conseguir trancar o denunciante por horas). Não
-  é proteção contra spam no envio (D15 continua fora do escopo).
-- **PUB-04 incluída**: é marco Produção, mas a dependência (Redis, TRV-05) já existe e o custo é pequeno; o front ainda
-  não chama o encerramento no servidor (PACC-04 fora do escopo do front) e pode adotar depois sem quebra. A confirmar.
-- **Id da denúncia na credencial**: o backlog fixa `sub` = id da denúncia. O id é UUID v7 e embute o instante de
-  criação com milissegundos, mais preciso que a data que o denunciante vê. A credencial fica só na memória do navegador
-  do próprio denunciante e nunca em log; aceito como risco baixo, a confirmar.
+- **Status 200 na abertura do acesso**: o simulador do front já responde 200; o front aceita qualquer 2xx.
+- **`ARCHIVED` sem desfecho → `CLOSED`** (Q1): o backlog mapeava `ARCHIVED` sempre para `CONCLUDED`, mas uma denúncia
+  arquivada a partir de `INVALID` não tem desfecho. `ARCHIVED` herda o status público anterior; o banco passa a exigir
+  desfecho em `CONCLUDED` (não havia dado que violasse a regra no banco de desenvolvimento em 2026-11-28).
+- **Prazo de resposta gravado** (Q2): calcular na leitura faria o prazo mudar com o parâmetro, contra a regra de prazo
+  gravado da feature 008. A CASE-01 passa a preencher e limpar o campo.
+- **Limite de tentativas** (Q3): o backlog da PUB-01 não pedia limite; a regra "rota de entrada passa pelo limite por IP
+  do login" não pode valer aqui (princípio I). Sem progressão de bloqueio, para quem conhece um protocolo não trancar o
+  denunciante por horas. É a nova decisão sobre abuso que o princípio IX exige, restrita à rota de entrada; spam no envio
+  continua fora (D15).
+- **PUB-04 incluída** (Q4): o front ainda não chama o encerramento no servidor (PACC-04 fora do escopo dele) e pode
+  adotar depois sem quebra.
+- **Credencial opaca** (Q5): substitui o token assinado do backlog (`sub`, audiência, segredo próprio). O segredo
+  `REPORTER_TOKEN_SECRET` deixa de existir; o HMAC usa as chaves por finalidade já existentes.
 - **Mensagens fora**: a tela do front chama também `GET`/`POST /me/messages` (MSG-01, MSG-02); até a feature de
   mensagens, essas rotas não existem na API e a integração real do front fica parcial.
 - **Sem ação nova na trilha**: o encerramento do acesso e o 429 não são auditados (não leem nem escrevem dado sensível);
   as três ações do denunciante já estão no catálogo, sem metadata.
-- **Relógio**: emissão e expiração da credencial usam o relógio das denúncias (`REPORTS_CLOCK`) para os testes
-  controlarem o tempo.
+- **Relógio**: `expiresAt` usa o relógio das denúncias (`REPORTS_CLOCK`); a validade real é a do armazenamento, com a
+  mesma duração.

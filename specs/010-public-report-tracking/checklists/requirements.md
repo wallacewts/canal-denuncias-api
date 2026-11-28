@@ -34,7 +34,8 @@
 - Iteração 1 (2026-11-28): 16/16 itens ok. Nenhum marcador [NEEDS CLARIFICATION]: as cinco escolhas abertas (prazo de
   resposta gravado, `ARCHIVED` sem desfecho, números do limite, inclusão da PUB-04, id da denúncia na credencial) têm
   padrão documentado em Assumptions e vão para confirmação do usuário no relatório, antes do implement.
-- Rotas, nomes de campos, códigos públicos, ações da trilha, status HTTP, `Authorization: Bearer`, `REPORTER_TOKEN_SECRET`
-  e argon2id são o vocabulário fixado pelo backlog (PUB-01 a PUB-04), pela constituição, pelo ADR e pelo contrato que o
+- Rotas, nomes de campos, códigos públicos, ações da trilha, status HTTP, `Authorization: Bearer` e argon2id são o vocabulário fixado pelo backlog (PUB-01 a PUB-04), pela constituição, pelo ADR e pelo contrato que o
   front já implementou, não escolha de implementação desta spec.
+- Iteração 2 (2026-11-28): respostas do usuário Q1 a Q5 (credencial opaca, `ARCHIVED` → `CLOSED`, limites 10/15 min e
+  60/min, PUB-04 incluída, `reply_due_at` e desfecho obrigatório) e correções do analyze (I1, A1, F1, S1). 16/16 itens ok.
 - Itens marcados incompletos exigem atualização do spec antes de `/speckit-clarify` ou `/speckit-plan`.

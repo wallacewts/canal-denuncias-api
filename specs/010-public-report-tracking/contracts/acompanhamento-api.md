@@ -10,45 +10,46 @@ registrado. Toda resposta `Cache-Control: no-store`. Erros no formato `ApiError`
 **Corpo** (`strictObject`; campo a mais → 400):
 
 ```text
-{ protocol: string,    // 1–40 caracteres, como digitado (normalizado no servidor)
-  accessKey: string }  // 1–80 caracteres, como digitada (forma canônica no servidor)
+{ protocol: string,    // 1–40 caracteres, não só espaços, como digitado (normalizado no servidor)
+  accessKey: string }  // 1–80 caracteres, não só espaços, como digitada (forma canônica no servidor)
 ```
 
 Normalização: protocolo em maiúsculas, sem espaços e hífens, reformatado para `DV-XXXXX-XXXXX` quando tiver `DV` + 10
-caracteres; chave em maiúsculas, sem hífens nem espaços (`canonicalAccessKey`, D67). Caracteres ambíguos não são
-trocados.
+caracteres; chave em maiúsculas, sem hífens nem espaços (D67). Caracteres ambíguos não são trocados.
 
 **200**:
 
 ```json
-{ "token": "<JWT>", "expiresAt": "2026-11-28T14:15:00.000Z" }
+{ "token": "q3V9yJ1x…(43 caracteres base64url)", "expiresAt": "2026-11-28T14:15:00.000Z" }
 ```
 
-- `token`: credencial de 15 minutos, só desta denúncia (D74). O portal guarda só em memória (D39).
-- `expiresAt`: ISO 8601 em UTC, igual ao `exp` da credencial. Nenhum outro campo. Passa no `toAccessGrant` do portal.
+- `token`: credencial opaca (256 bits, `^[A-Za-z0-9_-]{43}$`), válida por 15 minutos, sem renovação, só desta denúncia
+  (D74). Não carrega nenhuma informação; o portal guarda só em memória (D39).
+- `expiresAt`: ISO 8601 em UTC, fim da validade. Nenhum outro campo. Passa no `toAccessGrant` do portal.
 
 **Erros**:
 
-| Status | Quando                                                                                              | Corpo                                                  |
-| ------ | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| 400    | corpo não é objeto, campo a mais ou ausente, tipo errado, texto vazio ou acima do tamanho           | lista `{ path, code, message }`, sem valores           |
-| 401    | protocolo inexistente, protocolo fora do formato, chave errada ou denúncia expurgada (sempre igual) | `message: "Protocolo ou chave inválidos."`, sem `code` |
-| 429    | limite por protocolo ou global estourado (igual para protocolo existente ou não)                    | `code: "TOO_MANY_ATTEMPTS"`, cabeçalho `Retry-After`   |
-| 500    | falha ao gravar a trilha                                                                            | genérico, com `requestId`; nenhuma credencial          |
-| 503    | Redis indisponível no limite                                                                        | genérico                                               |
+| Status | Quando                                                                                          | Corpo                                                                     |
+| ------ | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| 400    | corpo não é objeto, campo a mais ou ausente, tipo errado, vazio, só espaços ou acima do tamanho | lista `{ path, code, message }`, sem valores                              |
+| 401    | protocolo inexistente, fora do formato, chave errada ou denúncia expurgada (sempre igual)       | `code: "INVALID_CREDENTIALS"`, `message: "Protocolo ou chave inválidos."` |
+| 429    | limite por protocolo (10/15 min) ou global (60/min), igual para protocolo existente ou não      | `code: "TOO_MANY_ATTEMPTS"`, cabeçalho `Retry-After` (segundos)           |
+| 500    | falha ao gravar a trilha                                                                        | genérico, com `requestId`; nenhuma credencial                             |
+| 503    | Redis indisponível (limite ou gravação da credencial)                                           | `code: "SERVICE_UNAVAILABLE"`                                             |
 
-Tempo e trabalho iguais em todo 401 (D75). **Trilha**: `REPORTER_ACCESS_GRANTED` (`REPORT`, id) no sucesso;
-`REPORTER_ACCESS_DENIED` (sem recurso) em todo 401; nada no 400 e no 429. Ator `REPORTER`, IP e UA nulos, sem metadata.
+Em todo 401: mesmo corpo (sem `requestId`), mesmos cabeçalhos (exceto `Date` e o identificador da requisição), mesmo
+trabalho (D75). **Trilha**: `REPORTER_ACCESS_GRANTED` (`REPORT`, id) no sucesso; `REPORTER_ACCESS_DENIED` (sem id) em
+todo 401; nada no 400 e no 429. Ator `REPORTER`, IP e UA nulos, sem metadata.
 
 ## Guarda do denunciante (PUB-02)
 
 Rotas: `GET /api/public/v1/me/report` e `DELETE /api/public/v1/tracking/sessions/current` (e as futuras `/me/*`).
+Esquema OpenAPI `reporter` (`http`, `bearer`, `bearerFormat: opaque`).
 
 - Cabeçalho obrigatório `Authorization: Bearer <token>`. Cookie ignorado.
-- 401 genérico, igual em todos os casos (`message: "Acesso não autorizado."`): sem cabeçalho, outro esquema, assinatura
-  inválida, outro segredo, `alg` diferente de HS256 ou `none`, `typ`, `iss` ou `aud` diferentes, sem `sub`/`exp`/`iat`/
-  `jti`, `sub` que não é UUID, expirada, revogada, denúncia inexistente ou expurgada.
-- 503 genérico com Redis indisponível (revogação não conferida).
+- 401 genérico, igual em todos os casos (`code: "REPORTER_UNAUTHORIZED"`, `message: "Acesso não autorizado."`): sem
+  cabeçalho, outro esquema, token fora do formato, desconhecido, expirado, encerrado, denúncia inexistente ou expurgada.
+- 503 `SERVICE_UNAVAILABLE` com Redis indisponível.
 - A credencial não abre nenhuma rota `/api/admin/*` (401 como sem identidade); a sessão da equipe não abre esta guarda.
 
 ## `GET /api/public/v1/me/report` (PUB-03)
@@ -72,7 +73,7 @@ Rotas: `GET /api/public/v1/me/report` e `DELETE /api/public/v1/tracking/sessions
 ```
 
 - `status`: `RECEIVED` | `IN_REVIEW` | `AWAITING_REPORTER` | `CLOSED` | `CONCLUDED` (mapeamento em
-  [data-model.md](../data-model.md), D77).
+  [data-model.md](../data-model.md), D77; `ARCHIVED` sem desfecho → `CLOSED`).
 - `outcome`: `SUBSTANTIATED` | `PARTIALLY_SUBSTANTIATED` | `UNSUBSTANTIATED` só em `CONCLUDED`; senão `null`.
 - `replyDeadline`: `AAAA-MM-DD` só em `AWAITING_REPORTER`; senão `null`.
 - `receivedOn`, `timeline[].on`: `AAAA-MM-DD` em `America/Sao_Paulo` (D69). Nenhum horário na resposta.
@@ -85,18 +86,19 @@ Rotas: `GET /api/public/v1/me/report` e `DELETE /api/public/v1/tracking/sessions
 
 ## `DELETE /api/public/v1/tracking/sessions/current` (PUB-04)
 
-- Guarda do denunciante. **204** sem corpo; a credencial usada passa a receber 401 até expirar (as outras credenciais da
-  mesma denúncia continuam valendo).
+- Guarda do denunciante. **204** sem corpo; a credencial usada é apagada do servidor e passa a receber 401 (outras
+  credenciais da mesma denúncia continuam até expirar).
 - Erros: 401 (guarda), 503 (Redis). Sem trilha.
 
 ## Diferenças em relação ao simulador do front (`tools/mock-api/server.mjs`)
 
-| Ponto                         | Simulador               | API                                                                              |
-| ----------------------------- | ----------------------- | -------------------------------------------------------------------------------- |
-| Status do sucesso da abertura | 200                     | 200 (igual)                                                                      |
-| Corpo de 401/429              | `ApiError` genérico     | `ApiError` com mensagem fixa; 429 com `code` `TOO_MANY_ATTEMPTS` e `Retry-After` |
-| `ARCHIVED` sem desfecho       | não simulado            | `CLOSED` (proposta D77; o backlog dizia `CONCLUDED`)                             |
-| Linha do tempo                | 1 ou 2 entradas fixas   | derivada do histórico, sem repetição consecutiva                                 |
-| Encerramento no servidor      | não existe              | `DELETE /tracking/sessions/current` (o front pode adotar depois)                 |
-| `GET`/`POST /me/messages`     | simulados               | **ainda não existem** (MSG-01, MSG-02, feature de mensagens)                     |
-| Credencial                    | `SIMULADA.<sessão>.<n>` | JWT opaco para o front (o portal não lê o conteúdo)                              |
+| Ponto                         | Simulador               | API                                                              |
+| ----------------------------- | ----------------------- | ---------------------------------------------------------------- |
+| Status do sucesso da abertura | 200                     | 200 (igual)                                                      |
+| Credencial                    | `SIMULADA.<sessão>.<n>` | opaca, 43 caracteres base64url (o portal não lê o conteúdo)      |
+| Corpo de 401/429              | `ApiError` genérico     | `ApiError` com `code`; 429 com `Retry-After`                     |
+| `ARCHIVED` sem desfecho       | não simulado            | `CLOSED`                                                         |
+| Linha do tempo                | 1 ou 2 entradas fixas   | derivada do histórico, sem repetição consecutiva                 |
+| Encerramento no servidor      | não existe              | `DELETE /tracking/sessions/current` (o front pode adotar depois) |
+| `GET`/`POST /me/messages`     | simulados               | **ainda não existem** (MSG-01, MSG-02)                           |
+| Redis fora                    | não simulado            | 503 `SERVICE_UNAVAILABLE` (o front mostra o erro padrão)         |

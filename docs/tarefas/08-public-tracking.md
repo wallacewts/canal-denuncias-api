@@ -22,11 +22,15 @@ porta de entrada para mensagens e anexos.
       hash argon2id, porque o portal envia a chave como digitada (feature 009, Q2).
 - [ ] Protocolo inexistente também verifica um hash fictício, para o tempo de resposta ser igual ao de chave errada.
 - [ ] Erro sempre 401 genérico, inclusive para denúncia expurgada.
-- [ ] Sucesso devolve um token de 15 minutos, válido só para aquela denúncia (`sub` = id da denúncia, audiência
-      `reporter`), assinado com segredo próprio de 32 bytes ou mais. O token vai no corpo e o portal guarda só em
+- [ ] Sucesso devolve uma credencial opaca de 15 minutos, sem renovação, válida só para aquela denúncia: valor
+      aleatório de 256 bits em base64url, sem nenhuma informação dentro; no servidor (Redis) fica só o HMAC dela
+      apontando para o id da denúncia. Substitui o token assinado com `sub` = id da denúncia (o UUID v7 embute o
+      horário do envio; decisão do usuário em 2026-11-28, D74). A credencial vai no corpo e o portal guarda só em
       memória.
+- [ ] Limite de tentativas sem IP nem dado da pessoa: 10 por protocolo a cada 15 minutos e 60 no total por minuto,
+      429 `TOO_MANY_ATTEMPTS` com `Retry-After` (D76).
 - [ ] A resposta de sucesso traz, junto do token, `expiresAt`: data e hora ISO 8601 (UTC) da expiração da credencial
-      (15 minutos depois da emissão), para o front avisar antes de expirar sem ler o conteúdo do token. Proposta vinda
+      (15 minutos depois da emissão), para o front avisar antes de expirar. Proposta vinda
       do plano da feature 003 do web, aprovada em 2026-11-28.
 - [ ] Teste: o token de uma denúncia não acessa outra.
 
@@ -37,7 +41,7 @@ porta de entrada para mensagens e anexos.
 **Critérios de aceite**
 
 - [ ] Rotas `/api/public/v1/me/*` exigem o token do denunciante no cabeçalho `Authorization: Bearer`.
-- [ ] Recusa token expirado, de outra audiência ou de denúncia expurgada (401).
+- [ ] Recusa credencial desconhecida, expirada, encerrada ou de denúncia expurgada (401).
 - [ ] Token de usuário da equipe não serve aqui, e token de denunciante não serve nas rotas administrativas.
 
 ### PUB-03 · Consultar andamento
@@ -51,7 +55,8 @@ porta de entrada para mensagens e anexos.
 
 - [ ] A resposta devolve o status público em **código**, mapeado a partir do status interno: `RECEIVED` → `RECEIVED`;
       `IN_TRIAGE` e `UNDER_INVESTIGATION` → `IN_REVIEW`; `AWAITING_REPORTER` → `AWAITING_REPORTER` (com o prazo de
-      resposta, só a data); `INVALID` → `CLOSED`; `CONCLUDED` e `ARCHIVED` → `CONCLUDED`. Os rótulos em português
+      resposta, só a data); `INVALID` → `CLOSED`; `CONCLUDED` → `CONCLUDED`; `ARCHIVED` → `CONCLUDED` com desfecho e `CLOSED` sem (arquivada a
+      partir de `INVALID`; decisão do usuário em 2026-11-28, D77). Os rótulos em português
       ("Recebida", "Em análise", "Aguardando sua resposta", "Encerrada", "Concluída") ficam no front, que não recebe
       nem copia o status interno (proposta do plano da feature 003 do front, aprovada em 2026-11-28).
 - [ ] O desfecho vem em código, com os valores do enum de outcome (`SUBSTANTIATED`, `PARTIALLY_SUBSTANTIATED`,
@@ -68,11 +73,11 @@ porta de entrada para mensagens e anexos.
 
 ### PUB-04 · Encerrar o acesso
 
-**Estimativa:** P · **Marco:** Produção · **Depende de:** PUB-01, TRV-05
+**Estimativa:** P · **Marco:** Produção (entregue na feature 010) · **Depende de:** PUB-01, TRV-05
 
 - **Endpoints:** `DELETE /api/public/v1/tracking/sessions/current`.
 
 **Critérios de aceite**
 
-- [ ] O token entra numa lista de revogados no Redis até expirar.
+- [ ] A credencial é apagada do Redis (D79).
 - [ ] Depois de encerrar, o mesmo token recebe 401.

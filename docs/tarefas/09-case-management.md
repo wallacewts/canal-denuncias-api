@@ -32,6 +32,9 @@ histórico.
 - [ ] Na mesma transação: atualiza status, `due_at` (CAT-04), `closed_at` e `retention_until` (RET-01) quando encerra,
       grava `report_status_history` (justificativa cifrada com a DEK da denúncia) e grava a auditoria.
 - [ ] A CHECK `report_outcome_only_when_closed` é respeitada: desfecho só em `CONCLUDED`.
+- [ ] Ao entrar em `AWAITING_REPORTER`, grava `reports.reply_due_at` com `computeDeadlines(...).reporterReplyDueAt` no
+      mesmo `UPDATE`; ao sair, volta a nulo (CHECK `CHK_reports_reply_due_at_awaiting`, D78). Concluir exige desfecho
+      (CHECK `CHK_reports_concluded_has_outcome`, D78).
 
 ### CASE-02 · Endpoint de transição
 
@@ -115,5 +118,6 @@ histórico.
 
 **Critérios de aceite**
 
-- [ ] Job diário marca as denúncias em `AWAITING_REPORTER` com prazo vencido, para aparecerem no filtro de vencidas.
+- [ ] Job diário marca as denúncias em `AWAITING_REPORTER` com prazo vencido (`reply_due_at`, D78), para aparecerem no
+      filtro de vencidas.
 - [ ] Não muda status sozinho: quem encerra por falta de resposta é a equipe.

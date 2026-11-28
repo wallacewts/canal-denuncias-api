@@ -175,3 +175,51 @@ export async function auditRows(t: CaseApp, actions: string[]): Promise<AuditRow
     [actions],
   )) as AuditRow[];
 }
+
+type Who = { cookie: string };
+
+export const requestReveal = (
+  t: CaseApp,
+  who: Who,
+  reportId: string,
+  body: unknown = { justification: JUSTIFICATION },
+) =>
+  request(t.app.getHttpServer())
+    .post(`/api/admin/v1/reports/${reportId}/identity-reveal-requests`)
+    .set('Cookie', who.cookie)
+    .send(body as object);
+
+export const reportRequests = (t: CaseApp, who: Who, reportId: string) =>
+  request(t.app.getHttpServer())
+    .get(`/api/admin/v1/reports/${reportId}/identity-reveal-requests`)
+    .set('Cookie', who.cookie);
+
+export const dpoQueue = (t: CaseApp, who: Who, query = '') =>
+  request(t.app.getHttpServer()).get(`${REVEAL_REQUESTS}${query}`).set('Cookie', who.cookie);
+
+export const decide = (t: CaseApp, who: Who, requestId: string, decision: 'approval' | 'rejection') =>
+  request(t.app.getHttpServer()).post(`${REVEAL_REQUESTS}/${requestId}/${decision}`).set('Cookie', who.cookie);
+
+export const revealIdentity = (t: CaseApp, who: Who, requestId: string) =>
+  request(t.app.getHttpServer()).get(`${REVEAL_REQUESTS}/${requestId}/identity`).set('Cookie', who.cookie);
+
+export interface RequestRow {
+  id: string;
+  report_id: string;
+  requested_by_id: string;
+  status: string;
+  decided_by_id: string | null;
+  decided_at: Date | null;
+  expires_at: Date | null;
+  justification_enc: Buffer;
+}
+
+export async function requestRow(t: CaseApp, id: string): Promise<RequestRow> {
+  const [row] = (await t.ds.query(
+    `SELECT id::text, report_id::text, requested_by_id::text, status::text, decided_by_id::text, decided_at,
+            expires_at, justification_enc
+       FROM identity_reveal_requests WHERE id = $1`,
+    [id],
+  )) as RequestRow[];
+  return row;
+}

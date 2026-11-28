@@ -2,6 +2,8 @@
 # Somente desenvolvimento: habilita o Transit, cria as 3 KEKs do sistema e os AppRoles da API e de manutenção,
 # com IDs fixos.
 # Em produção o Vault roda em modo servidor, com unseal por Shamir e as políticas de CRYPTO-07.
+# Idempotente: cria só o que falta e nunca recria KEK existente. Usado pelo docker-compose.yml (Vault -dev), pelo CI
+# e pelo docker/vault/dev-init.sh (Vault persistente do docker-compose.dev.yml, D72).
 set -eu
 
 vault secrets list | grep -q '^transit/' || vault secrets enable transit

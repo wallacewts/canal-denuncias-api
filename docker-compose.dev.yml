@@ -1,0 +1,234 @@
+# Ambiente de DESENVOLVIMENTO com hot reload (D72). Senhas e tokens abaixo são só para uso local.
+#
+# Projeto Compose próprio (`canal-denuncias-dev`): volumes e rede separados do docker-compose.yml, que continua como
+# está (infraestrutura para rodar a API no host e o perfil `app` com a imagem de produção). Os dois usam as mesmas
+# portas no host, então rode um de cada vez. Atalhos no package.json (`npm run dev:*`); guia no README, seção
+# "Desenvolvimento".
+#
+#   npm run dev:up                     -> Postgres, Vault persistente, Redis, S3, Mailpit, migrations e API em watch
+#   docker compose -f docker-compose.dev.yml --profile av up -d   -> + ClamAV
+#
+# O Vault daqui NÃO é o `server -dev`: guarda as chaves no volume vault-data e se abre sozinho a cada subida (chave de
+# unseal no volume vault-keys, só de dev). `down -v` apaga as KEKs e deixa os campos cifrados do banco ilegíveis.
+name: canal-denuncias-dev
+
+x-api-env: &api-env
+  NODE_ENV: development
+  PORT: 3000
+  LOG_LEVEL: debug
+  CORS_ORIGINS: http://localhost:4200,http://localhost:4300
+  DATABASE_URL: postgres://app_runtime:dev_runtime_pw@postgres:5432/canal_denuncias
+  DATABASE_MIGRATOR_URL: postgres://app_migrator:dev_migrator_pw@postgres:5432/canal_denuncias
+  DATABASE_AUDIT_MAINTENANCE_URL: postgres://app_audit_maintenance:dev_audit_maintenance_pw@postgres:5432/canal_denuncias
+  DATABASE_SSL: 'false'
+  REDIS_URL: redis://redis:6379
+  VAULT_ADDR: http://vault:8200
+  VAULT_TIMEOUT_MS: 2000
+  # A API usa o AppRole de dev (política real, como em produção). O valor vazio também anula o VAULT_TOKEN do .env.
+  VAULT_TOKEN: ''
+  VAULT_ROLE_ID: dev-api-role-id
+  VAULT_SECRET_ID: dev-api-secret-id
+  S3_ENDPOINT: http://s3:8333
+  S3_REGION: us-east-1
+  S3_BUCKET: attachments
+  S3_ACCESS_KEY: dev-access-key
+  S3_SECRET_KEY: dev-secret-key
+  S3_FORCE_PATH_STYLE: 'true'
+  SMTP_HOST: mailpit
+  SMTP_PORT: 1025
+  SMTP_FROM: canal-denuncias@localhost
+  CLAMAV_HOST: clamav
+  CLAMAV_PORT: 3310
+  SESSION_SECRET: dev-session-secret-com-pelo-menos-32-bytes
+  REPORTER_TOKEN_SECRET: dev-reporter-token-secret-com-32-bytes-ou-mais
+  AUTH_HMAC_SECRET: dev-auth-hmac-secret-com-pelo-menos-32-bytes
+  PASSWORD_HASH_LOG_N: 17
+  MAX_ATTACHMENT_BYTES: 10485760
+
+x-node-dev: &node-dev
+  build: { context: ./docker/dev }
+  image: canal-denuncias-api:dev
+  init: true
+  working_dir: /app
+  networks: [dev]
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: canal_denuncias
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: dev_superuser_pw
+      APP_MIGRATOR_PASSWORD: dev_migrator_pw
+      APP_RUNTIME_PASSWORD: dev_runtime_pw
+      APP_AUDIT_MAINTENANCE_PASSWORD: dev_audit_maintenance_pw
+    ports: ['5432:5432']
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./docker/postgres:/docker-entrypoint-initdb.d:ro
+    networks: [dev]
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d canal_denuncias']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  # Vault em modo servidor, storage em arquivo (vault-data), aberto pelo próprio container a cada início.
+  vault:
+    image: hashicorp/vault:2.2
+    entrypoint: ['/bin/sh', '/vault-dev/server.sh']
+    environment:
+      VAULT_LOCAL_CONFIG: >-
+        {"storage": {"file": {"path": "/vault/file"}},
+        "listener": {"tcp": {"address": "0.0.0.0:8200", "tls_disable": true}},
+        "api_addr": "http://127.0.0.1:8200", "disable_mlock": true, "ui": false}
+    ports: ['8200:8200']
+    volumes:
+      - vault-data:/vault/file
+      - vault-keys:/vault-dev-keys:ro
+      - ./docker/vault/dev-server.sh:/vault-dev/server.sh:ro
+    networks: [dev]
+    healthcheck:
+      # 0 só com o Vault inicializado e aberto.
+      test: ['CMD', 'vault', 'status', '-address=http://127.0.0.1:8200']
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  # Inicializa (só na primeira vez), abre e prepara o Vault. Nunca recria KEK existente.
+  vault-init:
+    image: hashicorp/vault:2.2
+    depends_on:
+      vault: { condition: service_started }
+    environment:
+      VAULT_ADDR: http://vault:8200
+    volumes:
+      - vault-keys:/vault-dev-keys
+      - ./docker/vault/dev-init.sh:/dev-init.sh:ro
+      - ./docker/vault/init-transit.sh:/init-transit.sh:ro
+      - ./docker/vault/api-dev-policy.hcl:/api-dev-policy.hcl:ro
+      - ./docker/vault/maintenance-dev-policy.hcl:/maintenance-dev-policy.hcl:ro
+    entrypoint: ['/bin/sh', '/dev-init.sh']
+    # root só para gravar no volume vault-keys; os arquivos ficam com o dono `vault` (lidos pelo container vault).
+    user: '0'
+    networks: [dev]
+    restart: 'no'
+
+  redis:
+    image: redis:8.8-alpine
+    ports: ['6379:6379']
+    networks: [dev]
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  s3:
+    image: chrislusf/seaweedfs:4.55
+    command: server -dir=/data -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json
+    ports: ['8333:8333']
+    volumes:
+      - s3data:/data
+      - ./docker/seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro
+    networks: [dev]
+    restart: unless-stopped
+
+  mailpit:
+    image: axllent/mailpit:v1.34
+    ports:
+      - '1025:1025' # SMTP
+      - '8025:8025' # interface web
+    networks: [dev]
+    restart: unless-stopped
+
+  clamav:
+    image: clamav/clamav:1.5-debian13-slim
+    profiles: [av]
+    ports: ['3310:3310']
+    volumes:
+      - clamdb:/var/lib/clamav
+    networks: [dev]
+
+  # Migrations com o perfil app_migrator, a cada `dev:up` (sem efeito quando não há migration nova).
+  migrate:
+    <<: *node-dev
+    depends_on:
+      postgres: { condition: service_healthy }
+    environment: *api-env
+    volumes: &dev-volumes
+      - .:/app
+      - node_modules:/app/node_modules
+      - npm-cache:/home/node/.npm
+    command: ['npm', 'run', 'migration:run']
+    restart: 'no'
+
+  # API em watch: recompila e reinicia a cada mudança em src/.
+  api:
+    <<: *node-dev
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      vault-init: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+      s3: { condition: service_started }
+      mailpit: { condition: service_started }
+    environment: *api-env
+    volumes: *dev-volumes
+    command: ['npm', 'run', 'start:dev']
+    ports: ['3000:3000']
+    networks:
+      dev:
+        aliases: [canal-denuncias-api]
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 3s
+      start_period: 120s
+      retries: 3
+    restart: unless-stopped
+
+  # Testes, lint, typecheck e CLI (npm run dev:test, dev:test:e2e, dev:create-admin...). Só com `run`.
+  tools:
+    <<: *node-dev
+    profiles: [tools]
+    depends_on:
+      postgres: { condition: service_healthy }
+      vault-init: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+      s3: { condition: service_started }
+      mailpit: { condition: service_started }
+    environment:
+      <<: *api-env
+      # Igual ao .env do host: os testes usam o token root de dev por padrão e criam um banco por suíte.
+      VAULT_TOKEN: dev-root-token
+      TEST_ADMIN_DATABASE_URL: postgres://postgres:dev_superuser_pw@postgres:5432/postgres
+    volumes:
+      - .:/app
+      - node_modules:/app/node_modules
+      - npm-cache:/home/node/.npm
+      # Repositório do front, só leitura: os testes de contrato leem ../canal-denuncias-web (pulados sem ele).
+      - ${CANAL_WEB_DIR:-../canal-denuncias-web}:/canal-denuncias-web:ro
+    command: ['sh']
+    restart: 'no'
+
+networks:
+  dev:
+    name: canal-denuncias-dev
+
+volumes:
+  pgdata:
+  s3data:
+  clamdb:
+  vault-data:
+  vault-keys:
+  node_modules:
+  npm-cache:

@@ -132,6 +132,13 @@ Regras que não podem ser quebradas:
   (`src/modules/catalog/sla.ts`); prazo gravado não é recalculado quando o parâmetro muda.
 - Mudou rota ou schema de entrada/saída: rode `npm run openapi:export` e commite `openapi/` (o CI confere).
 - Testes de "não vazou" usam também textos curtos (ex.: `XQZ`): bibliotecas truncam mensagens e escondem vazamento parcial.
+- Ambiente de desenvolvimento (D72): `docker-compose.dev.yml` (projeto `canal-denuncias-dev`, `npm run dev:*`). O
+  Vault de dev é persistente (volumes `vault-data` e `vault-keys`): nunca use `down -v` nem apague esses volumes sem
+  querer perder as chaves **e** os dados cifrados do banco de dev; reset seguro só como no README (seção
+  Desenvolvimento). Nunca troque o Vault de dev de volta para `server -dev`, nunca recrie KEK existente nem altere
+  `min_decryption_version` no dev. Chave de unseal em volume é só de dev; produção segue `docs/deploy/vault/README.md`.
+- O stack de dev e o `docker-compose.yml` usam as mesmas portas: um de cada vez. Não mexa nos volumes do stack antigo
+  (`canal-denuncias_*`). Testes no container: `npm run dev:test`, `dev:test:e2e`, `dev:test:timing`, `dev:check`.
 
 ## Princípios
 

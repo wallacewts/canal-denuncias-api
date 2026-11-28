@@ -51,6 +51,98 @@ docker compose --profile app up -d --build
 
 O ClamAV é pesado (cerca de 1 GB de RAM) e fica num perfil próprio: `docker compose --profile av up -d`.
 
+## Desenvolvimento
+
+O `docker-compose.dev.yml` (D72) sobe tudo em containers, com a API em watch: Postgres, Vault **persistente**, Redis,
+S3 (SeaweedFS), Mailpit, migrations e a API. Serve para desenvolver, rodar os testes unitários e e2e e testar à mão
+com o front. É um projeto Compose próprio (`canal-denuncias-dev`), com volumes e rede separados do
+`docker-compose.yml`, que continua igual. Os dois usam as mesmas portas no host: rode um de cada vez.
+
+Pré-requisito: só Docker com Compose. A imagem de dev (`docker/dev/Dockerfile`) usa Node 26.13.1 e npm 11.20.0, os
+mesmos do `.tool-versions`.
+
+```bash
+docker compose --profile app stop   # se o stack antigo (canal-denuncias-*) estiver rodando
+npm run dev:up                      # sobe e espera tudo ficar saudável; API em http://localhost:3000
+npm run dev:logs                    # logs de todos os serviços (ou: npm run dev:logs -- api)
+npm run dev:down                    # para e remove os containers; volumes (dados e chaves) ficam
+```
+
+O ClamAV continua opcional: `docker compose -f docker-compose.dev.yml --profile av up -d`.
+
+### Hot reload
+
+O repositório entra no container por bind mount, e a API roda `npm run start:dev`: cada mudança em `src/` recompila
+e reinicia a API em poucos segundos. O `node_modules` do container fica num volume próprio (não usa o do host); o
+entrypoint roda `npm ci` sozinho quando o `package-lock.json` muda. O `dist/` é o mesmo do host.
+
+### Testes e qualidade dentro do container
+
+| Script                          | Faz (no container `tools`)                                       |
+| ------------------------------- | ---------------------------------------------------------------- |
+| `npm run dev:test`              | `npm test` (unitários)                                           |
+| `npm run dev:test:e2e`          | `npm run test:e2e` (um banco por suíte no Postgres de dev)       |
+| `npm run dev:test:timing`       | `npm run test:timing` (rode sozinho, sem outra carga na máquina) |
+| `npm run dev:check`             | `format:check`, `lint` e `typecheck`                             |
+| `npm run dev:migrate`           | Aplica migrations novas no banco de dev (o `dev:up` já aplica)   |
+| `npm run dev:cli -- <comando>`  | Qualquer comando da CLI (ex.: `verify-audit`)                    |
+| `npm run dev:create-admin -- …` | Cria a primeira Administradora (abaixo)                          |
+| `npm run dev:sh`                | Shell no container de ferramentas                                |
+| `npm run dev:ps`                | Estado dos serviços                                              |
+
+Os testes e2e criam e apagam os bancos `canal_test_*` no Postgres de dev, sem tocar no `canal_denuncias`. O container
+monta `../canal-denuncias-web` só para leitura (outro caminho: `CANAL_WEB_DIR=...`), para os testes de contrato com o
+front. Os mesmos comandos continuam funcionando no host (`npm test`, `npm run test:e2e`), contra o stack de dev, pelas
+mesmas portas do `.env`. Não rode a suíte e2e no host e no container ao mesmo tempo: as duas recriam o mesmo
+`canal_test_template`.
+
+### Testes manuais
+
+Primeira Administradora (a senha é digitada no terminal, sem eco; o MFA é cadastrado no primeiro login):
+
+```bash
+npm run dev:create-admin -- --name "Nome da Administradora" --email "admin@empresa.com"
+```
+
+| Endereço               | O que é                                                             |
+| ---------------------- | ------------------------------------------------------------------- |
+| http://localhost:3000  | API (`/health`, `/ready`, `/docs` com o Swagger)                    |
+| http://localhost:8025  | Mailpit (e-mails enviados)                                          |
+| http://localhost:8200  | Vault de dev (token `dev-root-token`)                               |
+| localhost:5432         | Postgres (`postgres` / `dev_superuser_pw`, banco `canal_denuncias`) |
+| localhost:6379 / :8333 | Redis / S3 (SeaweedFS)                                              |
+
+O front alcança a API em `http://localhost:3000` (pelo navegador; CORS liberado para `:4200` e `:4300`). Para um
+container do front falar direto com a API, ligue-o à rede Docker externa `canal-denuncias-dev` e use
+`http://api:3000` (o serviço `api` também responde pelo alias `canal-denuncias-api`).
+
+### Vault de desenvolvimento persistente
+
+O Vault daqui **não** é o `server -dev` (que guarda tudo em memória e, ao ser recriado, gera KEKs novas: os campos
+cifrados do banco ficam impossíveis de abrir). Ele roda em modo servidor, com storage em arquivo no volume
+`canal-denuncias-dev_vault-data`:
+
+- o `vault-init` inicializa o Vault só na primeira vez (1 parte de unseal) e guarda a chave de unseal e o token root
+  inicial no volume `canal-denuncias-dev_vault-keys`, só de dev;
+- o container `vault` se abre sozinho a cada início (restart, `dev:down`/`dev:up`, recriação);
+- a cada subida, o `vault-init` garante o token `dev-root-token`, o Transit, as KEKs que faltarem (nunca recria uma
+  existente) e os AppRoles com os ids fixos de dev (`dev-api-role-id`, `dev-maintenance-role-id`).
+
+**Isto é só para desenvolvimento.** Chave de unseal em disco, ao lado do Vault, é inaceitável em produção, que segue
+[`docs/deploy/vault/README.md`](docs/deploy/vault/README.md).
+
+### Reset seguro
+
+- `npm run dev:down` (ou `docker compose -f docker-compose.dev.yml down`) **não** apaga dados nem chaves.
+- **Nunca** use `down -v` sem querer perder tudo: o `-v` apaga o banco de dev **e** as chaves do Vault juntos.
+- Apagar só o banco (`docker volume rm canal-denuncias-dev_pgdata`, com o stack parado) é seguro: as KEKs continuam e
+  só os dados somem. Depois, `npm run dev:up` recria os perfis e aplica as migrations.
+- Nunca apague `canal-denuncias-dev_vault-data` ou `canal-denuncias-dev_vault-keys` sozinhos: sem eles, tudo o que já
+  foi cifrado no banco de dev fica ilegível. Para recomeçar do zero, pare o stack e apague os três juntos
+  (`pgdata`, `vault-data` e `vault-keys`).
+- O stack antigo (`docker compose`, projeto `canal-denuncias`) e o volume `canal-denuncias_pgdata` não são usados nem
+  alterados pelo de dev. Para voltar a ele: `npm run dev:down` e `docker compose --profile app up -d`.
+
 ## Criptografia
 
 Todo conteúdo sensível passa pelo `CryptoModule` (`src/modules/crypto`, feature 002): uma chave de dados por denúncia,

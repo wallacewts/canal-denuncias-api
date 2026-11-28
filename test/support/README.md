@@ -6,6 +6,7 @@ Tudo o que um teste `*.e2e-spec.ts` precisa para subir a API como em produção 
 
 ```bash
 docker compose up -d   # Postgres, Vault (com KEKs e AppRole de dev), Redis, S3, Mailpit
+# ou o ambiente de desenvolvimento (D72), com os testes rodando no container: npm run dev:up && npm run dev:test:e2e
 ```
 
 O `.env` local (copiado de `.env.example`) precisa de `TEST_ADMIN_DATABASE_URL`, `DATABASE_URL` e

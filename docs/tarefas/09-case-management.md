@@ -138,3 +138,18 @@ histórico.
 - [ ] Job diário marca as denúncias em `AWAITING_REPORTER` com prazo vencido (`reply_due_at`, D78), para aparecerem no
       filtro de vencidas.
 - [ ] Não muda status sozinho: quem encerra por falta de resposta é a equipe.
+
+### CASE-09 · Equipe que pode ser bloqueada por conflito
+
+**Estimativa:** P · **Marco:** MVP · **Depende de:** CASE-04
+
+Pedido do front (feature 008 do backoffice, 28/11/2026): a Gestora só consegue escolher quem bloquear pela lista de
+analistas elegíveis (`/assignable-users`), então não há como bloquear outra Gestora ou o DPO por conflito de interesse.
+
+**Critérios de aceite**
+
+- [ ] Rota de leitura só para a Gestora (`GET /api/admin/v1/reports/:id/blockable-users` ou equivalente) com as pessoas
+      ativas da equipe que leem denúncias (Analistas, Gestoras, DPO), `{ id, name, roles }`, sem quem já está bloqueado.
+- [ ] Mesmo escopo e mesma auditoria do `access-blocks`. OpenAPI exportado.
+- [ ] O 503 (cofre de chaves) do `POST /reports/:id/transitions`, que está no contrato da 011, entra também no
+      `openapi/admin.json`.

@@ -55,6 +55,13 @@ describe('Mapa política → recurso e método → código do catálogo (D61)', 
     expect(policyAbility('UsersPolicy', 'XQZ')).toEqual({ resourceType: AuditResourceType.USER });
   });
 
+  it('CatalogPolicy.listForReports: reports.list sobre CATEGORY (CAT-05)', () => {
+    expect(policyAbility('CatalogPolicy', 'listForReports')).toEqual({
+      code: 'reports.list',
+      resourceType: AuditResourceType.CATEGORY,
+    });
+  });
+
   it('SettingsPolicy.view vale com qualquer das duas habilidades: a negação grava codes (D66)', () => {
     expect(policyAbility('SettingsPolicy', 'view')).toEqual({
       codes: ['settings.sla', 'retention.manage'],

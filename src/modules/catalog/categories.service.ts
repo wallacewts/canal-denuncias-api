@@ -5,7 +5,7 @@ import { AuditResult } from '../../common/enums/audit-result.enum.js';
 import { DomainConflictError } from '../../common/http/domain-error.js';
 import { AuditAction, AuditResourceType } from '../audit/audit-action.enum.js';
 import { AuditService } from '../audit/audit.service.js';
-import type { CategoryView, PublicCategoryView } from './catalog.responses.js';
+import type { CategoryView, PublicCategoryView, ReportCategoryView } from './catalog.responses.js';
 import type { CreateCategoryInput, UpdateCategoryInput } from './catalog.schemas.js';
 
 interface CategoryRow {
@@ -53,6 +53,16 @@ export class CategoriesService {
       `SELECT ${COLUMNS} FROM categories c ORDER BY c.sort_order, c.code`,
     )) as CategoryRow[];
     return rows.map(toView);
+  }
+
+  /**
+   * Lista para os filtros da equipe (CAT-05): todas, inclusive as desativadas (denúncias antigas ainda as usam), só
+   * com id, código, nome e ativa. Mesma exceção ao `paginate()` da lista administrativa (catálogo pequeno e fechado).
+   */
+  async listForReports(): Promise<ReportCategoryView[]> {
+    return (await this.ds.query(
+      `SELECT c.id::text AS id, c.code, c.name, c.active FROM categories c ORDER BY c.sort_order, c.code`,
+    )) as ReportCategoryView[];
   }
 
   /** Cria ativa; código repetido (inclusive em corrida) vira 409 `CATEGORY_CODE_TAKEN`. Trilha na mesma transação. */

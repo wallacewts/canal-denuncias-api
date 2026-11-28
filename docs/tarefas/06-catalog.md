@@ -88,9 +88,12 @@ pública não traz o `id` que o filtro `categoryId` usa.
 
 - **Arquivos:** `src/modules/catalog/` (rota de leitura), política com a habilidade `reports.list`.
 
+> **Feito em 28/11/2026 (D92).** `GET /api/admin/v1/report-categories` (`CatalogPolicy.listForReports`), contrato em
+> `specs/008-catalog-settings/contracts/catalog-api.md`.
+
 **Critérios de aceite**
 
-- [ ] Rota administrativa de leitura (`GET /api/admin/v1/report-categories` ou equivalente) liberada para quem tem
+- [x] Rota administrativa de leitura (`GET /api/admin/v1/report-categories` ou equivalente) liberada para quem tem
       `reports.list`, com `{ id, code, name, active }`, incluindo as desativadas (denúncias antigas ainda as usam).
-- [ ] Sem campos de gestão (ordem, datas de alteração, autor). OpenAPI exportado.
+- [x] Sem campos de gestão (ordem, datas de alteração, autor). OpenAPI exportado.
 - [ ] O front (feature 007) adiciona o filtro por categoria quando a rota existir.

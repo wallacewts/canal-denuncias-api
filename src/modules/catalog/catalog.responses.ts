@@ -23,6 +23,16 @@ export const categoryResponseSchema = z.strictObject({
 export const categoryListResponseSchema = z.array(categoryResponseSchema);
 export type CategoryView = z.infer<typeof categoryResponseSchema>;
 
+/** Item da lista para os filtros da equipe (CAT-05): sem campos de gestão (ordem, descrição). */
+export const reportCategoryResponseSchema = categoryResponseSchema.pick({
+  id: true,
+  code: true,
+  name: true,
+  active: true,
+});
+export const reportCategoryListResponseSchema = z.array(reportCategoryResponseSchema);
+export type ReportCategoryView = z.infer<typeof reportCategoryResponseSchema>;
+
 export const settingResponseSchema = z.strictObject({
   key: z.enum(SETTING_KEYS),
   value: z.int(),

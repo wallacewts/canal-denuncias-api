@@ -60,7 +60,7 @@ export const POLICY_ABILITIES = {
   }),
   CatalogPolicy: entry<CatalogPolicy>({
     resourceType: AuditResourceType.CATEGORY,
-    abilities: { manageCategories: 'categories.manage' },
+    abilities: { manageCategories: 'categories.manage', listForReports: 'reports.list' },
   }),
   AuditPolicy: entry<AuditPolicy>({
     resourceType: AuditResourceType.AUDIT_LOG,

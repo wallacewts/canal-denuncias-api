@@ -76,6 +76,12 @@ describe('Contrato OpenAPI do catálogo (e2e)', () => {
     expectContract(adminDoc, 'patch', path, await call('patch', `${C}/${created.body.id}`, admin, { code: 'OUTRO' }));
   });
 
+  it('categorias para os filtros da equipe (CAT-05): 200 e 403', async () => {
+    const R = '/api/admin/v1/report-categories';
+    expectContract(adminDoc, 'get', R, await call('get', R, analyst).expect(200));
+    expectContract(adminDoc, 'get', R, await call('get', R, admin).expect(403));
+  });
+
   it('parâmetros: sucesso e erros (400, 403, 404)', async () => {
     expectContract(adminDoc, 'get', S, await call('get', S, admin));
     expectContract(adminDoc, 'get', S, await call('get', S, analyst));

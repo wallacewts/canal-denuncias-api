@@ -1,4 +1,4 @@
-# Contrato: catálogo (CAT-01 a CAT-03)
+# Contrato: catálogo (CAT-01 a CAT-03 e CAT-05)
 
 Erros no formato `ApiError` (D56), sem ecoar valores recebidos. Área administrativa: sessão com MFA verificado (401
 sem ela); sem a habilidade, 403 com `ACCESS_DENIED`.
@@ -29,6 +29,20 @@ Category = { id: uuid, code: string, name: string, description: string | null, a
 | `GET /categories`       | —                                                                                     | 200 `Category[]` | 401, 403                                 |
 | `POST /categories`      | `{ code (^[A-Z][A-Z0-9_]{1,39}$), name (1–80), description? (≤500), sortOrder (≥0) }` | 201 `Category`   | 400, 401, 403, 409 `CATEGORY_CODE_TAKEN` |
 | `PATCH /categories/:id` | `{ name?, description? (texto ou null), sortOrder?, active? }`, ao menos um           | 200 `Category`   | 400 (inclusive `code`), 401, 403, 404    |
+
+## Administrativa — categorias para os filtros da equipe (`reports.list`; CAT-05, D92)
+
+`GET /api/admin/v1/report-categories` — `@Can(CatalogPolicy, 'listForReports')`: Gestora, Analista e DPO.
+
+```text
+ReportCategory = { id: uuid, code: string, name: string, active: boolean }
+```
+
+- 200 `ReportCategory[]`: todas as categorias, inclusive as desativadas (denúncias antigas ainda as usam), na ordem de
+  `sort_order` (desempate pelo código). Sem descrição, ordem nem outros campos de gestão. Sem paginação e sem trilha.
+- 401 sem sessão; 403 sem `reports.list` (Administrador, Auditor), com `ACCESS_DENIED` (`code: reports.list`, tipo
+  `category`).
+- O `id` é o valor do filtro `categoryId` da caixa (`GET /api/admin/v1/reports`).
 
 ## Administrativa — parâmetros (`settings.sla` ou `retention.manage`)
 

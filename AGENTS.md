@@ -116,9 +116,10 @@ Regras que não podem ser quebradas:
 - Testes e2e que exercitam fluxos da API usam `createTestApp({ vault: 'api' })`: o token root esconderia falta de
   permissão na política real.
 - Payload de job só com `jobPayloadSchema` (UUID, enum, número) e enfileirado com `addValidatedJob`.
-- Listagens com `paginate()` e `pageQueryShape` (cursor, sem OFFSET). Exceções justificadas: a lista administrativa
-  de categorias (catálogo fechado e pequeno, feature 008) e a caixa de denúncias, que ordena por prazo com
-  `paginateByDue` (`src/common/pagination/cursor-due.ts`, `due_at ASC NULLS LAST, id`, cursor composto opaco, D71).
+- Listagens com `paginate()` e `pageQueryShape` (cursor, sem OFFSET). Exceções justificadas: as listas administrativas
+  de categorias (catálogo fechado e pequeno, feature 008; também a dos filtros da equipe, CAT-05, D92) e a caixa de
+  denúncias, que ordena por prazo com `paginateByDue` (`src/common/pagination/cursor-due.ts`, `due_at ASC NULLS LAST,
+id`, cursor composto opaco, D71).
 - Chave do denunciante só pelo `AccessKeyHasher` (`src/modules/crypto/access-key-hasher.ts`, argon2id nativo, D67),
   sempre sobre `canonicalAccessKey()` (maiúsculas, sem hífens nem espaços). A chave em claro sai só na resposta 201 do
   envio: nunca em log, trilha, erro ou outra resposta; no banco, só o hash (CHECK `$argon2id$`). Protocolo e chave só

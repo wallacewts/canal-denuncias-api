@@ -1,7 +1,7 @@
 import { Role } from '../../src/common/enums/role.enum.js';
 import { caseReport, historyRows, reportRow, session, transition, type CaseApp } from '../case-management/support.js';
 import type { StaffSession } from '../users/support.js';
-import { createMessagesApp, messageRows, reporterToken, sendAsReporter } from './support.js';
+import { createMessagesApp, messageRows, reporterToken, sendAsReporter, sendAsStaff } from './support.js';
 
 const RUNS = 20;
 
@@ -74,6 +74,26 @@ describe('Mensagens × transições (e2e)', () => {
         [id],
       )) as Array<{ count: number }>;
       expect(count).toBe(1);
+    }
+  }, 120_000);
+
+  it(`mensagem da equipe × pedido de AWAITING_REPORTER (${RUNS}×): nunca aceito sem mensagem`, async () => {
+    for (let i = 0; i < RUNS; i++) {
+      const id = await caseReport(t, { status: 'UNDER_INVESTIGATION', assignedToId: analyst.id });
+      t.reportsClock.advance(1000);
+      const [sent, awaited] = await Promise.all([
+        sendAsStaff(t, analyst, id, { body: `Pergunta ${i}` }),
+        transition(t, analyst, id, { to: 'AWAITING_REPORTER' }),
+      ]);
+      expect(sent.status).toBe(201);
+      if (awaited.status === 200) {
+        expect((await reportRow(t, id)).status).toBe('AWAITING_REPORTER');
+        expect(await messageRows(t, id)).toHaveLength(1);
+      } else {
+        expect([400, 409]).toContain(awaited.status);
+        expect(['REPORTER_MESSAGE_REQUIRED', 'REPORT_CHANGED']).toContain(awaited.body.code);
+        expect((await reportRow(t, id)).status).toBe('UNDER_INVESTIGATION');
+      }
     }
   }, 120_000);
 });

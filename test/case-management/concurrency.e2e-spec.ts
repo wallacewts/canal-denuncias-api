@@ -10,6 +10,7 @@ import {
   historyRows,
   reportRow,
   session,
+  teamMessage,
   transition,
   type CaseApp,
 } from './support.js';
@@ -24,6 +25,8 @@ describe('Transição concorrente (e2e)', () => {
   let analyst: StaffSession;
   /** SQL do teste rodado depois da leitura real do estado e antes da gravação condicionada (uma vez). */
   let afterRead: (() => Promise<void>) | null = null;
+  /** Troca o que a leitura devolve (uma vez): simula um estado lido que já não vale na gravação. */
+  let patchRow: ((row: CaseRow) => CaseRow) | null = null;
 
   const reader: CaseStateReader = {
     async read(id: string): Promise<CaseRow | null> {
@@ -31,7 +34,9 @@ describe('Transição concorrente (e2e)', () => {
       const hook = afterRead;
       afterRead = null;
       if (hook) await hook();
-      return row ?? null;
+      const patch = patchRow;
+      patchRow = null;
+      return row && patch ? patch(row) : (row ?? null);
     },
   };
 
@@ -63,6 +68,7 @@ describe('Transição concorrente (e2e)', () => {
   it('sem from: a perdedora recebe 409 (REPORT_CHANGED ou INVALID_TRANSITION), nunca duas aplicadas', async () => {
     for (let i = 0; i < 10; i++) {
       const id = await caseReport(t, { status: 'UNDER_INVESTIGATION', assignedToId: analyst.id });
+      await teamMessage(t, id, analyst.id);
       const responses = await Promise.all([
         transition(t, analyst, id, { to: 'AWAITING_REPORTER' }),
         transition(t, manager, id, { to: 'AWAITING_REPORTER' }),
@@ -75,6 +81,7 @@ describe('Transição concorrente (e2e)', () => {
 
   it('Analista desatribuída entre a leitura e a gravação: 409, nada gravado', async () => {
     const id = await caseReport(t, { status: 'UNDER_INVESTIGATION', assignedToId: analyst.id });
+    await teamMessage(t, id, analyst.id);
     afterRead = async () => {
       await t.ds.query(`UPDATE report_assignments SET released_at = now(), released_by_id = $2 WHERE report_id = $1`, [
         id,
@@ -92,6 +99,7 @@ describe('Transição concorrente (e2e)', () => {
 
   it('bloqueada entre a leitura e a gravação: 409', async () => {
     const id = await caseReport(t, { status: 'UNDER_INVESTIGATION', assignedToId: analyst.id });
+    await teamMessage(t, id, analyst.id);
     afterRead = async () => {
       await blockReport(t.ds, id, analyst.id, manager.id);
     };
@@ -135,5 +143,15 @@ describe('Transição concorrente (e2e)', () => {
       ).body.code,
     ).toBe('REPORT_CHANGED');
     expect((await reportRow(t, id)).status).toBe('AWAITING_REPORTER');
+  });
+
+  it('exigência da mensagem também na gravação (D89): lida como atendida, sem mensagem no banco → 409', async () => {
+    const id = await caseReport(t, { status: 'UNDER_INVESTIGATION', assignedToId: analyst.id });
+    patchRow = (row) => ({ ...row, reporter_message: true });
+    expect((await transition(t, analyst, id, { to: 'AWAITING_REPORTER' }).expect(409)).body.code).toBe(
+      'REPORT_CHANGED',
+    );
+    expect((await reportRow(t, id)).status).toBe('UNDER_INVESTIGATION');
+    expect(await historyRows(t, id)).toEqual([]);
   });
 });

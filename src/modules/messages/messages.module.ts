@@ -10,6 +10,8 @@ import { Message } from './entities/message.entity.js';
 import { REPORTER_MESSAGE_RATE_LIMITS, reporterMessageRateLimitsFromEnv } from './reporter-message-rate-limits.js';
 import { ReporterMessagesController } from './reporter-messages.controller.js';
 import { ReporterMessagesService } from './reporter-messages.service.js';
+import { StaffMessagesController } from './staff-messages.controller.js';
+import { StaffMessagesService } from './staff-messages.service.js';
 
 /**
  * Canal anônimo entre denunciante e equipe (feature 012, MSG-01 a MSG-04). Para o denunciante, a equipe aparece só pelo
@@ -24,9 +26,10 @@ import { ReporterMessagesService } from './reporter-messages.service.js';
     PublicTrackingModule,
     ReportsModule,
   ],
-  controllers: [ReporterMessagesController],
+  controllers: [ReporterMessagesController, StaffMessagesController],
   providers: [
     ReporterMessagesService,
+    StaffMessagesService,
     { provide: REPORTER_MESSAGE_RATE_LIMITS, inject: [ConfigService], useFactory: reporterMessageRateLimitsFromEnv },
   ],
   exports: [TypeOrmModule],

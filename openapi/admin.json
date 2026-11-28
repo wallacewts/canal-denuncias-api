@@ -1912,11 +1912,12 @@
                           "unmet": {
                             "items": {
                               "enum": [
-                                "ASSIGNEE"
+                                "ASSIGNEE",
+                                "REPORTER_MESSAGE"
                               ],
                               "type": "string"
                             },
-                            "maxItems": 1,
+                            "maxItems": 2,
                             "type": "array"
                           }
                         },
@@ -2491,11 +2492,12 @@
                           "unmet": {
                             "items": {
                               "enum": [
-                                "ASSIGNEE"
+                                "ASSIGNEE",
+                                "REPORTER_MESSAGE"
                               ],
                               "type": "string"
                             },
-                            "maxItems": 1,
+                            "maxItems": 2,
                             "type": "array"
                           }
                         },
@@ -2878,11 +2880,12 @@
                           "unmet": {
                             "items": {
                               "enum": [
-                                "ASSIGNEE"
+                                "ASSIGNEE",
+                                "REPORTER_MESSAGE"
                               ],
                               "type": "string"
                             },
-                            "maxItems": 1,
+                            "maxItems": 2,
                             "type": "array"
                           }
                         },
@@ -3250,11 +3253,12 @@
                           "unmet": {
                             "items": {
                               "enum": [
-                                "ASSIGNEE"
+                                "ASSIGNEE",
+                                "REPORTER_MESSAGE"
                               ],
                               "type": "string"
                             },
-                            "maxItems": 1,
+                            "maxItems": 2,
                             "type": "array"
                           }
                         },
@@ -3540,11 +3544,12 @@
                           "unmet": {
                             "items": {
                               "enum": [
-                                "ASSIGNEE"
+                                "ASSIGNEE",
+                                "REPORTER_MESSAGE"
                               ],
                               "type": "string"
                             },
-                            "maxItems": 1,
+                            "maxItems": 2,
                             "type": "array"
                           }
                         },
@@ -4415,6 +4420,196 @@
         ]
       }
     },
+    "/api/admin/v1/reports/{id}/messages": {
+      "post": {
+        "operationId": "StaffMessagesController_send",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "body": {
+                    "maxLength": 5000,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "body"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "author": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "type": {
+                              "const": "STAFF",
+                              "type": "string"
+                            },
+                            "user": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "id": {
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                  "type": "string"
+                                },
+                                "name": {
+                                  "maxLength": 120,
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "name"
+                              ],
+                              "type": "object"
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "user"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "type": {
+                              "const": "REPORTER",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "type"
+                          ],
+                          "type": "object"
+                        }
+                      ]
+                    },
+                    "body": {
+                      "maxLength": 5000,
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "type": "string"
+                    },
+                    "id": {
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "type": "string"
+                    },
+                    "read": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "author",
+                    "body",
+                    "createdAt",
+                    "read"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Mensagem ao denunciante (texto cifrado com a chave da denúncia); ele a vê como \"Equipe de apuração\", só com a data. Grava MESSAGE_SENT. Passa a atender a exigência para aguardar o denunciante (D89)."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "corpo inválido (1 a 5.000 caracteres, não só espaços)"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "sessão ausente, expirada ou ainda sem o segundo fator"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "sem reports.treat (DPO, Administrador) ou troca de senha pendente"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "denúncia inexistente ou fora do escopo (mesma resposta; registrado como ACCESS_DENIED)"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "códigos: REPORT_CLOSED"
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "códigos: REPORT_SHREDDED (conteúdo expurgado; só para quem alcança a denúncia)"
+          }
+        },
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/api/admin/v1/reports/{id}/notes": {
       "get": {
         "operationId": "CaseNotesController_list",
@@ -4798,11 +4993,12 @@
                           "unmet": {
                             "items": {
                               "enum": [
-                                "ASSIGNEE"
+                                "ASSIGNEE",
+                                "REPORTER_MESSAGE"
                               ],
                               "type": "string"
                             },
-                            "maxItems": 1,
+                            "maxItems": 2,
                             "type": "array"
                           }
                         },
@@ -5122,11 +5318,12 @@
                           "unmet": {
                             "items": {
                               "enum": [
-                                "ASSIGNEE"
+                                "ASSIGNEE",
+                                "REPORTER_MESSAGE"
                               ],
                               "type": "string"
                             },
-                            "maxItems": 1,
+                            "maxItems": 2,
                             "type": "array"
                           }
                         },

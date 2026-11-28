@@ -2,8 +2,8 @@ import { ReportStatus } from '../../common/enums/report-status.enum.js';
 
 /** O que o pedido de transição precisa trazer. */
 export type TransitionRequirement = 'JUSTIFICATION' | 'OUTCOME';
-/** O que o estado da denúncia precisa ter (D82: a MSG-03 acrescenta `REPORTER_MESSAGE`). */
-export type TransitionPrecondition = 'ASSIGNEE';
+/** O que o estado da denúncia precisa ter (D82, D89: `REPORTER_MESSAGE` desde a MSG-03). */
+export type TransitionPrecondition = 'ASSIGNEE' | 'REPORTER_MESSAGE';
 export type TransitionAbility = 'reports.triage' | 'reports.treat';
 
 export interface TransitionRule {
@@ -30,13 +30,14 @@ const rule = (
 /**
  * Tabela de transições da denúncia (CASE-01, research R1, D80): única fonte para validar pedidos, montar as transições
  * possíveis do detalhe e a gravação condicionada. Função pura: sem banco, sem relógio. A Gestora também retoma de
- * `AWAITING_REPORTER` (a habilidade `reports.treat` a inclui); `AWAITING_REPORTER` não exige mensagem até a MSG-03 (D82).
+ * `AWAITING_REPORTER` (a habilidade `reports.treat` a inclui); `AWAITING_REPORTER` exige mensagem da equipe depois da
+ * última entrada em investigação (D82, D89).
  */
 const RULES: readonly TransitionRule[] = Object.freeze([
   rule(S.RECEIVED, S.IN_TRIAGE, 'reports.triage'),
   rule(S.IN_TRIAGE, S.UNDER_INVESTIGATION, 'reports.triage', [], ['ASSIGNEE']),
   rule(S.IN_TRIAGE, S.INVALID, 'reports.triage', ['JUSTIFICATION']),
-  rule(S.UNDER_INVESTIGATION, S.AWAITING_REPORTER, 'reports.treat'),
+  rule(S.UNDER_INVESTIGATION, S.AWAITING_REPORTER, 'reports.treat', [], ['REPORTER_MESSAGE']),
   rule(S.AWAITING_REPORTER, S.UNDER_INVESTIGATION, 'reports.treat', [], [], true),
   rule(S.UNDER_INVESTIGATION, S.CONCLUDED, 'reports.treat', ['OUTCOME', 'JUSTIFICATION']),
   rule(S.AWAITING_REPORTER, S.CONCLUDED, 'reports.treat', ['OUTCOME', 'JUSTIFICATION']),

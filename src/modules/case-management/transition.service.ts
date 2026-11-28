@@ -66,6 +66,13 @@ export class TransitionService {
     if (rule.preconditions.includes('ASSIGNEE') && row.assigned_to_id === null) {
       throw new DomainError(400, 'ASSIGNEE_REQUIRED', 'Atribua um responsável antes de iniciar a investigação.');
     }
+    if (rule.preconditions.includes('REPORTER_MESSAGE') && !row.reporter_message) {
+      throw new DomainError(
+        400,
+        'REPORTER_MESSAGE_REQUIRED',
+        'Escreva ao denunciante antes de aguardar a resposta dele.',
+      );
+    }
 
     let justification: { historyId: string; sealed: Buffer } | undefined;
     if (input.justification !== undefined) {

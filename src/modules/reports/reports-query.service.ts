@@ -15,7 +15,7 @@ import { ReportAccessService } from '../access-control/report-access.service.js'
 import { scopeReportsFor } from '../access-control/report-scope.js';
 import { AuditAction, AuditResourceType } from '../audit/audit-action.enum.js';
 import { AuditService } from '../audit/audit.service.js';
-import { allowedTransitions } from '../case-management/case-state.js';
+import { allowedTransitions, staffMessageSinceInvestigationSql } from '../case-management/case-state.js';
 import { ContentUnavailableError } from '../crypto/crypto.errors.js';
 import { DataKeyService } from '../crypto/data-key.service.js';
 import { encryptionContext } from '../crypto/encryption-context.js';
@@ -50,6 +50,7 @@ interface DetailRow extends SummaryRow {
   closed_at: Date | null;
   reply_due_at: Date | null;
   retention_until: Date | null;
+  reporter_message: boolean;
   wrapped_dek: Buffer | null;
   content_enc: Buffer | null;
 }
@@ -115,6 +116,8 @@ export class ReportsQueryService {
       .addSelect('r.closed_at', 'closed_at')
       .addSelect('r.reply_due_at', 'reply_due_at')
       .addSelect('r.retention_until', 'retention_until')
+      // Mesma pré-condição da gravação condicionada (D89): o detalhe mostra o que a transição aceita.
+      .addSelect(staffMessageSinceInvestigationSql('r'), 'reporter_message')
       .addSelect('r.wrapped_dek', 'wrapped_dek')
       .addSelect('r.content_enc', 'content_enc')
       .where('r.id = :id', { id })
@@ -150,6 +153,7 @@ export class ReportsQueryService {
           reply_due_at: row.reply_due_at,
           closed_at: row.closed_at,
           retention_until: row.retention_until,
+          reporter_message: row.reporter_message,
         },
         facts.blockedForUser,
       ),

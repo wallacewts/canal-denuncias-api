@@ -10,7 +10,8 @@ const EXPECTED: Record<string, [string, string[], string[]]> = {
   'IN_TRIAGE>UNDER_INVESTIGATION': ['reports.triage', [], ['ASSIGNEE']],
   'IN_TRIAGE>INVALID': ['reports.triage', ['JUSTIFICATION'], []],
   // D82: sem exigir mensagem até a MSG-03.
-  'UNDER_INVESTIGATION>AWAITING_REPORTER': ['reports.treat', [], []],
+  // D89: a MSG-03 passou a exigir mensagem da equipe depois da última entrada em investigação.
+  'UNDER_INVESTIGATION>AWAITING_REPORTER': ['reports.treat', [], ['REPORTER_MESSAGE']],
   'AWAITING_REPORTER>UNDER_INVESTIGATION': ['reports.treat', [], []],
   'UNDER_INVESTIGATION>CONCLUDED': ['reports.treat', ['OUTCOME', 'JUSTIFICATION'], []],
   'AWAITING_REPORTER>CONCLUDED': ['reports.treat', ['OUTCOME', 'JUSTIFICATION'], []],

@@ -5,7 +5,7 @@ import { encryptionContext } from '../../src/modules/crypto/encryption-context.j
 import { REPORTS_CLOCK, type ReportsClock } from '../../src/modules/reports/reports-clock.js';
 import { SettingsService } from '../../src/modules/catalog/settings.service.js';
 import type { TestClock } from '../support/auth-clock.js';
-import { createEncryptedReport, cryptoDeps } from '../support/factories.js';
+import { createEncryptedReport, createMessage, cryptoDeps } from '../support/factories.js';
 import type { CreateTestAppOptions, TestApp } from '../support/test-app.js';
 import { createUsersApp, staffWithSession, type StaffSession } from '../users/support.js';
 
@@ -74,6 +74,19 @@ export async function caseReport(
     await t.ds.query(`UPDATE reports SET assigned_to_id = $2 WHERE id = $1`, [report.id, options.assignedToId]);
   }
   return report.id;
+}
+
+/**
+ * Mensagem da equipe logo depois do instante atual do relógio das denúncias: atende à exigência para aguardar o
+ * denunciante (D82, D89), que pede mensagem posterior à última entrada em investigação.
+ */
+export async function teamMessage(t: CaseApp, reportId: string, userId: string): Promise<void> {
+  await createMessage(t.ds, {
+    reportId,
+    authorType: 'STAFF',
+    authorUserId: userId,
+    createdAt: new Date(t.reportsClock.now().getTime() + 1),
+  });
 }
 
 export const transition = (t: CaseApp, who: StaffSession, id: string, body: object) =>

@@ -9,12 +9,12 @@ const person = z.strictObject({ id: z.uuid(), name: z.string().max(120) });
 
 /**
  * Transição que a pessoa pode pedir agora (research R7): o que o pedido exige e o que falta no estado (vazio = pode
- * pedir). A MSG-03 acrescenta `REPORTER_MESSAGE` a `unmet` (D82).
+ * pedir). `REPORTER_MESSAGE`: falta a mensagem da equipe para aguardar o denunciante (D82, D89).
  */
 export const caseTransitionSchema = z.strictObject({
   to: z.enum(ReportStatus),
   requires: z.array(z.enum(['JUSTIFICATION', 'OUTCOME'])).max(2),
-  unmet: z.array(z.enum(['ASSIGNEE'])).max(1),
+  unmet: z.array(z.enum(['ASSIGNEE', 'REPORTER_MESSAGE'])).max(2),
 });
 export type CaseTransition = z.infer<typeof caseTransitionSchema>;
 

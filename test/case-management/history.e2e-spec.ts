@@ -9,6 +9,7 @@ import {
   createCaseApp,
   HOUR,
   session,
+  teamMessage,
   transition,
   type CaseApp,
 } from './support.js';
@@ -76,6 +77,7 @@ describe('GET /api/admin/v1/reports/:id/history (e2e)', () => {
     step();
     await transition(t, manager, id, { to: 'UNDER_INVESTIGATION' }).expect(200);
     step();
+    await teamMessage(t, id, analystA.id);
     await transition(t, analystA, id, { to: 'AWAITING_REPORTER' }).expect(200);
     step();
     await transition(t, analystA, id, { to: 'UNDER_INVESTIGATION' }).expect(200);

@@ -109,31 +109,31 @@ sentOn }] }`; autor `REPORTER`/`TEAM`; nenhum nome, id de pessoa ou UUID interno
 
 ## Phase 5: User Story 3 - A equipe escreve ao denunciante e a D82 entra em vigor (P1) 🎯 MVP
 
-- [ ] T017 [P] [US3] Unitários: `src/modules/case-management/report-state-machine.spec.ts`
+- [x] T017 [P] [US3] Unitários: `src/modules/case-management/report-state-machine.spec.ts`
       (`UNDER_INVESTIGATION → AWAITING_REPORTER` com `preconditions: ['REPORTER_MESSAGE']`, demais sem mudança) e
       `case-state.spec.ts` (`unmet: ['REPORTER_MESSAGE']` com `reporter_message` falso, vazio com verdadeiro; `ASSIGNEE` e
       `REPORTER_MESSAGE` independentes)
-- [ ] T018 [P] [US3] E2e `test/messages/staff-messages.e2e-spec.ts` (`describe` do envio): 201 como Gestora e Analista
+- [x] T018 [P] [US3] E2e `test/messages/staff-messages.e2e-spec.ts` (`describe` do envio): 201 como Gestora e Analista
       atribuída (autor com id e nome, instante exato, `read: false`); `author_user_id` gravado; cifragem com AAD por
       mensagem; 403 DPO e Administrador sem perfil (`ACCESS_DENIED`); 404 Analista não atribuída, pessoa bloqueada,
       inexistente; 410 expurgada; 409 `REPORT_CLOSED` em encerrada; 400 sem eco; `MESSAGE_SENT` com ator da equipe; Vault
       indisponível → 503 sem gravar
-- [ ] T019 [P] [US3] E2e em `test/case-management/transitions.e2e-spec.ts` (exigência da D82): `AWAITING_REPORTER` sem
+- [x] T019 [P] [US3] E2e em `test/case-management/transitions.e2e-spec.ts` (exigência da D82): `AWAITING_REPORTER` sem
       mensagem → 400 `REPORTER_MESSAGE_REQUIRED` sem gravar; detalhe e `ReportCaseState` com `unmet: ['REPORTER_MESSAGE']`;
       com mensagem da equipe posterior → 200 e `unmet: []`; mensagem do denunciante não conta; mensagem anterior à última
       entrada em investigação não conta (volta pelo denunciante com o relógio avançado); sem histórico de investigação,
       qualquer mensagem da equipe vale; em `test/case-management/concurrency.e2e-spec.ts`: a condição na gravação (gancho
       `CASE_STATE_READER` que devolve `reporter_message` verdadeiro sem mensagem no banco → 409 `REPORT_CHANGED`); envio da
       equipe × transição para `AWAITING_REPORTER` (20 repetições) nunca aceita sem mensagem
-- [ ] T020 [US3] `src/modules/case-management/report-state-machine.ts` (pré-condição), `case-state.ts`
+- [x] T020 [US3] `src/modules/case-management/report-state-machine.ts` (pré-condição), `case-state.ts`
       (`staffMessageSinceInvestigationSql(alias)`, coluna `reporter_message` no `CASE_STATE_COLUMNS`, `CaseRow`, `unmet`),
       `case.responses.ts` (`unmet` com `REPORTER_MESSAGE`, `.max(2)`), `case-transitions.ts` (`andWhere` da pré-condição),
       `transition.service.ts` (400 depois do `ASSIGNEE_REQUIRED`) e `src/modules/reports/reports-query.service.ts`
       (coluna no detalhe, mesmo fragmento) (depois de T017, T019)
-- [ ] T021 [US3] Ajustar os testes da 011 que pedem `UNDER_INVESTIGATION → AWAITING_REPORTER` para criar antes uma
+- [x] T021 [US3] Ajustar os testes da 011 que pedem `UNDER_INVESTIGATION → AWAITING_REPORTER` para criar antes uma
       mensagem da equipe (`createMessage`): `test/case-management/{transitions,concurrency,access-blocks,history}.e2e-spec.ts`
       e `reporter-transition.e2e-spec.ts` se preciso; o caso "aceita sem mensagem (D82)" vira o teste de T019 (depois de T020)
-- [ ] T022 [US3] `src/modules/messages/staff-messages.service.ts` (`send`, R2) e `staff-messages.controller.ts`
+- [x] T022 [US3] `src/modules/messages/staff-messages.service.ts` (`send`, R2) e `staff-messages.controller.ts`
       (`@AdminApi('reports')`, `@Post(':id/messages')`, `@Can(ReportsPolicy, 'treatAny')`); `test/openapi/case-contract`
       e `reports-contract` ajustados ao `unmet`; `npm run openapi:export`
 

@@ -16,6 +16,7 @@ import { newRecordId } from '../crypto/record-id.js';
 import { Report } from '../reports/entities/report.entity.js';
 import { REPORTS_CLOCK, type ReportsClock } from '../reports/reports-clock.js';
 import { retentionSettings, retentionUntil } from '../retention/retention-policy.js';
+import { staffMessageSinceInvestigationSql } from './case-state.js';
 import { ReportStatusHistory } from './entities/report-status-history.entity.js';
 import { transitionRule } from './report-state-machine.js';
 
@@ -89,6 +90,7 @@ export class CaseTransitions {
       qb.andWhere(scope.sql, scope.params);
     }
     if (rule.preconditions.includes('ASSIGNEE')) qb.andWhere('assigned_to_id IS NOT NULL');
+    if (rule.preconditions.includes('REPORTER_MESSAGE')) qb.andWhere(staffMessageSinceInvestigationSql('reports'));
     const result = await qb.execute();
     if (result.affected !== 1) throw new DomainConflictError('REPORT_CHANGED', REPORT_CHANGED_MESSAGE);
 

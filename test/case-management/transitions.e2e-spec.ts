@@ -6,7 +6,7 @@ import { KeyServiceUnavailableError } from '../../src/infra/vault/key-service.er
 import { AuditService } from '../../src/modules/audit/audit.service.js';
 import { SettingsService } from '../../src/modules/catalog/settings.service.js';
 import { withoutRequestId } from '../auth/support.js';
-import { blockReport } from '../support/factories.js';
+import { addStatusHistory, blockReport, createMessage } from '../support/factories.js';
 import type { StaffSession } from '../users/support.js';
 import {
   ADMIN_REPORTS,
@@ -20,6 +20,7 @@ import {
   reportRow,
   session,
   settingsSnapshot,
+  teamMessage,
   transition,
   type CaseApp,
 } from './support.js';
@@ -90,6 +91,7 @@ describe('POST /api/admin/v1/reports/:id/transitions (e2e)', () => {
     expect(investigate.body.dueAt).toBe(new Date(at() + snap['sla.investigationDays'] * DAY).toISOString());
 
     t.reportsClock.advance(HOUR);
+    await teamMessage(t, id, analyst.id);
     const awaiting = await transition(t, analyst, id, { to: 'AWAITING_REPORTER' }).expect(200);
     expect(awaiting.body).toMatchObject({ status: 'AWAITING_REPORTER', dueAt: null, overdue: false });
     expect(awaiting.body.replyDueAt).toBe(new Date(at() + snap['reporter.replyDeadlineDays'] * DAY).toISOString());
@@ -224,6 +226,65 @@ describe('POST /api/admin/v1/reports/:id/transitions (e2e)', () => {
     expect((await reportRow(t, working)).status).toBe('UNDER_INVESTIGATION');
   });
 
+  it('aguardar o denunciante exige mensagem da equipe depois da última entrada em investigação (D82, D89)', async () => {
+    const awaitingOf = (body: { allowedTransitions: Array<{ to: string; unmet: string[] }> }) =>
+      body.allowedTransitions.find((tr) => tr.to === 'AWAITING_REPORTER')!;
+    const detail = async (who: StaffSession, id: string) =>
+      (await request(t.app.getHttpServer()).get(`${ADMIN_REPORTS}/${id}`).set('Cookie', who.cookie).expect(200)).body;
+
+    // Sem mensagem: 400, nada gravado; detalhe e estado do caso mostram a falta.
+    const id = await caseReport(t, { status: 'UNDER_INVESTIGATION', assignedToId: analyst.id });
+    const refused = await transition(t, analyst, id, { to: 'AWAITING_REPORTER' }).expect(400);
+    expect(refused.body.code).toBe('REPORTER_MESSAGE_REQUIRED');
+    expect((await reportRow(t, id)).status).toBe('UNDER_INVESTIGATION');
+    expect(await historyRows(t, id)).toEqual([]);
+    expect(awaitingOf(await detail(analyst, id)).unmet).toEqual(['REPORTER_MESSAGE']);
+    const priority = await request(t.app.getHttpServer())
+      .put(`${ADMIN_REPORTS}/${id}/priority`)
+      .set('Cookie', manager.cookie)
+      .send({ priority: 'HIGH' })
+      .expect(200);
+    expect(awaitingOf(priority.body).unmet).toEqual(['REPORTER_MESSAGE']);
+
+    // Mensagem do denunciante não conta.
+    await createMessage(t.ds, { reportId: id, authorType: 'REPORTER', createdAt: t.reportsClock.now() });
+    await transition(t, analyst, id, { to: 'AWAITING_REPORTER' }).expect(400);
+
+    // Sem histórico de investigação: qualquer mensagem da equipe vale.
+    await createMessage(t.ds, {
+      reportId: id,
+      authorType: 'STAFF',
+      authorUserId: manager.id,
+      createdAt: new Date('2020-01-01T00:00:00.000Z'),
+    });
+    expect(awaitingOf(await detail(analyst, id)).unmet).toEqual([]);
+    const accepted = await transition(t, analyst, id, { to: 'AWAITING_REPORTER' }).expect(200);
+    expect(accepted.body.status).toBe('AWAITING_REPORTER');
+
+    // Com entrada em investigação: só a mensagem posterior conta (a anterior à volta não vale de novo).
+    const again = await caseReport(t, { status: 'UNDER_INVESTIGATION', assignedToId: analyst.id });
+    const entry = t.reportsClock.now();
+    await addStatusHistory(t.ds, again, [{ from: 'AWAITING_REPORTER', to: 'UNDER_INVESTIGATION', at: entry }]);
+    await createMessage(t.ds, {
+      reportId: again,
+      authorType: 'STAFF',
+      authorUserId: analyst.id,
+      createdAt: new Date(entry.getTime() - HOUR),
+    });
+    await createMessage(t.ds, { reportId: again, authorType: 'STAFF', authorUserId: analyst.id, createdAt: entry });
+    expect((await transition(t, analyst, again, { to: 'AWAITING_REPORTER' }).expect(400)).body.code).toBe(
+      'REPORTER_MESSAGE_REQUIRED',
+    );
+    await createMessage(t.ds, {
+      reportId: again,
+      authorType: 'STAFF',
+      authorUserId: analyst.id,
+      createdAt: new Date(entry.getTime() + 1),
+    });
+    expect(awaitingOf(await detail(analyst, again)).unmet).toEqual([]);
+    await transition(t, analyst, again, { to: 'AWAITING_REPORTER' }).expect(200);
+  });
+
   it('validação do corpo: 400 sem eco (campo a mais, enum, texto vazio, só espaços ou longo)', async () => {
     const id = await caseReport(t, { status: 'IN_TRIAGE' });
     for (const body of [
@@ -289,6 +350,7 @@ describe('POST /api/admin/v1/reports/:id/transitions (e2e)', () => {
 
   it('o detalhe traz replyDueAt, retentionUntil e as transições da pessoa; o DPO recebe lista vazia', async () => {
     const id = await caseReport(t, { status: 'UNDER_INVESTIGATION', assignedToId: analyst.id });
+    await teamMessage(t, id, analyst.id);
     const get = (who: StaffSession) =>
       request(t.app.getHttpServer()).get(`${ADMIN_REPORTS}/${id}`).set('Cookie', who.cookie).expect(200);
     expect((await get(analyst)).body).toMatchObject({
@@ -308,6 +370,7 @@ describe('POST /api/admin/v1/reports/:id/transitions (e2e)', () => {
 
   it('o andamento público (feature 010) reflete a transição', async () => {
     const id = await caseReport(t, { status: 'UNDER_INVESTIGATION', assignedToId: analyst.id });
+    await teamMessage(t, id, analyst.id);
     await transition(t, analyst, id, { to: 'AWAITING_REPORTER' }).expect(200);
     const row = await reportRow(t, id);
     expect(row.reply_due_at).not.toBeNull();

@@ -23,12 +23,27 @@ export interface CaseRow {
   reply_due_at: Date | null;
   closed_at: Date | null;
   retention_until: Date | null;
+  /** Há mensagem da equipe depois da última entrada em `UNDER_INVESTIGATION` (D89). */
+  reporter_message: boolean;
+}
+
+/**
+ * Pré-condição `REPORTER_MESSAGE` (D82, D89) em SQL, sobre a denúncia de alias `alias`: mensagem da equipe com
+ * `created_at` posterior à última entrada em `UNDER_INVESTIGATION` (sem entrada no histórico, qualquer uma). Fonte única
+ * para o estado do caso, o detalhe e a gravação condicionada, para o que se mostra ser o que se aceita.
+ */
+export function staffMessageSinceInvestigationSql(alias: string): string {
+  return `EXISTS (SELECT 1 FROM messages m
+   WHERE m.report_id = ${alias}.id AND m.author_type = 'STAFF'
+     AND m.created_at > COALESCE((SELECT max(h.created_at) FROM report_status_history h
+                                   WHERE h.report_id = ${alias}.id AND h.to_status = 'UNDER_INVESTIGATION'),
+                                 '-infinity'::timestamptz))`;
 }
 
 /** Colunas do estado (alias `r` para `reports` e `u` para o responsável em `users`). */
 export const CASE_STATE_COLUMNS = `r.id::text AS id, r.status, r.outcome, r.priority,
   r.assigned_to_id::text AS assigned_to_id, u.name AS assignee_name, r.due_at, r.reply_due_at, r.closed_at,
-  r.retention_until`;
+  r.retention_until, ${staffMessageSinceInvestigationSql('r')} AS reporter_message`;
 
 /** Uma denúncia por id, com o nome do responsável. `$1` = id. */
 export const CASE_STATE_SQL = `SELECT ${CASE_STATE_COLUMNS}
@@ -42,7 +57,9 @@ interface CaseUser {
 
 /** Pré-condição atendida pelo estado lido (os mesmos predicados da gravação condicionada). */
 function unmet(row: CaseRow, preconditions: readonly TransitionPrecondition[]): TransitionPrecondition[] {
-  return preconditions.filter((p) => p === 'ASSIGNEE' && row.assigned_to_id === null);
+  return preconditions.filter(
+    (p) => (p === 'ASSIGNEE' && row.assigned_to_id === null) || (p === 'REPORTER_MESSAGE' && !row.reporter_message),
+  );
 }
 
 /**

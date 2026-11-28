@@ -19,6 +19,7 @@ const row = (overrides: Partial<CaseRow> = {}): CaseRow => ({
   reply_due_at: null,
   closed_at: null,
   retention_until: null,
+  reporter_message: false,
   ...overrides,
 });
 const targets = (list: ReturnType<typeof allowedTransitions>) => list.map((t) => t.to);
@@ -53,6 +54,19 @@ describe('allowedTransitions', () => {
       expect(allowedTransitions(user(DPO), row({ status, assigned_to_id: ME })), status).toEqual([]);
       expect(allowedTransitions(user(ADMIN), row({ status })), status).toEqual([]);
     }
+  });
+
+  it('aguardar o denunciante exige mensagem da equipe (D89): unmet REPORTER_MESSAGE até existir', () => {
+    const investigating = row({ status: S.UNDER_INVESTIGATION, assigned_to_id: ME });
+    expect(allowedTransitions(user(ANALYST), investigating)[0]).toEqual({
+      to: S.AWAITING_REPORTER,
+      requires: [],
+      unmet: ['REPORTER_MESSAGE'],
+    });
+    expect(allowedTransitions(user(ANALYST), { ...investigating, reporter_message: true })[0].unmet).toEqual([]);
+    // Independentes: a falta de mensagem não afeta a triagem nem a conclusão.
+    expect(allowedTransitions(user(MANAGER), row({ status: S.IN_TRIAGE }))[0].unmet).toEqual(['ASSIGNEE']);
+    expect(allowedTransitions(user(ANALYST), investigating)[1].unmet).toEqual([]);
   });
 
   it('bloqueio por conflito: nenhuma, mesmo para a Gestora', () => {

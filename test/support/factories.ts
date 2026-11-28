@@ -101,12 +101,22 @@ export async function createEncryptedReport(
  */
 export async function createBareReport(
   ds: DataSource,
-  options: { assignedToId?: string | null; shreddedAt?: Date | null; categoryId?: string } = {},
+  options: {
+    assignedToId?: string | null;
+    shreddedAt?: Date | null;
+    categoryId?: string;
+    /** Caixa de denúncias (feature 009): prazo, status e prioridade preparados. */
+    dueAt?: Date | null;
+    status?: string;
+    priority?: string | null;
+  } = {},
 ): Promise<{ id: string }> {
   const categoryId = options.categoryId ?? (await createCategory(ds)).id;
   const [row] = (await ds.query(
-    `INSERT INTO reports (protocol, access_key_hash, reporter_type, category_id, assigned_to_id, shredded_at)
-     VALUES ($1, $2, $3, $4, $5, $6) RETURNING id::text AS id`,
+    `INSERT INTO reports (protocol, access_key_hash, reporter_type, category_id, assigned_to_id, shredded_at, due_at,
+                          status, priority)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, COALESCE($8::report_status, 'RECEIVED'), $9::priority)
+     RETURNING id::text AS id`,
     [
       testProtocol(),
       TEST_ACCESS_KEY_HASH,
@@ -114,6 +124,9 @@ export async function createBareReport(
       categoryId,
       options.assignedToId ?? null,
       options.shreddedAt ?? null,
+      options.dueAt ?? null,
+      options.status ?? null,
+      options.priority ?? null,
     ],
   )) as Array<{ id: string }>;
   return { id: row.id };

@@ -181,9 +181,9 @@ cenários 1 e 2).
 
 ### Tests for User Story 3 (escritos antes, falhando primeiro)
 
-- [ ] T025 [P] [US3] Teste em `src/common/pagination/cursor-due.spec.ts`: cursor opaco com `due_at` em microssegundos
+- [x] T025 [P] [US3] Teste em `src/common/pagination/cursor-due.spec.ts`: cursor opaco com `due_at` em microssegundos
       e id (ida e volta), marcador "sem prazo", forma canônica única, cursor malformado ou adulterado → nulo
-- [ ] T026 [P] [US3] E2e `test/reports/inbox.e2e-spec.ts` com sessões reais (`test/users/support.ts`, `createStaff`)
+- [x] T026 [P] [US3] E2e `test/reports/inbox.e2e-spec.ts` com sessões reais (`test/users/support.ts`, `createStaff`)
       e denúncias de `createBareReport`/`blockReport` com `due_at`, status, prioridade e responsável preparados: Gestor
       e DPO veem todas menos as bloqueadas para eles; Analista só as atribuídas a ele; ADMIN e AUDITOR → 403 com
       `ACCESS_DENIED`; cada filtro (`status`, `categoryId`, `priority`, `assignedTo=me`, `assignedTo=<id>`,
@@ -193,20 +193,20 @@ cenários 1 e 2).
       `wrappedDek`, `accessKeyHash`, `hasIdentity`); `overdue` calculado com o `REPORTS_CLOCK`; `REPORT_LIST_VIEWED`
       com filtros e `count`; responsável desativado ou bloqueado continua aparecendo com id e nome; 1.000 denúncias →
       primeira página em até 1 s
-- [ ] T027 [P] [US3] Teste de contrato da caixa em `test/openapi/reports-contract.e2e-spec.ts` (resposta real ×
+- [x] T027 [P] [US3] Teste de contrato da caixa em `test/openapi/reports-contract.e2e-spec.ts` (resposta real ×
       `openapi/admin.json`)
 
 ### Implementation for User Story 3
 
-- [ ] T028 [US3] `src/common/pagination/cursor-due.ts` (`paginateByDue`: keyset `due_at ASC NULLS LAST, id`, `LIMIT
+- [x] T028 [US3] `src/common/pagination/cursor-due.ts` (`paginateByDue`: keyset `due_at ASC NULLS LAST, id`, `LIMIT
 limit + 1`, `due_at` lido como inteiro de microssegundos) (depois do T025)
-- [ ] T029 [P] [US3] Query da caixa `src/modules/reports/report-list.schema.ts` (`strictObject` com um shape novo de
+- [x] T029 [P] [US3] Query da caixa `src/modules/reports/report-list.schema.ts` (`strictObject` com um shape novo de
       paginação: `limit` igual ao do `pageQueryShape` e `after` que decodifica o cursor composto do T028, não o de UUID; `status`, `categoryId`, `priority`, `assignedTo` `me`|uuid, `overdue` booleano) e
       `ReportSummary`/página em `src/modules/reports/reports.responses.ts`
-- [ ] T030 [US3] `ReportsQueryService.list()` em `src/modules/reports/reports-query.service.ts`: `scopeReportsFor`
+- [x] T030 [US3] `ReportsQueryService.list()` em `src/modules/reports/reports-query.service.ts`: `scopeReportsFor`
       primeiro, filtros, joins de categoria e responsável só com colunas de metadados, `paginateByDue`, `overdue` com o
       mesmo `:now`, `REPORT_LIST_VIEWED` (R7) (depois do T007, T028, T029)
-- [ ] T031 [US3] `src/modules/reports/reports-admin.controller.ts` com `@AdminApi('reports')` e
+- [x] T031 [US3] `src/modules/reports/reports-admin.controller.ts` com `@AdminApi('reports')` e
       `@Can(ReportsPolicy, 'list')` no `GET`; registrar no `reports.module.ts`; `npm run openapi:export`; testes de
       convenção `test/conventions/admin-routes.e2e-spec.ts` e `admin-routes-negative.e2e-spec.ts` verdes (depois do
       T030)

@@ -77,3 +77,20 @@ Função pura usada por reports e case-management.
 - [x] Ao sair de `AWAITING_REPORTER`, o prazo da equipe é recalculado a partir da retomada.
 - [x] Status finais: `due_at` nulo.
 - [x] Testes unitários para cada status.
+
+### CAT-05 · Categorias para os filtros da equipe
+
+**Estimativa:** P · **Marco:** MVP · **Depende de:** CAT-02, ACL-01
+
+Pedido do front (feature 007 do backoffice, 28/11/2026): a caixa de denúncias precisa de um filtro por categoria, mas
+a lista administrativa de categorias exige `categories.manage` (só a Administradora, que não vê a caixa) e a lista
+pública não traz o `id` que o filtro `categoryId` usa.
+
+- **Arquivos:** `src/modules/catalog/` (rota de leitura), política com a habilidade `reports.list`.
+
+**Critérios de aceite**
+
+- [ ] Rota administrativa de leitura (`GET /api/admin/v1/report-categories` ou equivalente) liberada para quem tem
+      `reports.list`, com `{ id, code, name, active }`, incluindo as desativadas (denúncias antigas ainda as usam).
+- [ ] Sem campos de gestão (ordem, datas de alteração, autor). OpenAPI exportado.
+- [ ] O front (feature 007) adiciona o filtro por categoria quando a rota existir.

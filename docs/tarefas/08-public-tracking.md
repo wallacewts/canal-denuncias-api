@@ -18,6 +18,8 @@ porta de entrada para mensagens e anexos.
 **Critérios de aceite**
 
 - [ ] Protocolo e chave vão no corpo, nunca na URL.
+- [ ] A chave recebida é normalizada para a forma canônica (maiúsculas, sem hífens nem espaços) antes de verificar o
+      hash argon2id, porque o portal envia a chave como digitada (feature 009, Q2).
 - [ ] Protocolo inexistente também verifica um hash fictício, para o tempo de resposta ser igual ao de chave errada.
 - [ ] Erro sempre 401 genérico, inclusive para denúncia expurgada.
 - [ ] Sucesso devolve um token de 15 minutos, válido só para aquela denúncia (`sub` = id da denúncia, audiência

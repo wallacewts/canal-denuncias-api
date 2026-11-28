@@ -18,9 +18,11 @@ cada perfil pode ver.
 
 - [ ] Protocolo no formato `DV-XXXXX-XXXXX` em base32 Crockford (sem I, L, O, U), gerado com `crypto.randomInt`.
       Nunca sequencial. Cabe em `varchar(16)`.
-- [ ] Chave com 128 bits de entropia, exibida em grupos para facilitar anotar (ex.: 26 caracteres base32 em blocos
-      de 4 ou 5).
-- [ ] No banco fica só o hash da chave, com o mesmo algoritmo das senhas (definido em AUTH-00).
+- [ ] Chave com pelo menos 128 bits de entropia, exibida em grupos para facilitar anotar: 28 caracteres base32
+      Crockford (140 bits) em 7 grupos de 4 separados por hífen (feature 009, Q2).
+- [ ] No banco fica só o hash argon2id da forma canônica da chave (maiúsculas, sem hífens nem espaços), conforme a
+      constituição (princípio I) e as decisões D05 e D32. Não é o algoritmo das senhas da equipe (scrypt, D32). A
+      consulta (PUB-01) normaliza a entrada do mesmo jeito antes de verificar.
 - [ ] Protocolo duplicado (violação de unique) gera outro e tenta de novo, até 3 vezes.
 - [ ] Testes: formato, alfabeto, tentativa nova em colisão.
 
@@ -37,7 +39,9 @@ Corpo: `reporterType`, `categoryCode` e os campos de `ReportContentV1` (`descrip
 
 **Critérios de aceite**
 
-- [ ] Limites: `description` de 100 a 10.000 caracteres; os demais textos até 2.000; até 20 envolvidos.
+- [ ] Limites: `description` de 100 a 10.000 caracteres; os demais textos até 2.000; até 20 envolvidos, com `name` e
+      `role` de até 200 caracteres cada (minimização; feature 009, Q1).
+- [ ] Resposta com `receivedOn` no fuso fixo `America/Sao_Paulo` (feature 009, Q3).
 - [ ] `dataTypes` aceita só `PERSONAL`, `FINANCIAL`, `CREDENTIALS` e `OTHER`, sem repetição. O contrato do REP-02
       (schema de entrada e `ReportContentV1Schema`) valida esses valores e recusa qualquer outro com 400. Lista proposta
       pelo front (feature 002 do repositório web), que já usa esses códigos no wizard.

@@ -143,11 +143,11 @@ outro perfil; trilha; leitura interna atualizada.
 
 ### Tests for User Story 3 ⚠️
 
-- [ ] T019 [P] [US3] Unitário `src/modules/catalog/settings.service.spec.ts` (R3, R5): cache carregado numa consulta;
+- [x] T019 [P] [US3] Unitário `src/modules/catalog/settings.service.spec.ts` (R3, R5): cache carregado numa consulta;
       `get` sem consulta enquanto vale (30 s, relógio controlado) e nova consulta depois; alteração local invalida na
       hora; chave ausente ou valor inválido no banco → erro com código `SETTING_INVALID`, nunca padrão inventado; mesmo
       valor → nenhuma escrita nem trilha
-- [ ] T020 [P] [US3] E2e `test/catalog/settings.e2e-spec.ts` (sessão real, `vault: 'api'`): ADMIN e DPO leem as 7
+- [x] T020 [P] [US3] E2e `test/catalog/settings.e2e-spec.ts` (sessão real, `vault: 'api'`): ADMIN e DPO leem as 7
       chaves com `value`, `unit`, `min`, `max`, `editable` e `updatedAt` (ADMIN edita `sla.*`, `reporter.*`,
       `identityReveal.*`; DPO edita `retention.*`); ADMIN altera `sla.triageHours` → 200, `updated_by_id` e
       `SETTING_UPDATED { key, before, after }` na mesma transação, e `SettingsService.get` devolve o novo valor; ADMIN em
@@ -159,10 +159,10 @@ outro perfil; trilha; leitura interna atualizada.
 
 ### Implementation for User Story 3
 
-- [ ] T021 [US3] `SettingsService` em `src/modules/catalog/settings.service.ts`: snapshot validado, cache de 30 s com
+- [x] T021 [US3] `SettingsService` em `src/modules/catalog/settings.service.ts`: snapshot validado, cache de 30 s com
       relógio injetável, carga na inicialização, `update()` com `UPDATE … WHERE key AND value <> $2 RETURNING old.value`
       e `SETTING_UPDATED` na mesma transação, invalidação depois do commit (depois do T019, T020)
-- [ ] T022 [US3] `SettingsController` em `src/modules/catalog/settings.controller.ts` (`@AdminApi('settings')`,
+- [x] T022 [US3] `SettingsController` em `src/modules/catalog/settings.controller.ts` (`@AdminApi('settings')`,
       `@Can(SettingsPolicy, 'view')`; `PUT :key`: 404 fora do catálogo, depois `authorize(SettingsPolicy, sla|retention)`,
       depois validação do valor; `@ApiOkResponse`/`@ApiErrors`); `CatalogModule` exporta o `SettingsService` (depois do
       T021)

@@ -135,6 +135,31 @@ describe('Contrato OpenAPI da gestão do caso (e2e)', () => {
     expectContract('get', path, await get('?after=XQZ').expect(400));
   });
 
+  it('linha do tempo: 200 com todos os tipos de evento, 404 e 410', async () => {
+    const path = `${BASE}/{id}/history`;
+    const id = await caseReport(t, { status: 'IN_TRIAGE' });
+    const put = (userId: string) =>
+      request(t.app.getHttpServer()).put(`${BASE}/${id}/assignee`).set('Cookie', manager.cookie).send({ userId });
+    await put(analyst.id).expect(200);
+    await request(t.app.getHttpServer())
+      .post(`${BASE}/${id}/access-blocks`)
+      .set('Cookie', manager.cookie)
+      .send({ userId: analyst.id, reason: 'x' })
+      .expect(201);
+    await request(t.app.getHttpServer()).delete(`${BASE}/${id}/access-blocks/${analyst.id}`).set('Cookie', manager.cookie).expect(200);
+    await transition(t, manager, id, { to: 'INVALID', justification: 'Fora do escopo' }).expect(200);
+    const get = (target: string) =>
+      request(t.app.getHttpServer()).get(`${BASE}/${target}/history`).set('Cookie', dpo.cookie);
+    const res = await get(id).expect(200);
+    expect(new Set(res.body.items.map((e: { type: string }) => e.type))).toEqual(
+      new Set(['STATUS_CHANGED', 'ASSIGNED', 'UNASSIGNED', 'ACCESS_BLOCKED', 'ACCESS_UNBLOCKED']),
+    );
+    expectContract('get', path, res);
+    expectContract('get', path, await get(randomUUID()).expect(404));
+    await t.ds.query(`UPDATE reports SET shredded_at = now() WHERE id = $1`, [id]);
+    expectContract('get', path, await get(id).expect(410));
+  });
+
   it('detalhe com o estado do caso', async () => {
     const id = await caseReport(t, { status: 'AWAITING_REPORTER', assignedToId: analyst.id });
     const res = await request(t.app.getHttpServer()).get(`${BASE}/${id}`).set('Cookie', manager.cookie).expect(200);

@@ -10,18 +10,27 @@ import type { StaffUser } from '../../infra/auth/staff-user.js';
 import { ReportsPolicy } from '../access-control/policies/reports.policy.js';
 import { NOT_FOUND, SESSION, SHREDDED } from './case-admin.controller.js';
 import {
+  historySchema,
   internalNotePageSchema,
+  type CaseHistory,
   internalNoteSchema,
   type InternalNotePage,
   type InternalNoteView,
 } from './case.responses.js';
 import { noteSchema, notesQuerySchema, type NoteInput, type NotesQuery } from './case.schemas.js';
+import { CaseHistoryService } from './case-history.service.js';
 import { InternalNotesService } from './internal-notes.service.js';
 
-/** Notas internas da equipe (CASE-06): nunca vistas pelo denunciante; nenhuma rota pública as lê. */
+/**
+ * Notas internas (CASE-06) e linha do tempo (CASE-07) do caso: leituras da equipe, nunca vistas pelo denunciante; nenhuma
+ * rota pública as lê.
+ */
 @AdminApi('reports')
 export class CaseNotesController {
-  constructor(private readonly notes: InternalNotesService) {}
+  constructor(
+    private readonly notes: InternalNotesService,
+    private readonly histories: CaseHistoryService,
+  ) {}
 
   @Can(ReportsPolicy, 'treatAny')
   @Post(':id/notes')
@@ -61,5 +70,20 @@ export class CaseNotesController {
     @Query({ schema: notesQuerySchema }) query: NotesQuery,
   ): Promise<InternalNotePage> {
     return this.notes.list(user, id, query);
+  }
+
+  @Can(ReportsPolicy, 'readAny')
+  @Get(':id/history')
+  @ApiOkResponse({
+    description:
+      'Linha do tempo única do caso, em ordem cronológica, sem paginação: mudanças de status (com desfecho e ' +
+      'justificativa decifrada), atribuições e retiradas, bloqueios e desbloqueios (sem o motivo). A leitura grava ' +
+      'REPORT_VIEWED antes da resposta.',
+    schema: toOpenApiSchema(historySchema),
+  })
+  @ApiErrors({ 400: 'id inválido', 401: SESSION, 403: 'sem reports.read', 404: NOT_FOUND })
+  @ApiResponse(SHREDDED)
+  history(@CurrentUser() user: StaffUser, @Param('id', { schema: uuid() }) id: string): Promise<CaseHistory> {
+    return this.histories.history(user, id);
   }
 }

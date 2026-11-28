@@ -67,3 +67,31 @@ export const internalNotePageSchema = z.strictObject({
   nextCursor: z.string().nullable(),
 });
 export type InternalNotePage = z.infer<typeof internalNotePageSchema>;
+
+/** Autor de um evento: pessoa da equipe (com nome), denunciante ou sistema (sem dado de pessoa). */
+const actorSchema = z.union([
+  z.strictObject({ type: z.literal('STAFF'), user: person }),
+  z.strictObject({ type: z.literal('REPORTER') }),
+  z.strictObject({ type: z.literal('SYSTEM') }),
+]);
+const at = z.iso.datetime();
+
+/** Evento da linha do tempo (CASE-07, research R8): nunca o motivo do bloqueio nem dado do denunciante. */
+export const historyEventSchema = z.discriminatedUnion('type', [
+  z.strictObject({
+    type: z.literal('STATUS_CHANGED'),
+    at,
+    actor: actorSchema,
+    from: z.enum(ReportStatus).nullable(),
+    to: z.enum(ReportStatus),
+    outcome: z.enum(ReportOutcome).nullable(),
+    justification: z.string().max(2000).nullable(),
+  }),
+  z.strictObject({ type: z.literal('ASSIGNED'), at, actor: actorSchema, user: person }),
+  z.strictObject({ type: z.literal('UNASSIGNED'), at, actor: actorSchema, user: person }),
+  z.strictObject({ type: z.literal('ACCESS_BLOCKED'), at, actor: actorSchema, user: person, self: z.boolean() }),
+  z.strictObject({ type: z.literal('ACCESS_UNBLOCKED'), at, actor: actorSchema, user: person }),
+]);
+export type HistoryEvent = z.infer<typeof historyEventSchema>;
+export const historySchema = z.strictObject({ items: z.array(historyEventSchema).max(1000) });
+export type CaseHistory = z.infer<typeof historySchema>;

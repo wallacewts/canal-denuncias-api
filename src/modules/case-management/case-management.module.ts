@@ -8,6 +8,7 @@ import { ReportsModule } from '../reports/reports.module.js';
 import { AccessBlocksService } from './access-blocks.service.js';
 import { AssignmentService } from './assignment.service.js';
 import { CaseAdminController } from './case-admin.controller.js';
+import { CaseHistoryService } from './case-history.service.js';
 import { CaseNotesController } from './case-notes.controller.js';
 import { CASE_STATE_READER, DbCaseStateReader } from './case-state.reader.js';
 import { CaseStateService } from './case-state.service.js';
@@ -45,6 +46,7 @@ import { TransitionService } from './transition.service.js';
     AccessBlocksService,
     PriorityService,
     InternalNotesService,
+    CaseHistoryService,
   ],
   exports: [TypeOrmModule, CaseTransitions],
 })

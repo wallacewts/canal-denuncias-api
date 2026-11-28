@@ -169,11 +169,11 @@ AWAITING_REPORTER` aceita sem mensagem (D82); prazos e `reply_due_at` pelo reló
 
 ## Phase 8: User Story 6 - Linha do tempo (P2)
 
-- [ ] T031 [P] [US6] E2e `test/case-management/history.e2e-spec.ts`: caso completo (triagem, atribuição, troca,
+- [x] T031 [P] [US6] E2e `test/case-management/history.e2e-spec.ts`: caso completo (triagem, atribuição, troca,
       bloqueio, desbloqueio, investigação, aguardando, retomada, conclusão, arquivamento) em ordem, com autores, instantes
       exatos, justificativas decifradas, `self` no bloqueio, sem motivo do bloqueio, denunciante sem dado; `REPORT_VIEWED`
       antes da resposta; 404 fora do escopo; 410 em expurgada
-- [ ] T032 [US6] `src/modules/case-management/case-history.service.ts` e `GET :id/history`; `npm run openapi:export`
+- [x] T032 [US6] `src/modules/case-management/case-history.service.ts` e `GET :id/history`; `npm run openapi:export`
 
 ---
 

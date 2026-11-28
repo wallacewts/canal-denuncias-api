@@ -45,6 +45,8 @@ class ErrorFixtureController {
         throw dbError('23503');
       case 'check':
         throw dbError('23514');
+      case 'db-other':
+        throw dbError('42P01');
       default:
         throw new Error(`Falha ao processar o relato: ${RELATO_SECRETO}`);
     }

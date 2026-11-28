@@ -119,7 +119,11 @@ export class HttpExceptionFilter implements ExceptionFilter {
 
     if (exception instanceof QueryFailedError) {
       const code = (exception.driverError as { code?: string } | undefined)?.code;
-      if (code === '23505') return { status: 409, message: ERROR_MESSAGES.conflict };
+      // Constituição VI: violação de constraint vira 409, não 500. 23514 = CHECK; 23000 = gatilho de integridade
+      // (ex.: código de categoria imutável). Nunca ecoa valor, nome de constraint ou SQL.
+      if (code === '23505' || code === '23514' || code === '23000') {
+        return { status: 409, message: ERROR_MESSAGES.conflict };
+      }
       if (code === '23503') return { status: 409, message: ERROR_MESSAGES.relatedConflict };
       this.logger.error({ ...logContext, dbErrorCode: code ?? 'unknown' }, 'Erro de banco não tratado');
       return { status: 500, message: ERROR_MESSAGES.internal };

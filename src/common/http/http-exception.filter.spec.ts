@@ -94,10 +94,24 @@ describe('HttpExceptionFilter', () => {
     expect(JSON.stringify(body)).not.toContain('UQ_');
   });
 
-  it('violação de CHECK (23514) vira 500 genérico', () => {
-    const { statusCode, body } = run(dbError('23514'));
+  // Constituição VI: violação de constraint vira 409, não 500 (C1 do analyze da feature 008).
+  it.each([
+    ['CHECK (23514)', '23514'],
+    ['gatilho de integridade (23000, código de categoria imutável)', '23000'],
+  ])('violação de %s vira 409 genérico, sem constraint, valor nem SQL', (_label, code) => {
+    const { statusCode, body } = run(dbError(code));
+    expect(statusCode).toBe(409);
+    expect(body.message).toBe('A operação conflita com um registro existente.');
+    const text = JSON.stringify(body);
+    expect(text).not.toContain('UQ_');
+    expect(text).not.toContain('a@b.c');
+    expect(text).not.toContain('INSERT');
+    expect(text).not.toContain(SEGREDO);
+  });
+
+  it('outro erro de banco continua 500 genérico', () => {
+    const { statusCode, body } = run(dbError('42P01'));
     expect(statusCode).toBe(500);
-    expect(JSON.stringify(body)).not.toContain('UQ_');
     expect(JSON.stringify(body)).not.toContain(SEGREDO);
   });
 

@@ -22,7 +22,9 @@ describe('Erros da API (e2e)', () => {
     ['not-found', 404],
     ['unique', 409],
     ['fk', 409],
-    ['check', 500],
+    // Constituição VI: violação de constraint (inclusive CHECK) é 409; outro erro de banco continua 500.
+    ['check', 409],
+    ['db-other', 500],
     ['internal', 500],
   ])('%s responde %i no formato único, com requestId igual ao do log', async (kind, status) => {
     const res = await request(t.app.getHttpServer()).get(`/api/fixtures/errors/${kind}`).expect(status);
@@ -46,7 +48,8 @@ describe('Erros da API (e2e)', () => {
 
   it('erro de banco não deixa parâmetros da query nem detalhes no log', async () => {
     await request(t.app.getHttpServer()).get('/api/fixtures/errors/unique').expect(409);
-    await request(t.app.getHttpServer()).get('/api/fixtures/errors/check').expect(500);
+    await request(t.app.getHttpServer()).get('/api/fixtures/errors/check').expect(409);
+    await request(t.app.getHttpServer()).get('/api/fixtures/errors/db-other').expect(500);
     expect(t.logs.text()).not.toContain(RELATO_SECRETO);
   });
 

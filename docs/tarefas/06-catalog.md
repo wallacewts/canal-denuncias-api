@@ -47,8 +47,8 @@ categorias e os valores padrão.
 - [ ] Schema por chave (ex.: `sla.triageHours` inteiro entre 1 e 720). Chave desconhecida é recusada.
 - [ ] Leitura tipada para os outros módulos (`settings.get('sla.triageHours')`), com cache em memória invalidado na
       alteração.
-- [ ] Mudança de prazo de retenção vale para encerramentos futuros, não recalcula os já encerrados (decisão a
-      confirmar, ver README).
+- [ ] Mudança de prazo de retenção vale para encerramentos futuros, não recalcula os já encerrados (decidido em
+      28/11/2026, feature 008; prazos de retenção entre 30 e 3.650 dias).
 
 ### CAT-04 · Cálculo do prazo de SLA
 

@@ -129,6 +129,7 @@ O rate limit no login da equipe (AUTH-08) não é proteção contra spam: proteg
 | 27/11/2026 | Arredondar o horário das ações do denunciante na auditoria?   | Não. O horário é gravado exato                                                                                                                 | AUDIT-02                  |
 | 27/11/2026 | Prazo de retenção dos backups                                 | Indeterminado. O expurgo não alcança os backups (registrar no RIPD)                                                                            | RET-02                    |
 | 28/11/2026 | Denúncias atribuídas a um analista desativado ou sem o perfil | Desativar ou retirar o perfil é recusado (409, com a quantidade) até o Gestor reatribuir. Bloquear é sempre permitido e imediato (feature 005) | USERS-04, USERS-05        |
+| 28/11/2026 | Mudança na retenção vale só para encerramentos futuros?       | Sim: datas de expurgo já calculadas não mudam. Prazos de retenção entre 30 e 3.650 dias (feature 008)                                          | CAT-03                    |
 
 ## Pontos em aberto
 
@@ -136,7 +137,6 @@ O rate limit no login da equipe (AUTH-08) não é proteção contra spam: proteg
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
 | 1   | Usar os pacotes oficiais `@nestjs/authentication` e `@nestjs/authorization` ou passport, argon2, otplib e CASL. Se for o pacote oficial, o hash muda de argon2id para scrypt e a decisão D03 precisa ser atualizada | AUTH-00, ACL-00 |
 | 2   | zod (Standard Schema, nativo no Nest 12) ou `class-validator` para validar entrada                                                                                                                                  | TRV-02          |
-| 4   | Mudança no prazo de retenção vale só para encerramentos futuros?                                                                                                                                                    | CAT-03          |
 | 5   | Prazo de guarda da própria trilha de auditoria                                                                                                                                                                      | AUDIT-09        |
 | 6   | Tipos de arquivo aceitos como anexo além de PDF, PNG, JPEG e TXT                                                                                                                                                    | ATT-01          |
 | 7   | Migrations novas previstas: `users.mfa_last_used_step` (AUTH-04, se o pacote escolhido não cuidar disso) e `reports.legal_hold` (RET-03)                                                                            | AUTH-04, RET-03 |

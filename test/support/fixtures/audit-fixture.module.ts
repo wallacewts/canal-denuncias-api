@@ -72,7 +72,7 @@ export class AdminAuditFixtureController {
 
   /** O corpo nunca vai para a trilha. */
   @Post('notes/:id')
-  @Audited(AuditAction.INTERNAL_NOTES_VIEWED, AuditResourceType.REPORT, (params) => params.id ?? null)
+  @Audited(AuditAction.REPORT_VIEWED, AuditResourceType.REPORT, (params) => params.id ?? null)
   withBody(
     @Param('id', { schema: uuid() }) id: string,
     @Body({ schema: strictObject({ texto: text({ max: 50 }) }) }) _body: unknown,

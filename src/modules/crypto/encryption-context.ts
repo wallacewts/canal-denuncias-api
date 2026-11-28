@@ -1,7 +1,8 @@
 /**
  * Campos cifrados conhecidos (R1). Lista fechada: um contexto digitado errado geraria dado impossível de abrir.
  * Inclui `attachments.object` (o arquivo no storage, que não é coluna) e `users.mfa_secret_enc` (cifrado no Vault).
- * `reporter_identities.payload_enc` fica de fora: a identidade é cifrada pelo identity-worker (D24, IDV-06).
+ * `reporter_identities.payload_enc` é selado e aberto só pelo identity-worker, com a DEK da `identity-kek` (D24, D102);
+ * a API não tem a chave, só o contexto.
  */
 export const ENCRYPTED_FIELDS = [
   'reports.content_enc',
@@ -10,6 +11,7 @@ export const ENCRYPTED_FIELDS = [
   'report_status_history.justification_enc',
   'report_access_blocks.reason_enc',
   'identity_reveal_requests.justification_enc',
+  'reporter_identities.payload_enc',
   'attachments.original_name_enc',
   'attachments.object',
   'users.mfa_secret_enc',

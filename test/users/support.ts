@@ -10,11 +10,12 @@ import { createTestApp, type CreateTestAppOptions, type TestApp } from '../suppo
  */
 export async function createUsersApp(
   clock = new TestClock(),
-  extra: Pick<CreateTestAppOptions, 'imports' | 'overrides'> = {},
+  extra: Pick<CreateTestAppOptions, 'imports' | 'overrides' | 'database'> = {},
 ): Promise<TestApp & { clock: TestClock }> {
   const t = await createTestApp({
     vault: 'api',
     imports: extra.imports,
+    database: extra.database,
     overrides: [{ provide: AUTH_CLOCK, useValue: clock }, ...(extra.overrides ?? [])],
   });
   return Object.assign(t, { clock });

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { Priority } from '../../common/enums/priority.enum.js';
 import { ReportOutcome } from '../../common/enums/report-outcome.enum.js';
 import { ReportStatus } from '../../common/enums/report-status.enum.js';
+import { RevealStatus } from '../../common/enums/reveal-status.enum.js';
 import { Role } from '../../common/enums/role.enum.js';
 import { UserStatus } from '../../common/enums/user-status.enum.js';
 import { ABILITY_CATALOG, type Ability } from '../access-control/abilities.js';
@@ -72,6 +73,23 @@ const SPECIFIC: Partial<Record<AuditAction, z.ZodType>> = {
   [AuditAction.ATTACHMENT_DOWNLOADED]: z.strictObject({ reportId: z.uuid() }),
   [AuditAction.ATTACHMENT_INTEGRITY_FAILED]: z.strictObject({ reportId: z.uuid() }),
   [AuditAction.ATTACHMENTS_VIEWED]: z.strictObject({ count: count() }),
+  // Cofre de identidade (feature 014, D102, D103): ids, datas e códigos; nunca identificação nem justificativa.
+  [AuditAction.REPORT_CREATED]: z.strictObject({ hasIdentity: z.literal(true) }).optional(),
+  [AuditAction.IDENTITY_DECRYPTED]: z.union([
+    z.strictObject({ requestId: z.uuid(), requestedById: z.uuid() }),
+    z.strictObject({
+      requestId: z.uuid(),
+      reason: z.enum(['NOT_FOUND', 'NOT_APPROVED', 'EXPIRED', 'NOT_REQUESTER', 'SAME_DECIDER']),
+    }),
+  ]),
+  [AuditAction.IDENTITY_REVEAL_REQUESTED]: z.strictObject({ reportId: z.uuid() }),
+  [AuditAction.IDENTITY_REVEAL_APPROVED]: z.strictObject({ reportId: z.uuid(), expiresAt: isoDate() }),
+  [AuditAction.IDENTITY_REVEAL_REJECTED]: z.strictObject({ reportId: z.uuid() }),
+  [AuditAction.IDENTITY_REVEALED]: z.strictObject({ reportId: z.uuid() }),
+  [AuditAction.IDENTITY_REVEAL_REQUESTS_VIEWED]: z.strictObject({
+    count: count(),
+    status: z.enum(RevealStatus).optional(),
+  }),
   [AuditAction.REPORT_LIST_VIEWED]: z.strictObject({
     filters: z.strictObject({
       status: z.enum(ReportStatus).optional(),

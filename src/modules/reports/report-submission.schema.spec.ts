@@ -34,6 +34,11 @@ describe('reportSubmissionSchema', () => {
     expect(accepts({ ...MINIMAL, dataTypes: [] })).toBe(true);
   });
 
+  it('aceita a identificação opcional: só nome, ou nome, cargo e contato (feature 014)', () => {
+    expect(accepts({ ...MINIMAL, identity: { name: 'Ana' } })).toBe(true);
+    expect(accepts({ ...MINIMAL, identity: { name: 'Ana', jobTitle: 'Analista', contact: 'ramal 10' } })).toBe(true);
+  });
+
   it('guarda os textos como recebidos (sem aparar)', () => {
     const description = `  ${'x'.repeat(98)}  `;
     const parsed = reportSubmissionSchema.parse({ ...MINIMAL, description });
@@ -41,7 +46,12 @@ describe('reportSubmissionSchema', () => {
   });
 
   it.each([
-    ['campo de identificação', { ...MINIMAL, identity: { name: SHORT } }],
+    // Identificação opcional (feature 014, D106): objeto fechado, nome obrigatório, 200 caracteres por campo.
+    ['identificação sem nome', { ...MINIMAL, identity: { jobTitle: SHORT } }],
+    ['identificação vazia', { ...MINIMAL, identity: {} }],
+    ['campo extra na identificação', { ...MINIMAL, identity: { name: 'Ana', cpf: SHORT } }],
+    ['nome da identificação só com espaços', { ...MINIMAL, identity: { name: '   ' } }],
+    ['contato com 201', { ...MINIMAL, identity: { name: 'Ana', contact: 'C'.repeat(201) } }],
     ['nome', { ...MINIMAL, name: SHORT }],
     ['e-mail', { ...MINIMAL, email: `${SHORT}@x.com` }],
     ['anexos', { ...MINIMAL, attachments: [SHORT] }],

@@ -3,6 +3,7 @@ import pg from 'pg';
 import { DataSource, type MigrationInterface } from 'typeorm';
 import { buildDataSourceOptions } from '../../src/database/database.options.js';
 import { loadLocalEnv, requireEnv, SUITE_DATABASE_PREFIX, TEMPLATE_DATABASE, withDatabase } from './db-urls.js';
+import { ensureIdentityPki, identityWorkerDatabaseUrl, WORKER_DB_ROLE } from './identity-tls.js';
 
 /**
  * Roda uma vez antes dos testes de integração: recria o banco-modelo `canal_test_template` com as migrations.
@@ -37,6 +38,14 @@ export default async function setup(): Promise<void> {
       END $$
     `);
 
+    // Perfil do identity-worker (feature 014, D102): idem; a migration IdentityVault só concede se ele existir.
+    const workerPassword = decodeURIComponent(new URL(identityWorkerDatabaseUrl()).password);
+    const { rows: workerRole } = await admin.query(`SELECT 1 FROM pg_roles WHERE rolname = $1`, [WORKER_DB_ROLE]);
+    if (workerRole.length === 0) {
+      const literal = (await admin.query<{ q: string }>(`SELECT quote_literal($1) AS q`, [workerPassword])).rows[0].q;
+      await admin.query(`CREATE ROLE ${WORKER_DB_ROLE} LOGIN PASSWORD ${literal}`);
+    }
+
     await admin.query(`CREATE DATABASE "${TEMPLATE_DATABASE}" OWNER app_migrator`);
   } finally {
     await admin.end();
@@ -61,6 +70,9 @@ export default async function setup(): Promise<void> {
   } finally {
     await templateAdmin.end();
   }
+
+  // CA do canal API ↔ identity-worker (D101) no Vault de teste, antes das suítes (evita corrida entre elas).
+  await ensureIdentityPki();
 
   // Migrations carregadas pelo Vite (TypeScript), sem depender do build em dist/.
   const modules = import.meta.glob<Record<string, new () => MigrationInterface>>('../../src/database/migrations/*.ts', {

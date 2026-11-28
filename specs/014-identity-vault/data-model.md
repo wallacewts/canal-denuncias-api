@@ -37,7 +37,7 @@ Regras no banco:
 - `reveal_decision_consistency` (nova):
   `(status = 'PENDING' AND decided_by_id IS NULL AND decided_at IS NULL AND expires_at IS NULL)`
   `OR (status = 'REJECTED' AND decided_by_id IS NOT NULL AND decided_at IS NOT NULL AND expires_at IS NULL)`
-  `OR (status IN ('APPROVED', 'EXPIRED') AND decided_by_id IS NOT NULL AND decided_at IS NOT NULL AND expires_at > decided_at)`.
+  `OR (status IN ('APPROVED', 'EXPIRED') AND decided_by_id IS NOT NULL AND decided_at IS NOT NULL AND expires_at IS NOT NULL AND expires_at > decided_at)`.
 - `UQ_identity_reveal_pending` (novo): único em `report_id` onde `status = 'PENDING'`.
 - Permissões: `app_runtime` — DML (como hoje); `app_identity_worker` — `SELECT`.
 

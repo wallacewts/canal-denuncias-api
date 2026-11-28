@@ -133,6 +133,21 @@ export const envSchema = z
     REPORTER_ATTACHMENT_RATE_LIMIT_REPORT_WINDOW_SECONDS: positiveInt(900),
     REPORTER_ATTACHMENT_RATE_LIMIT_GLOBAL_LIMIT: positiveInt(30),
     REPORTER_ATTACHMENT_RATE_LIMIT_GLOBAL_WINDOW_SECONDS: positiveInt(60),
+    /**
+     * Canal com o identity-worker (feature 014, D101): URL `https` na rede interna e os arquivos da CA do canal, do
+     * certificado e da chave do cliente. Os quatro juntos ou nenhum; sem eles, lacre e abertura respondem 503.
+     */
+    IDENTITY_WORKER_URL: z.preprocess(
+      (v) => (v === '' ? undefined : v),
+      z
+        .url()
+        .refine((v) => v.startsWith('https://'), 'precisa começar com https://')
+        .optional(),
+    ),
+    IDENTITY_WORKER_CA_FILE: optionalSecret(),
+    IDENTITY_WORKER_CERT_FILE: optionalSecret(),
+    IDENTITY_WORKER_KEY_FILE: optionalSecret(),
+    IDENTITY_WORKER_TIMEOUT_MS: z.coerce.number().int().min(500).max(30_000).default(3000),
     /** Segredo das chaves de HMAC por finalidade (R4a). Obrigatório em produção; fora dela, derivado do SESSION_SECRET. */
     AUTH_HMAC_SECRET: z.preprocess((v) => (v === '' ? undefined : v), secret.optional()),
   })
@@ -163,6 +178,18 @@ export const envSchema = z
         path: ['AUTH_HMAC_SECRET'],
         message: 'precisa ser diferente de SESSION_SECRET',
       });
+    }
+    const workerVars = [
+      'IDENTITY_WORKER_URL',
+      'IDENTITY_WORKER_CA_FILE',
+      'IDENTITY_WORKER_CERT_FILE',
+      'IDENTITY_WORKER_KEY_FILE',
+    ] as const;
+    const workerSet = workerVars.filter((name) => env[name]);
+    if (workerSet.length > 0 && workerSet.length < workerVars.length) {
+      for (const name of workerVars.filter((n) => !env[n])) {
+        ctx.addIssue({ code: 'custom', path: [name], message: 'defina as quatro variáveis IDENTITY_WORKER_* juntas' });
+      }
     }
     if (env.LOGIN_LOCKOUT_MAX_MINUTES < env.LOGIN_LOCKOUT_BASE_MINUTES) {
       ctx.addIssue({

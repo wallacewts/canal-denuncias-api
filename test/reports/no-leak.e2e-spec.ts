@@ -94,7 +94,10 @@ describe('Denúncias: nenhum conteúdo vaza (e2e)', () => {
     reportId = row.id;
 
     // Erros forçados no envio.
-    errorBodies.push(['campo extra', (await send({ ...BODY, identity: { name: field('XQZ') } }).expect(400)).body]);
+    errorBodies.push([
+      'campo extra',
+      (await send({ ...BODY, identity: { name: field('XQZ'), cpf: field('XQZ') } }).expect(400)).body,
+    ]);
     errorBodies.push([
       'descrição longa demais',
       (await send({ ...BODY, description: field(LONG.description).repeat(400) }).expect(400)).body,
@@ -185,6 +188,9 @@ describe('Denúncias: nenhum conteúdo vaza (e2e)', () => {
          FROM information_schema.columns c
          JOIN information_schema.tables tb ON tb.table_schema = c.table_schema AND tb.table_name = c.table_name
         WHERE c.table_schema = 'public' AND tb.table_type = 'BASE TABLE'
+          -- O lacre da identificação não é legível pelo app_runtime (feature 014, D102); a varredura dele é a do
+          -- test/identity-vault/no-leak.e2e-spec.ts, com outro perfil.
+          AND has_column_privilege(format('%I.%I', c.table_schema, c.table_name), c.column_name, 'SELECT')
         ORDER BY c.table_name, c.column_name`,
     )) as Array<{ table_name: string; column_name: string; data_type: string }>;
     expect(columns.some((c) => c.table_name === 'reports' && c.column_name === 'content_enc')).toBe(true);

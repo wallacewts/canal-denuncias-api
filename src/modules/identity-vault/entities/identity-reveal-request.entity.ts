@@ -4,10 +4,21 @@ import { RevealStatus } from '../../../common/enums/reveal-status.enum.js';
 import { Report } from '../../reports/entities/report.entity.js';
 import { User } from '../../users/entities/user.entity.js';
 
-/** Pedido de revelação de identidade. Quem aprova nunca é quem pediu (four-eyes, garantido no banco). */
+/**
+ * Pedido de revelação de identidade. Quem aprova nunca é quem pediu (four-eyes, garantido no banco). No máximo um
+ * pendente por denúncia e decisão coerente com o status (feature 014, D104).
+ */
 @Entity('identity_reveal_requests')
 @Index(['reportId'])
+@Index('UQ_identity_reveal_pending', ['reportId'], { unique: true, where: `"status" = 'PENDING'` })
 @Check('reveal_four_eyes', `"decided_by_id" IS NULL OR "decided_by_id" <> "requested_by_id"`)
+@Check(
+  'reveal_decision_consistency',
+  `("status" = 'PENDING' AND "decided_by_id" IS NULL AND "decided_at" IS NULL AND "expires_at" IS NULL) ` +
+    `OR ("status" = 'REJECTED' AND "decided_by_id" IS NOT NULL AND "decided_at" IS NOT NULL AND "expires_at" IS NULL) ` +
+    `OR ("status" IN ('APPROVED', 'EXPIRED') AND "decided_by_id" IS NOT NULL AND "decided_at" IS NOT NULL ` +
+    `AND "expires_at" IS NOT NULL AND "expires_at" > "decided_at")`,
+)
 export class IdentityRevealRequest {
   @UuidV7PrimaryColumn()
   id: string;

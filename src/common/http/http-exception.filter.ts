@@ -66,7 +66,8 @@ function transportErrorStatus(e: unknown): { status: number; uri: boolean } | un
  * instantes" para o teto de processamentos e "antivírus indisponível" para a falha fechada. Os demais 5xx continuam sem
  * código (a mensagem é sempre a genérica).
  */
-const EXPOSED_5XX_CODES = new Set(['ATTACHMENTS_BUSY', 'ANTIVIRUS_UNAVAILABLE']);
+// IDENTITY_SERVICE_UNAVAILABLE (feature 014, D101): o portal oferece enviar sem identificação.
+const EXPOSED_5XX_CODES = new Set(['ATTACHMENTS_BUSY', 'ANTIVIRUS_UNAVAILABLE', 'IDENTITY_SERVICE_UNAVAILABLE']);
 
 function isValidationIssues(value: unknown): value is ApiValidationIssue[] {
   return (

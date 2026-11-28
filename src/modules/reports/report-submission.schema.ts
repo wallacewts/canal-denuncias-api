@@ -1,12 +1,14 @@
 import { z } from 'zod';
 import { ReporterType } from '../../common/enums/reporter-type.enum.js';
 import { strictObject, text } from '../../common/validation/schemas.js';
+import { identityInputSchema } from '../identity-vault/identity-payload.js';
 import { REPORT_DATA_TYPES } from './report-content.js';
 
 /**
  * Corpo de `POST /api/public/v1/reports` (REP-02, feature 009, research R5). Exatamente o que o `toSubmission` do
- * portal monta: opcionais vazios são omitidos e os textos vão como digitados (não são aparados). Qualquer outro campo,
- * inclusive identificação e anexos, é recusado (`strictObject`). Mensagens fixas, nunca com o valor recebido.
+ * portal monta: opcionais vazios são omitidos e os textos vão como digitados (não são aparados). A identificação
+ * opcional (`identity`, feature 014, D106) é um objeto fechado com nome obrigatório; qualquer outro campo, inclusive
+ * anexos, é recusado (`strictObject`). Mensagens fixas, nunca com o valor recebido.
  */
 const notBlank = (value: string) => value.trim().length > 0;
 const BLANK = { message: 'Texto em branco' };
@@ -48,6 +50,8 @@ export const reportSubmissionSchema = strictObject({
     .optional(),
   howKnown: optionalText(),
   evidenceNotes: optionalText(),
+  /** Identificação opcional, lacrada pelo identity-worker; nunca entra no relato (D102). */
+  identity: identityInputSchema.optional(),
 });
 
 export type ReportSubmissionInput = z.infer<typeof reportSubmissionSchema>;

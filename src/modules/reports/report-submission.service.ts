@@ -19,6 +19,8 @@ import { DataKeyService } from '../crypto/data-key.service.js';
 import { encryptionContext } from '../crypto/encryption-context.js';
 import { RecordCipher } from '../crypto/record-cipher.service.js';
 import { newRecordId } from '../crypto/record-id.js';
+import { ReporterIdentity } from '../identity-vault/entities/reporter-identity.entity.js';
+import { IdentityWorkerClient } from '../identity-vault/worker-client/identity-worker.client.js';
 import { Report } from './entities/report.entity.js';
 import { canonicalAccessKey, ReportCredentials } from './protocol.js';
 import { ReportContentV1Schema, type ReportContentV1 } from './report-content.js';
@@ -40,6 +42,10 @@ function isProtocolCollision(error: unknown): boolean {
  * Envio anônimo da denúncia (REP-02, feature 009, research R3). Ordem: categoria ativa → id → DEK e cifragem do relato
  * → chave e hash → prazo; só então a transação, que grava denúncia, histórico e trilha juntos. Nada do relato, da
  * chave ou do protocolo vai para log; o ator da trilha vem do contexto público (denunciante, sem IP, D46).
+ *
+ * Com identificação (feature 014, D102, D106): o identity-worker lacra antes da transação (a API nunca toca a
+ * `identity-kek`) e a identificação lacrada entra na mesma transação, com `has_identity`. Sem identificação, o caminho
+ * é exatamente o de antes: nenhuma chamada ao worker e a mesma resposta.
  */
 @Injectable()
 export class ReportSubmissionService {
@@ -54,6 +60,7 @@ export class ReportSubmissionService {
     private readonly audit: AuditService,
     private readonly credentials: ReportCredentials,
     @Inject(REPORTS_CLOCK) private readonly clock: ReportsClock,
+    private readonly identityWorker: IdentityWorkerClient,
   ) {}
 
   async submit(input: ReportSubmissionInput): Promise<ReportReceipt> {
@@ -68,6 +75,8 @@ export class ReportSubmissionService {
     }
 
     const id = newRecordId();
+    // Lacre da identificação antes de tudo o que é caro: sem o worker, 503 sem gastar Vault nem argon2id.
+    const identity = input.identity ? await this.identityWorker.seal(id, input.identity) : null;
     const content = ReportContentV1Schema.parse(toContent(input));
     const ctx = encryptionContext('reports.content_enc', id);
     const { result: contentEnc, wrapped } = await this.dataKeys.createReportKey((dek) =>
@@ -94,12 +103,19 @@ export class ReportSubmissionService {
             reporterType: input.reporterType,
             categoryId: category.id,
             status: ReportStatus.RECEIVED,
-            hasIdentity: false,
+            hasIdentity: identity !== null,
             wrappedDek: Buffer.from(wrapped, 'utf8'),
             contentEnc,
             receivedAt,
             dueAt,
           });
+          if (identity) {
+            await m.insert(ReporterIdentity, {
+              reportId: id,
+              wrappedDek: Buffer.from(identity.wrappedDek, 'utf8'),
+              payloadEnc: identity.payloadEnc,
+            });
+          }
           await m.insert(ReportStatusHistory, {
             reportId: id,
             fromStatus: null,
@@ -114,6 +130,7 @@ export class ReportSubmissionService {
               resourceType: AuditResourceType.REPORT,
               resourceId: id,
               result: AuditResult.SUCCESS,
+              ...(identity ? { metadata: { hasIdentity: true } } : {}),
             },
             m,
           );
@@ -135,6 +152,6 @@ export class ReportSubmissionService {
 
 /** Relato versionado: só os campos presentes; lista de tipos vazia equivale a ausente. */
 function toContent(input: ReportSubmissionInput): ReportContentV1 {
-  const { reporterType: _type, categoryCode: _category, dataTypes, ...rest } = input;
+  const { reporterType: _type, categoryCode: _category, identity: _identity, dataTypes, ...rest } = input;
   return { v: 1, ...rest, ...(dataTypes?.length ? { dataTypes } : {}) };
 }

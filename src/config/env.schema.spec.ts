@@ -254,4 +254,36 @@ describe('validateEnv', () => {
       expect(message).not.toContain('XQZ');
     });
   });
+
+  describe('canal com o identity-worker (feature 014, D101)', () => {
+    const worker = {
+      IDENTITY_WORKER_URL: 'https://identity-worker:8443',
+      IDENTITY_WORKER_CA_FILE: '/run/secrets/identity-ca.crt',
+      IDENTITY_WORKER_CERT_FILE: '/run/secrets/api.crt',
+      IDENTITY_WORKER_KEY_FILE: '/run/secrets/api.key',
+    };
+
+    it('é opcional: sem configuração, a API sobe (o envio identificado responde 503)', () => {
+      const env = validateEnv(baseEnv());
+      expect(env.IDENTITY_WORKER_URL).toBeUndefined();
+      expect(env.IDENTITY_WORKER_TIMEOUT_MS).toBe(3000);
+    });
+
+    it('aceita os quatro juntos, também em produção', () => {
+      expect(validateEnv(baseEnv(worker)).IDENTITY_WORKER_URL).toBe(worker.IDENTITY_WORKER_URL);
+      expect(validateEnv(prodEnv(worker)).IDENTITY_WORKER_KEY_FILE).toBe(worker.IDENTITY_WORKER_KEY_FILE);
+    });
+
+    it.each(Object.keys(worker))('recusa configuração parcial (falta %s)', (name) => {
+      expect(errorOf(baseEnv({ ...worker, [name]: undefined }))).toContain('IDENTITY_WORKER_');
+    });
+
+    it('recusa URL sem https e tempo fora da faixa, sem eco', () => {
+      const message = errorOf(baseEnv({ ...worker, IDENTITY_WORKER_URL: 'http://XQZ:8443' }));
+      expect(message).toContain('IDENTITY_WORKER_URL');
+      expect(message).not.toContain('XQZ');
+      expect(() => validateEnv(baseEnv({ IDENTITY_WORKER_TIMEOUT_MS: '50' }))).toThrow();
+      expect(() => validateEnv(baseEnv({ IDENTITY_WORKER_TIMEOUT_MS: '60000' }))).toThrow();
+    });
+  });
 });

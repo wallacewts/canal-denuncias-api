@@ -180,8 +180,10 @@ describe('Metadata por ação (AUDIT-05, D45)', () => {
       }
     });
 
-    it('REPORT_CREATED e REPORT_VIEWED continuam sem metadata', () => {
+    it('REPORT_CREATED e REPORT_VIEWED continuam sem metadata (o envio identificado marca só hasIdentity, D106)', () => {
       expect(() => validateAuditMetadata(AuditAction.REPORT_CREATED, undefined)).not.toThrow();
+      expect(() => validateAuditMetadata(AuditAction.REPORT_CREATED, { hasIdentity: true })).not.toThrow();
+      expect(() => validateAuditMetadata(AuditAction.REPORT_CREATED, { hasIdentity: false })).toThrow();
       expect(() => validateAuditMetadata(AuditAction.REPORT_VIEWED, undefined)).not.toThrow();
     });
 
@@ -301,6 +303,44 @@ describe('Metadata por ação (AUDIT-05, D45)', () => {
         [AuditAction.ATTACHMENT_INTEGRITY_FAILED, { reportId: randomUUID(), hash: text }],
         [AuditAction.ATTACHMENTS_VIEWED, { count: -1 }],
         [AuditAction.ATTACHMENTS_VIEWED, { count: 1, names: text }],
+      ] as const) {
+        const error = rejection(action, metadata);
+        expect(JSON.stringify(error)).not.toContain(text);
+      }
+    });
+  });
+
+  describe('cofre de identidade (feature 014, T007)', () => {
+    it('aceita os formatos do contrato', () => {
+      for (const [action, metadata] of [
+        [AuditAction.IDENTITY_SEALED, undefined],
+        [AuditAction.IDENTITY_DECRYPTED, { requestId: randomUUID(), requestedById: randomUUID() }],
+        [AuditAction.IDENTITY_DECRYPTED, { requestId: randomUUID(), reason: 'EXPIRED' }],
+        [AuditAction.IDENTITY_DECRYPTED, { requestId: randomUUID(), reason: 'NOT_REQUESTER' }],
+        [AuditAction.IDENTITY_REVEAL_REQUESTED, { reportId: randomUUID() }],
+        [AuditAction.IDENTITY_REVEAL_APPROVED, { reportId: randomUUID(), expiresAt: '2026-11-28T12:30:00.000Z' }],
+        [AuditAction.IDENTITY_REVEAL_REJECTED, { reportId: randomUUID() }],
+        [AuditAction.IDENTITY_REVEALED, { reportId: randomUUID() }],
+        [AuditAction.IDENTITY_REVEAL_REQUESTS_VIEWED, { count: 3 }],
+        [AuditAction.IDENTITY_REVEAL_REQUESTS_VIEWED, { count: 0, status: 'PENDING' }],
+      ] as const) {
+        expect(() => validateAuditMetadata(action, metadata), action).not.toThrow();
+      }
+    });
+
+    it.each([SHORT, LONG])('recusa nome, justificativa, contato e campos a mais, sem eco (%#)', (text) => {
+      for (const [action, metadata] of [
+        [AuditAction.IDENTITY_SEALED, { name: text }],
+        [AuditAction.IDENTITY_DECRYPTED, { requestId: randomUUID(), requestedById: randomUUID(), name: text }],
+        [AuditAction.IDENTITY_DECRYPTED, { requestId: randomUUID(), reason: text }],
+        [AuditAction.IDENTITY_DECRYPTED, { requestId: text, requestedById: randomUUID() }],
+        [AuditAction.IDENTITY_REVEAL_REQUESTED, { reportId: randomUUID(), justification: text }],
+        [AuditAction.IDENTITY_REVEAL_APPROVED, { reportId: randomUUID() }],
+        [AuditAction.IDENTITY_REVEAL_APPROVED, { reportId: randomUUID(), expiresAt: text }],
+        [AuditAction.IDENTITY_REVEAL_REJECTED, { reportId: randomUUID(), reason: text }],
+        [AuditAction.IDENTITY_REVEALED, { reportId: randomUUID(), contact: text }],
+        [AuditAction.IDENTITY_REVEAL_REQUESTS_VIEWED, { count: 1, status: text }],
+        [AuditAction.REPORT_CREATED, { hasIdentity: true, name: text }],
       ] as const) {
         const error = rejection(action, metadata);
         expect(JSON.stringify(error)).not.toContain(text);

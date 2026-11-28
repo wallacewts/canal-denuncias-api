@@ -1,9 +1,10 @@
 import pg from 'pg';
 import { requireEnv, withDatabase } from './db-urls.js';
+import { identityWorkerDatabaseUrl } from './identity-tls.js';
 import type { SuiteDatabase } from './test-database.js';
 
 /** Perfis de banco que os testes de imutabilidade e de retenção exercitam. */
-export type DbRole = 'app_runtime' | 'app_migrator' | 'app_audit_maintenance' | 'superuser';
+export type DbRole = 'app_runtime' | 'app_migrator' | 'app_audit_maintenance' | 'app_identity_worker' | 'superuser';
 
 function urlFor(suite: SuiteDatabase, role: DbRole): string {
   switch (role) {
@@ -13,6 +14,8 @@ function urlFor(suite: SuiteDatabase, role: DbRole): string {
       return suite.migratorUrl;
     case 'app_audit_maintenance':
       return withDatabase(requireEnv('DATABASE_AUDIT_MAINTENANCE_URL'), suite.name);
+    case 'app_identity_worker':
+      return identityWorkerDatabaseUrl(suite.name);
     case 'superuser':
       return withDatabase(requireEnv('TEST_ADMIN_DATABASE_URL'), suite.name);
   }

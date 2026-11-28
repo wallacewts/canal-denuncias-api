@@ -29,10 +29,13 @@ export class MutableReportsClock implements ReportsClock {
 export type CaseApp = TestApp & { clock: TestClock; reportsClock: MutableReportsClock; ds: DataSource };
 
 /** App da gestão do caso: sessões reais (feature 006), Vault com o AppRole da API e relógio das denúncias controlado. */
-export async function createCaseApp(extra: Pick<CreateTestAppOptions, 'imports' | 'overrides'> = {}): Promise<CaseApp> {
+export async function createCaseApp(
+  extra: Pick<CreateTestAppOptions, 'imports' | 'overrides' | 'database'> = {},
+): Promise<CaseApp> {
   const reportsClock = new MutableReportsClock();
   const t = await createUsersApp(undefined, {
     imports: extra.imports,
+    database: extra.database,
     overrides: [{ provide: REPORTS_CLOCK, useValue: reportsClock }, ...(extra.overrides ?? [])],
   });
   const { DataSource: DS } = await import('typeorm');

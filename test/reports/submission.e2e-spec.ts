@@ -189,7 +189,7 @@ describe('POST /api/public/v1/reports (e2e)', () => {
   });
 
   it.each([
-    ['campo de identificação', { ...MINIMAL, identity: { name: 'XQZ' } }],
+    ['campo extra na identificação', { ...MINIMAL, identity: { name: 'XQZ', cpf: 'XQZ' } }],
     ['descrição curta', { ...MINIMAL, description: 'XQZ' }],
     ['nome de envolvido com 201', { ...MINIMAL, involved: [{ name: 'N'.repeat(201) }] }],
     ['tipo de dado repetido', { ...MINIMAL, dataTypes: ['OTHER', 'OTHER'] }],

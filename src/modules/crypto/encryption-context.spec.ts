@@ -27,8 +27,13 @@ describe('encryptionContext', () => {
   });
 
   it('recusa campo fora da lista, mesmo se o tipo for contornado', () => {
-    expect(() => encryptionContext('reporter_identities.payload_enc' as never, ID)).toThrow();
     expect(() => encryptionContext('users.password_hash' as never, ID)).toThrow();
+  });
+
+  it('a identificação lacrada usa o id da denúncia (feature 014, D102)', () => {
+    expect(encryptionContext('reporter_identities.payload_enc', ID).aad.toString('utf8')).toBe(
+      `reporter_identities.payload_enc:${ID}`,
+    );
   });
 
   it('a mensagem de erro não repete o id recebido', () => {

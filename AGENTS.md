@@ -114,8 +114,16 @@ Regras que não podem ser quebradas:
 - Testes e2e que exercitam fluxos da API usam `createTestApp({ vault: 'api' })`: o token root esconderia falta de
   permissão na política real.
 - Payload de job só com `jobPayloadSchema` (UUID, enum, número) e enfileirado com `addValidatedJob`.
-- Listagens com `paginate()` e `pageQueryShape` (cursor, sem OFFSET). Exceção justificada: a lista administrativa
-  de categorias (catálogo fechado e pequeno, feature 008).
+- Listagens com `paginate()` e `pageQueryShape` (cursor, sem OFFSET). Exceções justificadas: a lista administrativa
+  de categorias (catálogo fechado e pequeno, feature 008) e a caixa de denúncias, que ordena por prazo com
+  `paginateByDue` (`src/common/pagination/cursor-due.ts`, `due_at ASC NULLS LAST, id`, cursor composto opaco, D71).
+- Chave do denunciante só pelo `AccessKeyHasher` (`src/modules/crypto/access-key-hasher.ts`, argon2id nativo, D67),
+  sempre sobre `canonicalAccessKey()` (maiúsculas, sem hífens nem espaços). A chave em claro sai só na resposta 201 do
+  envio: nunca em log, trilha, erro ou outra resposta; no banco, só o hash (CHECK `$argon2id$`). Protocolo e chave só
+  pelo `ReportCredentials` (`src/modules/reports/protocol.ts`, D68).
+- Datas mostradas ao denunciante e nas exportações só por `toReporterDate()` (`src/common/time/reporter-date.ts`,
+  `America/Sao_Paulo`, D69); o banco guarda o instante exato em `timestamptz`. Relógio das denúncias nos testes:
+  `REPORTS_CLOCK`.
 - Toda resposta das áreas pública e administrativa é `no-store`; cache só com `PublicCache(s)` numa rota `@PublicApi`
   `GET` cuja resposta é igual para todos, e a rota entra na lista `PUBLIC_CACHE_ALLOWED` do teste de convenção (D64).
 - Parâmetro do sistema novo só no catálogo `src/modules/catalog/settings-catalog.ts` (unidade, limites, quem edita),

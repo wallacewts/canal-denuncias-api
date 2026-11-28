@@ -156,6 +156,10 @@ Para quem especifica as próximas features (inclusive o login do backoffice no f
     `decide`, `manageReport`), 403 para quem lê mas não pode. Nunca 404/410 próprio nem leitura antes do `resolve`.
   - **Listagem**: `scopeReportsFor(user, repo.createQueryBuilder('r'))` antes dos filtros e do `paginate()`: atribuição
     e bloqueio no `WHERE` da mesma consulta; sem a habilidade, `FALSE`.
+  - **Rotas reais (feature 009)**: `GET /api/admin/v1/reports` (`ReportsPolicy.list`, `scopeReportsFor` antes dos
+    filtros e do `paginateByDue`, D71) e `GET /api/admin/v1/reports/:id` (`ReportsPolicy.readAny`; o `resolve` com
+    `reports.read` e `{ content: true }` e o `authorize` com `read` antes de abrir o relato), em
+    `src/modules/reports/reports-admin.controller.ts` e `reports-query.service.ts`.
 
 **Só de teste (`test/contract/auth/example/`, nunca importado por `src/`):** a `ExamplePolicy` e as rotas
 `example-admin` (provas do pacote da feature 004), que já usam a função de escopo real; a cópia da função de escopo
@@ -177,11 +181,12 @@ no proxy de desenvolvimento); senão, navegadores sem `Sec-Fetch-Site` teriam a 
 
 **Feito / falta construir:**
 
-| Tarefa        | Situação                                                                                                           |
-| ------------- | ------------------------------------------------------------------------------------------------------------------ |
-| AUTH-01 a 08  | Feito na feature 006 (D57)                                                                                         |
-| USERS-02 a 07 | Feito na feature 005; a troca obrigatória e o cadastro do MFA no primeiro login, na feature 006                    |
-| ACL-01 a 05   | Feito na feature 007 (D59 a D62); o uso nas rotas reais de denúncia fica para REP, CASE, MSG, IDV, RET, CAT e REPT |
+| Tarefa        | Situação                                                                                                      |
+| ------------- | ------------------------------------------------------------------------------------------------------------- |
+| AUTH-01 a 08  | Feito na feature 006 (D57)                                                                                    |
+| USERS-02 a 07 | Feito na feature 005; a troca obrigatória e o cadastro do MFA no primeiro login, na feature 006               |
+| ACL-01 a 05   | Feito na feature 007 (D59 a D62); o uso nas rotas reais de denúncia fica para CASE, MSG, IDV, RET, CAT e REPT |
+| REP-01 a 05   | Feito na feature 009 (D67 a D71): caixa e detalhe já usam `list`/`readAny`, o escopo e o `resolve`            |
 
 ## Alternativas consideradas
 

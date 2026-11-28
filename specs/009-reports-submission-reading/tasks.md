@@ -276,14 +276,14 @@ limit + 1`, `due_at` lido como inteiro de microssegundos) (depois do T025)
 
 ## Phase 8: Polish & Cross-Cutting Concerns
 
-- [ ] T039 [P] Acrescentar ao `AGENTS.md` (seção "Regras que não podem ser quebradas") as regras novas: chave do
+- [x] T039 [P] Acrescentar ao `AGENTS.md` (seção "Regras que não podem ser quebradas") as regras novas: chave do
       denunciante só pelo `AccessKeyHasher` (argon2id nativo, forma canônica; nunca em log, trilha ou resposta depois
       do 201); datas para o denunciante só por `toReporterDate` (`America/Sao_Paulo`); exceção ao `paginate()` para a
       caixa de denúncias (`paginateByDue`, D71)
-- [ ] T040 [P] Marcar REP-01 a REP-05 em `docs/tarefas/07-reports.md` e atualizar a tabela "Feito / falta construir" e
+- [x] T040 [P] Marcar REP-01 a REP-05 em `docs/tarefas/07-reports.md` e atualizar a tabela "Feito / falta construir" e
       o trecho de denúncias em `docs/adr/0053-autenticacao-e-autorizacao.md` (as rotas reais `list`/`readAny` já usam o
       controle de acesso)
-- [ ] T041 Validar o `quickstart.md` cenário a cenário e rodar `npm run lint`, `npm run typecheck`,
+- [x] T041 Validar o `quickstart.md` cenário a cenário e rodar `npm run lint`, `npm run typecheck`,
       `npm run format:check`, `npm test`, `npm run test:e2e`, `npm run test:timing`, `npm run build`, cobertura ≥ 80% em
       `src/modules/reports` (`npm run test:cov:all`) e `npm run openapi:export` sem diferença pendente em `openapi/`
 

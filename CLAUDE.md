@@ -4,5 +4,5 @@
 
 For additional context about technologies to be used, project structure,
 shell commands, and other important information, read the current plan
-at specs/018-container-only-tooling/plan.md
+at specs/019-dev-worker-and-flaky-test/plan.md
 <!-- SPECKIT END -->

@@ -1,6 +1,6 @@
 # 0072. Ambiente de desenvolvimento em Docker Compose, com Vault persistente
 
-- **Status:** decidido (D72); atalhos `npm run dev:*` alterados pela D122
+- **Status:** decidido (D72); atalhos `npm run dev:*` alterados pela D122; builds em watch pela D124
 - **Data:** 2026-11-28
 
 ## Contexto
@@ -26,6 +26,9 @@ KEK é perder o dado: o banco de dev precisava ser jogado fora.
    `.tool-versions`), repositório por bind mount, `node_modules` num volume do container instalado pelo entrypoint
    quando o `package-lock.json` muda (com lock, porque `api` e `tools` dividem o volume). O `dist/` é o do host: o Nest
    apaga o diretório de saída a cada build, e um volume montado nele não pode ser apagado.
+   Pela D124, a API e o identity-worker não usam mais esse `dist/`: cada um compila na camada do próprio container,
+   porque cada `npm run build` do `tools` (e cada build da API, no caso do worker) apagava o `dist/` debaixo deles. O
+   `dist/` do host fica para o `tools` e o `migrate`.
 3. **Ferramentas no container `tools`** (perfil `tools`, só com `run`): testes, lint, typecheck, migrations e CLI,
    com o mesmo ambiente dos testes no host (token `dev-root-token`, `TEST_ADMIN_DATABASE_URL`). A API usa o AppRole de
    dev. Os scripts `npm run dev:*` do início foram removidos pela D122: os comandos vão pelo `docker compose`, e o host

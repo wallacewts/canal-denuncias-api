@@ -240,6 +240,9 @@ id`, cursor composto opaco, D71).
 - Datas mostradas ao denunciante e nas exportações só por `toReporterDate()` (`src/common/time/reporter-date.ts`,
   `America/Sao_Paulo`, D69); o banco guarda o instante exato em `timestamptz`. Relógio das denúncias nos testes:
   `REPORTS_CLOCK`.
+- Teste de "sem horário" numa resposta ao denunciante só com `expectNoTimeOfDay(body, { dates, ids })`
+  (`test/support/reporter-dates.ts`, D124): datas pelo formato exato, ids opacos só pelo formato. Nunca regex de horário
+  sobre o corpo inteiro: os ids públicos são base64url aleatório e casam por acaso (`T83`, `...9Z`).
 - Toda resposta das áreas pública e administrativa é `no-store`; cache só com `PublicCache(s)` numa rota `@PublicApi`
   `GET` cuja resposta é igual para todos, e a rota entra na lista `PUBLIC_CACHE_ALLOWED` do teste de convenção (D64).
 - Parâmetro do sistema novo só no catálogo `src/modules/catalog/settings-catalog.ts` (unidade, limites, quem edita),
@@ -248,6 +251,11 @@ id`, cursor composto opaco, D71).
   (`src/modules/catalog/sla.ts`); prazo gravado não é recalculado quando o parâmetro muda.
 - Mudou rota ou schema de entrada/saída: rode `npm run openapi:export` e commite `openapi/` (o CI confere).
 - Testes de "não vazou" usam também textos curtos (ex.: `XQZ`): bibliotecas truncam mensagens e escondem vazamento parcial.
+- Builds em watch no dev (D124): a API e o identity-worker compilam na camada do próprio container (só `src/` e os
+  arquivos de configuração montados, só leitura; o worker com `tsconfig.identity-worker.json`, só o grafo de
+  `src/identity-worker/main.ts`). O `dist/` do repositório é só do `tools` e do `migrate`: não monte o repositório inteiro
+  nem o `dist/` do host num serviço em watch, e não volte o worker para `node --watch` sobre o `dist/`. Arquivo de
+  configuração novo que o build lê entra nas montagens dos dois serviços.
 - Ambiente de desenvolvimento (D72, D122): `docker-compose.dev.yml` (projeto `canal-denuncias-dev`). O
   Vault de dev é persistente (volumes `vault-data` e `vault-keys`): nunca use `down -v` nem apague esses volumes sem
   querer perder as chaves **e** os dados cifrados do banco de dev; reset seguro só como no README (seção

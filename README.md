@@ -68,9 +68,15 @@ anexos responde 503 `ANTIVIRUS_UNAVAILABLE` (falha fechada); os testes e2e usam 
 
 ### Hot reload
 
-O repositório entra no container por bind mount, e a API roda `npm run start:dev`: cada mudança em `src/` recompila e
-reinicia a API em poucos segundos (o identity-worker reinicia quando o `dist/` muda). O `node_modules` fica num volume
-do container, não no host. Quando o `package-lock.json` muda (por exemplo, depois de um `git pull`), o próximo `up` ou
+O `src/` entra nos containers por bind mount, e a API roda `npm run start:dev`: cada mudança em `src/` recompila e
+reinicia a API em poucos segundos. O identity-worker tem o próprio watch: recompila só o código que ele usa e reinicia
+quando esse código muda. Os dois compilam dentro do próprio container, não no `dist/` do repositório, que fica para os
+comandos do `tools` (build, migrations, CLI, export do contrato): rodar um deles com tudo no ar não derruba a API nem o
+worker. Com erro de compilação, cada um segue com a última versão boa. A API e o worker de dev não leem o `.env` (o
+ambiente deles está no `docker-compose.dev.yml`). Os arquivos de configuração (`package.json`, `package-lock.json`,
+`nest-cli.json`, `tsconfig*.json`) entram um a um; depois de mudar um deles,
+`docker compose -f docker-compose.dev.yml up -d --wait --force-recreate api identity-worker`. O `node_modules` fica num
+volume do container, não no host. Quando o `package-lock.json` muda (por exemplo, depois de um `git pull`), o próximo `up` ou
 `run` reinstala as dependências sozinho, uma vez. Para adicionar uma dependência:
 `docker compose -f docker-compose.dev.yml run --rm --no-deps tools npm install <pacote>`.
 

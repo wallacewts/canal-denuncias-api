@@ -140,7 +140,8 @@ id`, cursor composto opaco, D71).
   exige mensagem da equipe depois da última entrada em investigação, pelo fragmento único
   `staffMessageSinceInvestigationSql` (estado do caso, detalhe e gravação condicionada; 400 `REPORTER_MESSAGE_REQUIRED`,
   D82, D89). Escrita que mexe em mais de uma tabela trava a denúncia (`lockReport`) antes da pessoa (`FOR SHARE`). Bloqueio por conflito só é encerrado (`released_at`), nunca
-  apagado; escopo e `resolve` olham só os ativos; o motivo é cifrado com AAD pelo id do bloqueio. Escritas do caso
+  apagado; escopo e `resolve` olham só os ativos; o motivo é cifrado com AAD pelo id do bloqueio; só pessoa `ACTIVE`
+  com perfil de `reports.read` pode ser bloqueada (409 `BLOCK_TARGET_INVALID`, D119). Escritas do caso
   respondem `ReportCaseState` (pelo `case-state.ts`, só funções puras, para o detalhe usar sem ciclo de módulo).
   Exceções ao `paginate()`: analistas elegíveis e equipe que pode ser bloqueada (`LIMIT 500`, por nome; a segunda grava
   `REPORT_ACCESS_BLOCKS_VIEWED` como a lista dos bloqueios, D93) e a linha do tempo (teto de 1.000 eventos).

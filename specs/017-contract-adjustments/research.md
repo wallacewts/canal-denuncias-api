@@ -91,10 +91,15 @@ A medição é frágil, não o código:
 - **Teto mantido em 520 MB** e medição fria mantida (sem aquecimento, que esconderia a reserva do alocador).
 - `startFakeClamd(mode, { keepPayload: false })`: o antivírus falso só confere a assinatura EICAR numa janela móvel
   (sobra do bloco anterior + bloco atual) e não guarda o arquivo; o padrão continua `keepPayload: true` (o teste do
-  cliente do ClamAV confere o fluxo recebido).
+  cliente do ClamAV confere o fluxo recebido). A leitura do protocolo passa a ser em fluxo nos dois modos (só o comando e
+  os 4 bytes do tamanho são acumulados), em vez de recopiar a cada pacote o que ainda não foi consumido.
 - Coleta de lixo real antes da base: `v8.setFlagsFromString('--expose-gc')` + `vm.runInNewContext('gc')` só nesse
   arquivo de teste (sem mudar o `execArgv` de todas as suítes).
-- Folga observada depois do ajuste: pior caso 427 MB (93 MB abaixo do teto).
+- Medição final (teste como ficou, isolado, 5 execuções cada):
+  - máquina com carga moderada: 381, 466, 469, 430, 467;
+  - máquina sobrecarregada (load average 37 em 10 CPUs, e2e do front com Playwright em paralelo): 439, 501, 405, 382, 502.
+    Todas abaixo de 520. A variação que sobra vem da carga da máquina (coleta de lixo atrasada) e do alocador do glibc
+    (qual thread do libuv decodifica cada imagem); o código da API não mudou.
 - **Alternativas rejeitadas**: subir o teto (proibido sem decisão do usuário, e a causa não é o código); aquecer o
   processo antes de medir (esconde a reserva real do alocador na primeira rajada); `MALLOC_ARENA_MAX` no ambiente dos
   testes (não dá para mudar depois que o processo sobe, e mudaria a medição de todas as suítes); medir só

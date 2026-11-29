@@ -137,11 +137,12 @@ a lista revela por exclusão quem está bloqueado.
 Corpo `{ userId: uuid, reason: string }` (1–2.000, não só espaços). **201**: `ReportCaseState` (a atribuição já
 desfeita se a pessoa era a responsável; se a pessoa bloqueada é quem pede, **204** sem corpo, porque perde o acesso).
 
-| Status | `code`                 | Quando                             |
-| ------ | ---------------------- | ---------------------------------- |
-| 409    | `BLOCK_TARGET_INVALID` | pessoa inexistente                 |
-| 409    | `ALREADY_BLOCKED`      | já há bloqueio ativo para a pessoa |
-| 410    | `REPORT_SHREDDED`      | expurgada                          |
+| Status | `code`                 | Quando                                                                                                        |
+| ------ | ---------------------- | ------------------------------------------------------------------------------------------------------------- |
+| 409    | `BLOCK_TARGET_INVALID` | pessoa inexistente, não `ACTIVE` ou sem perfil que lê denúncias (só Administrador/Auditor; D119, feature 017) |
+| 409    | `ALREADY_BLOCKED`      | já há bloqueio ativo para a pessoa                                                                            |
+| 410    | `REPORT_SHREDDED`      | expurgada                                                                                                     |
+| 503    | —                      | cofre de chaves indisponível ao cifrar o motivo (genérico, nada gravado; feature 017)                         |
 
 Trilha: `REPORT_UNASSIGNED` (se era a responsável) e `REPORT_ACCESS_BLOCKED` (`{ userId, self }`).
 

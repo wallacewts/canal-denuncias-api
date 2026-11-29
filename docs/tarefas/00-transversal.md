@@ -231,9 +231,14 @@ backoffice, 28/11/2026). O front segue sem depender delas.
 
 **Critérios de aceite**
 
-- [ ] `Retry-After` declarado no 429 de `POST /auth/sign-in` e `POST /auth/mfa/challenge` (a API já envia, em segundos).
-- [ ] `PUT /settings/:key`: `value` como inteiro no schema e 400 com `code` estável.
-- [ ] `POST /categories`: `code` com `minLength` coerente com a regex (pelo menos 2 caracteres).
-- [ ] 503 (cofre de chaves indisponível) documentado nas outras rotas que cifram: notas, mensagens e `access-blocks`.
-- [ ] Decidir se `POST /reports/:id/access-blocks` deve recusar pessoa desativada, Administrador ou Auditor sem perfil
-      de leitura de denúncias (hoje aceita qualquer pessoa existente).
+- [x] `Retry-After` declarado no 429 de `POST /auth/sign-in` e `POST /auth/mfa/challenge` (a API já envia, em segundos).
+      Também no 429 de `POST /api/public/v1/me/messages` (feature 017).
+- [x] `PUT /settings/:key`: `value` como inteiro no schema e 400 com `code` estável (`SETTING_VALUE_OUT_OF_RANGE`, D120).
+- [x] `POST /categories`: `code` com `minLength` coerente com a regex (pelo menos 2 caracteres).
+- [x] 503 (cofre de chaves indisponível) documentado nas outras rotas que cifram: notas, mensagens (equipe e
+      denunciante) e `access-blocks` (inclusive a autodeclaração).
+- [x] Decidir se `POST /reports/:id/access-blocks` deve recusar pessoa desativada, Administrador ou Auditor sem perfil
+      de leitura de denúncias: recusa, com 409 `BLOCK_TARGET_INVALID` (decisão do usuário, D119).
+
+Feito na feature 017 (`specs/017-contract-adjustments/`). Pendências levantadas lá: 503 nas leituras que decifram
+(notas, mensagens, bloqueios, linha do tempo) e `Retry-After` no 429 do envio de anexos (`TOO_MANY_ATTACHMENTS`).

@@ -178,8 +178,10 @@
                 "IDENTITY_DECRYPTED",
                 "IDENTITY_REVEAL_REQUESTS_VIEWED",
                 "LEGAL_HOLD_CHANGED",
+                "LEGAL_HOLD_VIEWED",
                 "REPORT_SHREDDED",
                 "RETENTION_RUN",
+                "RETENTION_CLEANUP_RUN",
                 "KEYS_REWRAPPED",
                 "KEYS_REWRAP_RUN",
                 "AUDIT_LOG_VIEWED",
@@ -324,8 +326,10 @@
                               "IDENTITY_DECRYPTED",
                               "IDENTITY_REVEAL_REQUESTS_VIEWED",
                               "LEGAL_HOLD_CHANGED",
+                              "LEGAL_HOLD_VIEWED",
                               "REPORT_SHREDDED",
                               "RETENTION_RUN",
+                              "RETENTION_CLEANUP_RUN",
                               "KEYS_REWRAPPED",
                               "KEYS_REWRAP_RUN",
                               "AUDIT_LOG_VIEWED",
@@ -2847,6 +2851,9 @@
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                             "type": "string"
                           },
+                          "legalHold": {
+                            "type": "boolean"
+                          },
                           "overdue": {
                             "type": "boolean"
                           },
@@ -2906,7 +2913,8 @@
                           "assignedTo",
                           "receivedAt",
                           "dueAt",
-                          "overdue"
+                          "overdue",
+                          "legalHold"
                         ],
                         "type": "object"
                       },
@@ -3190,6 +3198,9 @@
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                       "type": "string"
                     },
+                    "legalHold": {
+                      "type": "boolean"
+                    },
                     "outcome": {
                       "anyOf": [
                         {
@@ -3289,6 +3300,7 @@
                     "receivedAt",
                     "dueAt",
                     "overdue",
+                    "legalHold",
                     "hasIdentity",
                     "outcome",
                     "closedAt",
@@ -6563,6 +6575,285 @@
         ]
       }
     },
+    "/api/admin/v1/reports/{id}/legal-hold": {
+      "get": {
+        "operationId": "LegalHoldController_history",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "events": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "actor": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "id": {
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                "type": "string"
+                              },
+                              "name": {
+                                "maxLength": 120,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name"
+                            ],
+                            "type": "object"
+                          },
+                          "createdAt": {
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                            "type": "string"
+                          },
+                          "id": {
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "type": "string"
+                          },
+                          "justification": {
+                            "maxLength": 2000,
+                            "type": "string"
+                          },
+                          "legalHold": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "legalHold",
+                          "createdAt",
+                          "actor",
+                          "justification"
+                        ],
+                        "type": "object"
+                      },
+                      "maxItems": 200,
+                      "type": "array"
+                    },
+                    "legalHold": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "legalHold",
+                    "events"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Estado e histórico do legal hold (até 200 mudanças, mais recentes primeiro, sem paginação) com as justificativas decifradas. A leitura grava LEGAL_HOLD_VIEWED antes da resposta."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "id inválido"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "sessão ausente, expirada ou ainda sem o segundo fator"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "sem retention.manage (só o DPO) ou troca de senha pendente"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "denúncia inexistente ou fora do escopo (mesma resposta; registrado como ACCESS_DENIED)"
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "códigos: REPORT_SHREDDED (conteúdo expurgado; só para quem alcança a denúncia)"
+          }
+        },
+        "tags": [
+          "admin"
+        ]
+      },
+      "put": {
+        "operationId": "LegalHoldController_change",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "justification": {
+                    "maxLength": 2000,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "legalHold": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "legalHold",
+                  "justification"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "legalHold": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "legalHold"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Estado do legal hold depois do pedido. Mudou: justificativa cifrada no histórico e LEGAL_HOLD_CHANGED. Mesmo estado: nada é gravado. Com hold, o expurgo por retenção ignora a denúncia."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "corpo inválido (legalHold booleano; justificativa de 1 a 2.000 caracteres, não só espaços)"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "sessão ausente, expirada ou ainda sem o segundo fator"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "sem retention.manage (só o DPO) ou troca de senha pendente"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "denúncia inexistente ou fora do escopo (mesma resposta; registrado como ACCESS_DENIED)"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "códigos: REPORT_SHREDDING"
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "códigos: REPORT_SHREDDED (conteúdo expurgado; só para quem alcança a denúncia)"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "cofre de chaves indisponível ao cifrar a justificativa (genérico, sem código); nada é gravado"
+          }
+        },
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/api/admin/v1/reports/{id}/messages": {
       "get": {
         "operationId": "StaffMessagesController_list",
@@ -7910,6 +8201,188 @@
               }
             },
             "description": "cofre de chaves indisponível ao cifrar a justificativa (genérico, sem código); nada é gravado"
+          }
+        },
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/v1/retention/upcoming": {
+      "get": {
+        "operationId": "UpcomingPurgesController_list",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 365,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "items": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "category": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "code": {
+                                "maxLength": 40,
+                                "type": "string"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                "type": "string"
+                              },
+                              "name": {
+                                "maxLength": 80,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "code",
+                              "name"
+                            ],
+                            "type": "object"
+                          },
+                          "id": {
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "type": "string"
+                          },
+                          "legalHold": {
+                            "type": "boolean"
+                          },
+                          "outcome": {
+                            "anyOf": [
+                              {
+                                "enum": [
+                                  "SUBSTANTIATED",
+                                  "PARTIALLY_SUBSTANTIATED",
+                                  "UNSUBSTANTIATED"
+                                ],
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "protocol": {
+                            "pattern": "^DV-[0-9A-HJKMNP-TV-Z]{5}-[0-9A-HJKMNP-TV-Z]{5}$",
+                            "type": "string"
+                          },
+                          "retentionUntil": {
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                            "type": "string"
+                          },
+                          "status": {
+                            "enum": [
+                              "RECEIVED",
+                              "IN_TRIAGE",
+                              "UNDER_INVESTIGATION",
+                              "AWAITING_REPORTER",
+                              "CONCLUDED",
+                              "INVALID",
+                              "ARCHIVED"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "protocol",
+                          "category",
+                          "status",
+                          "outcome",
+                          "retentionUntil",
+                          "legalHold"
+                        ],
+                        "type": "object"
+                      },
+                      "maxItems": 100,
+                      "type": "array"
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Denúncias não expurgadas com data de expurgo até agora + days (inclui as vencidas e as com legal hold, marcadas), por data e id (Page, cursor opaco), no escopo do DPO. Sem conteúdo e sem registro na trilha."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "days fora de 1 a 365, limite ou cursor inválido"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "sessão ausente, expirada ou ainda sem o segundo fator"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "sem retention.manage (só o DPO) ou troca de senha pendente"
           }
         },
         "tags": [

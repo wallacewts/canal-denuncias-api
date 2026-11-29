@@ -1,6 +1,6 @@
 import { Body, Get, HttpCode, Post } from '@nestjs/common';
 import { ApiCreatedResponse, ApiOkResponse } from '@nestjs/swagger';
-import { ApiErrors } from '../../common/http/api-errors.decorator.js';
+import { ApiErrors, ApiUnavailable, keysUnavailable } from '../../common/http/api-errors.decorator.js';
 import { toOpenApiSchema } from '../../common/http/openapi-schema.js';
 import { PublicApi } from '../../common/http/route-decorators.js';
 import { Reporter, ReporterRoute, type ReporterContext } from '../public-tracking/reporter-session.guard.js';
@@ -50,7 +50,8 @@ export class ReporterMessagesController {
     400: 'corpo inválido (1 a 5.000 caracteres, não só espaços)',
     409: ['REPORT_CLOSED', 'MESSAGE_LIMIT_REACHED'],
   })
-  @ApiTrackingUnavailable()
+  // Uma resposta por status no OpenAPI: o 503 desta rota junta as duas causas.
+  @ApiUnavailable(`armazenamento das credenciais indisponível, ou ${keysUnavailable('a mensagem')}`)
   send(
     @Reporter() reporter: ReporterContext,
     @Body({ schema: messageSchema }) body: MessageInput,

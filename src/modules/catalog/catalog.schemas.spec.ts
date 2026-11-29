@@ -21,6 +21,7 @@ describe('Entrada do catálogo (CAT-02, CAT-03)', () => {
     ['código minúsculo', { code: 'nova', name: 'N', sortOrder: 1 }],
     ['código com hífen', { code: 'XQZ-1', name: 'N', sortOrder: 1 }],
     ['código longo', { code: 'A'.repeat(41), name: 'N', sortOrder: 1 }],
+    ['código de 1 caractere', { code: 'A', name: 'N', sortOrder: 1 }],
     ['nome vazio', { code: 'NOVA', name: '   ', sortOrder: 1 }],
     ['nome longo', { code: 'NOVA', name: 'n'.repeat(81), sortOrder: 1 }],
     ['descrição longa', { code: 'NOVA', name: 'N', description: 'd'.repeat(501), sortOrder: 1 }],
@@ -54,7 +55,16 @@ describe('Entrada do catálogo (CAT-02, CAT-03)', () => {
   it('alteração de parâmetro: só { value } numérico', () => {
     expect(updateSettingSchema.safeParse({ value: 48 }).success).toBe(true);
     expect(updateSettingSchema.safeParse({ value: 'XQZ' }).success).toBe(false);
+    expect(updateSettingSchema.safeParse({ value: 1.5 }).success).toBe(false);
     expect(updateSettingSchema.safeParse({ value: 48, extra: 1 }).success).toBe(false);
     expect(updateSettingSchema.safeParse({}).success).toBe(false);
+  });
+});
+
+describe('Código da categoria (feature 017, TRV-13)', () => {
+  it('1 caractere: too_small (mínimo coerente com a regex); 2 caracteres aceitos', () => {
+    const one = createCategorySchema.safeParse({ code: 'A', name: 'N', sortOrder: 1 });
+    expect(one.error?.issues.map((i) => i.code)).toContain('too_small');
+    expect(createCategorySchema.safeParse({ code: 'AB', name: 'N', sortOrder: 1 }).success).toBe(true);
   });
 });

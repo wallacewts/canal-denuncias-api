@@ -1,6 +1,6 @@
 import { applyDecorators, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiResponse } from '@nestjs/swagger';
-import { ApiErrors } from '../../common/http/api-errors.decorator.js';
+import { ApiBearerAuth } from '@nestjs/swagger';
+import { ApiErrors, ApiTooManyRequests } from '../../common/http/api-errors.decorator.js';
 import { ReporterSessionGuard } from '../public-tracking/reporter-session.guard.js';
 import { ReporterMessageThrottleGuard } from './reporter-message-throttle.guard.js';
 
@@ -13,10 +13,8 @@ export function ReporterMessageRoute(): MethodDecorator {
     UseGuards(ReporterSessionGuard, ReporterMessageThrottleGuard),
     ApiBearerAuth('reporter'),
     ApiErrors({ 401: ['REPORTER_UNAUTHORIZED'] }),
-    ApiResponse({
-      status: 429,
-      description: 'códigos: TOO_MANY_MESSAGES (limite por denúncia ou global; `Retry-After` em segundos, sem trilha)',
-      schema: { $ref: '#/components/schemas/ApiError' },
-    }),
+    ApiTooManyRequests(
+      'códigos: TOO_MANY_MESSAGES (limite por denúncia ou global; `Retry-After` em segundos, sem trilha)',
+    ),
   );
 }

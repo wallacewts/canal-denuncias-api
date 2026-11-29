@@ -2,7 +2,7 @@ import { Body, HttpCode, HttpStatus, Inject, Post, Req, UnauthorizedException, U
 import { CurrentSession, CurrentUser, SessionService, SignInService, type SessionRecord } from '@nestjs/authentication';
 import type { Request } from 'express';
 import { ApiNoContentResponse, ApiOkResponse } from '@nestjs/swagger';
-import { ApiErrors } from '../../common/http/api-errors.decorator.js';
+import { ApiErrors, ApiTooManyRequests } from '../../common/http/api-errors.decorator.js';
 import { DomainError } from '../../common/http/domain-error.js';
 import { toOpenApiSchema } from '../../common/http/openapi-schema.js';
 import { AdminApi, OpenAdminRoute, StepRoute } from '../../common/http/route-decorators.js';
@@ -33,6 +33,7 @@ import { StaffCredentialsRepository } from './staff-credentials.repository.js';
 const MFA_LOCKOUT_WINDOW_MS = 15 * 60_000;
 const MFA_MAX_ATTEMPTS = 5;
 const GENERIC_FAILURE = 'Credenciais inválidas.';
+const TOO_MANY_ATTEMPTS = 'códigos: TOO_MANY_ATTEMPTS (limite de tentativas; `Retry-After` em segundos)';
 
 /**
  * Entrada da equipe (feature 006; promovida do login de exemplo da feature 004): senha, desafio do segundo fator e
@@ -61,8 +62,8 @@ export class AuthController {
     400: 'corpo inválido',
     401: 'falha genérica de credencial (qualquer motivo)',
     403: 'escrita de outra origem (proteção por origem)',
-    429: ['TOO_MANY_ATTEMPTS'],
   })
+  @ApiTooManyRequests(TOO_MANY_ATTEMPTS)
   @Post('sign-in')
   @HttpCode(200)
   async signIn(@Body({ schema: signInSchema }) body: SignInInput, @Req() req: Request): Promise<StepResponse> {
@@ -84,8 +85,8 @@ export class AuthController {
     403: 'escrita de outra origem (proteção por origem)',
     422: ['MFA_CODE_INVALID'],
     423: ['MFA_LOCKED'],
-    429: ['TOO_MANY_ATTEMPTS'],
   })
+  @ApiTooManyRequests(TOO_MANY_ATTEMPTS)
   @Post('mfa/challenge')
   @HttpCode(200)
   async challenge(@Body({ schema: challengeSchema }) body: ChallengeInput, @Req() req: Request): Promise<StepResponse> {

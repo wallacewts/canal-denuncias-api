@@ -3,7 +3,7 @@ import { CurrentUser } from '@nestjs/authentication';
 import { Can } from '@nestjs/authorization';
 import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiResponse } from '@nestjs/swagger';
 import type { Response } from 'express';
-import { ApiErrors } from '../../common/http/api-errors.decorator.js';
+import { ApiErrors, ApiUnavailable, keysUnavailable } from '../../common/http/api-errors.decorator.js';
 import { toOpenApiSchema } from '../../common/http/openapi-schema.js';
 import { AdminApi } from '../../common/http/route-decorators.js';
 import { uuid } from '../../common/validation/schemas.js';
@@ -161,7 +161,8 @@ export class CaseAdminController {
   @ApiCreatedResponse({
     description:
       `${STATE_DESCRIPTION} Se a pessoa bloqueada era a responsável, a atribuição já vem desfeita. Quando a pessoa ` +
-      'bloqueia a si mesma, a resposta é 204 sem corpo (ela perde o acesso).',
+      'bloqueia a si mesma, a resposta é 204 sem corpo (ela perde o acesso). Só pessoa ativa com perfil que lê ' +
+      'denúncias (Analista, Gestora, DPO), como na lista blockable-users; senão 409 BLOCK_TARGET_INVALID.',
     schema: toOpenApiSchema(reportCaseStateSchema),
   })
   @ApiNoContentResponse({ description: 'a própria Gestora foi bloqueada: perde o acesso na hora' })
@@ -173,6 +174,7 @@ export class CaseAdminController {
     409: ['BLOCK_TARGET_INVALID', 'ALREADY_BLOCKED'],
   })
   @ApiResponse(SHREDDED)
+  @ApiUnavailable(keysUnavailable('o motivo'))
   async block(
     @CurrentUser() user: StaffUser,
     @Param('id', { schema: uuid() }) id: string,
@@ -201,6 +203,7 @@ export class CaseAdminController {
     404: NOT_FOUND,
   })
   @ApiResponse(SHREDDED)
+  @ApiUnavailable(keysUnavailable('o motivo, quando informado'))
   async blockSelf(
     @CurrentUser() user: StaffUser,
     @Param('id', { schema: uuid() }) id: string,

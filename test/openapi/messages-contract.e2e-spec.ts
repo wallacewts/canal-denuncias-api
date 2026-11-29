@@ -1,7 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Response } from 'supertest';
+import { vi } from 'vitest';
 import { Role } from '../../src/common/enums/role.enum.js';
+import { KEY_SERVICE, type KeyService } from '../../src/infra/vault/key-service.js';
+import { KeyServiceUnavailableError } from '../../src/infra/vault/key-service.errors.js';
 import { caseReport, session, type CaseApp } from '../case-management/support.js';
 import {
   createMessagesApp,
@@ -84,5 +87,19 @@ describe('Contrato OpenAPI das mensagens (e2e)', () => {
     await sendAsReporter(t, token, { body: 'Resposta' }).expect(201);
     expectContract('admin', 'get', ADMIN, await readAsStaff(t, dpo, id).expect(200));
     expectContract('admin', 'get', ADMIN, await readAsStaff(t, analyst, id, '?limit=1').expect(200));
+  });
+
+  it('cofre de chaves indisponível: 503 documentado nos dois envios, sem gravar (feature 017)', async () => {
+    const id = await caseReport(t, { status: 'UNDER_INVESTIGATION', assignedToId: analyst.id });
+    const token = await reporterToken(t, id);
+    const keys = t.app.get<KeyService>(KEY_SERVICE);
+    vi.spyOn(keys, 'decryptDataKey').mockRejectedValueOnce(new KeyServiceUnavailableError('unreachable'));
+    expectContract('admin', 'post', ADMIN, await sendAsStaff(t, analyst, id, { body: 'Cofre fora' }).expect(503));
+    vi.spyOn(keys, 'decryptDataKey').mockRejectedValueOnce(new KeyServiceUnavailableError('unreachable'));
+    expectContract('public', 'post', PUBLIC, await sendAsReporter(t, token, { body: 'Cofre fora' }).expect(503));
+    const [{ count }] = (await t.ds.query(`SELECT count(*)::int AS count FROM messages WHERE report_id = $1`, [
+      id,
+    ])) as Array<{ count: number }>;
+    expect(count).toBe(0);
   });
 });

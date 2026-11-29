@@ -1,8 +1,9 @@
-import { BadRequestException, Body, Get, NotFoundException, Param, Put } from '@nestjs/common';
+import { Body, Get, HttpStatus, NotFoundException, Param, Put } from '@nestjs/common';
 import { CurrentUser } from '@nestjs/authentication';
 import { AuthorizationService, Can } from '@nestjs/authorization';
 import { ApiOkResponse } from '@nestjs/swagger';
 import { ApiErrors } from '../../common/http/api-errors.decorator.js';
+import { DomainError } from '../../common/http/domain-error.js';
 import { toOpenApiSchema } from '../../common/http/openapi-schema.js';
 import { AdminApi } from '../../common/http/route-decorators.js';
 import type { StaffUser } from '../../infra/auth/staff-user.js';
@@ -40,7 +41,9 @@ export class SettingsController {
 
   @ApiOkResponse({ description: 'O parâmetro depois da alteração.', schema: toOpenApiSchema(settingResponseSchema) })
   @ApiErrors({
-    400: 'valor fora do tipo ou dos limites da chave',
+    400:
+      'códigos: SETTING_VALUE_OUT_OF_RANGE (inteiro fora dos limites da chave; `details` com `min` e `max`); sem código: ' +
+      'corpo inválido (valor não inteiro ou campo a mais)',
     401: SESSION,
     403: 'sem a habilidade da chave (settings.sla ou retention.manage)',
     404: 'chave fora do catálogo de parâmetros',
@@ -54,7 +57,18 @@ export class SettingsController {
     if (!isSettingKey(key)) throw new NotFoundException('Parâmetro não encontrado.');
     await this.authorization.authorize(SettingsPolicy, SETTINGS_CATALOG[key].edit, user);
     const parsed = settingValueSchema(key).safeParse(body.value);
-    if (!parsed.success) throw new BadRequestException('Valor fora dos limites do parâmetro.');
+    if (!parsed.success) {
+      const { min, max } = SETTINGS_CATALOG[key];
+      throw new DomainError(
+        HttpStatus.BAD_REQUEST,
+        'SETTING_VALUE_OUT_OF_RANGE',
+        'Valor fora dos limites do parâmetro.',
+        {
+          min,
+          max,
+        },
+      );
+    }
     return this.view(await this.settings.update(key, parsed.data, user.id), user);
   }
 

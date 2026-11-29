@@ -168,6 +168,32 @@ describe('Parâmetros do sistema (e2e)', () => {
   it.each([
     ['acima do limite', { value: 721 }],
     ['abaixo do limite', { value: 0 }],
+  ])(
+    'valor inteiro fora dos limites (%s): 400 SETTING_VALUE_OUT_OF_RANGE com { min, max }, sem eco (017)',
+    async (_l, body) => {
+      const res = await put(admin, 'sla.triageHours', body).expect(400);
+      // Corpo inteiro conferido: só os limites do catálogo, nunca o valor recebido.
+      expect(res.body).toEqual({
+        statusCode: 400,
+        error: 'Bad Request',
+        message: 'Valor fora dos limites do parâmetro.',
+        code: 'SETTING_VALUE_OUT_OF_RANGE',
+        details: { min: 1, max: 720 },
+        requestId: expect.any(String),
+      });
+      expect(await value('sla.triageHours')).toBe(72);
+    },
+  );
+
+  it('decimal em chave fora do catálogo: 400 de validação (formato antes da chave, 017)', async () => {
+    const res = await put(admin, 'sla.inexistente', { value: 1.5 }).expect(400);
+    expect(res.body.code).toBeUndefined();
+    expect(Array.isArray(res.body.message)).toBe(true);
+  });
+
+  it.each([
+    ['acima do limite', { value: 721 }],
+    ['abaixo do limite', { value: 0 }],
     ['decimal', { value: 1.5 }],
     ['texto', { value: 'XQZ' }],
     ['campo extra', { value: 10, extra: 'XQZ' }],

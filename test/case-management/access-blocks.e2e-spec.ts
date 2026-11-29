@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { Role } from '../../src/common/enums/role.enum.js';
 import { encryptionContext } from '../../src/modules/crypto/encryption-context.js';
-import { cryptoDeps } from '../support/factories.js';
+import { createUser, cryptoDeps } from '../support/factories.js';
 import type { StaffSession } from '../users/support.js';
 import { ADMIN_REPORTS, auditFor, caseReport, createCaseApp, reportRow, session, type CaseApp } from './support.js';
 
@@ -154,6 +154,39 @@ describe('Bloqueio por conflito de interesse (e2e)', () => {
       'BLOCK_TARGET_INVALID',
     );
     expect(await blocks(id)).toHaveLength(1);
+  });
+
+  it('alvo só ativo com perfil que lê denúncias (D119, feature 017): os demais 409 BLOCK_TARGET_INVALID sem gravar', async () => {
+    const id = await caseReport(t, { assignedToId: analyst.id });
+    const disabled = await createUser(t.ds, { roles: [Role.ANALYST] });
+    const lockedOut = await createUser(t.ds, { roles: [Role.ANALYST] });
+    await t.ds.query(`UPDATE users SET status = 'DISABLED' WHERE id = $1`, [disabled.id]);
+    await t.ds.query(`UPDATE users SET status = 'BLOCKED' WHERE id = $1`, [lockedOut.id]);
+    const adminOnly = await createUser(t.ds, { roles: [Role.ADMIN] });
+    const auditorOnly = await createUser(t.ds, { roles: [Role.AUDITOR] });
+    const adminAndAuditor = await createUser(t.ds, { roles: [Role.ADMIN, Role.AUDITOR] });
+    for (const userId of [randomUUID(), disabled.id, lockedOut.id, adminOnly.id, auditorOnly.id, adminAndAuditor.id]) {
+      const res = await block(manager, id, { userId, reason: 'Motivo XQZ' }).expect(409);
+      expect(res.body.code, userId).toBe('BLOCK_TARGET_INVALID');
+      expect(JSON.stringify(res.body)).not.toContain('XQZ');
+    }
+    expect(await blocks(id)).toHaveLength(0);
+    expect(await auditFor(t, id, ['REPORT_ACCESS_BLOCKED', 'REPORT_UNASSIGNED'])).toHaveLength(0);
+    expect((await reportRow(t, id)).assigned_to_id).toBe(analyst.id);
+
+    const adminAndAnalyst = await createUser(t.ds, { roles: [Role.ADMIN, Role.ANALYST] });
+    await block(manager, id, { userId: adminAndAnalyst.id, reason: 'Lê denúncias' }).expect(201);
+    expect((await block(manager, id, { userId: adminAndAnalyst.id, reason: 'De novo' }).expect(409)).body.code).toBe(
+      'ALREADY_BLOCKED',
+    );
+  });
+
+  it('bloqueio de pessoa desativada depois continua podendo ser encerrado (D119)', async () => {
+    const id = await caseReport(t);
+    const later = await createUser(t.ds, { roles: [Role.DPO] });
+    await block(manager, id, { userId: later.id, reason: 'Antes de sair' }).expect(201);
+    await t.ds.query(`UPDATE users SET status = 'DISABLED' WHERE id = $1`, [later.id]);
+    await unblock(manager, id, later.id).expect(200);
   });
 
   it('Gestora bloqueada na denúncia não desbloqueia (404); outra Gestora desbloqueia', async () => {

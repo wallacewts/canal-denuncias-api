@@ -131,6 +131,29 @@ describe('Contrato OpenAPI da gestão do caso (e2e)', () => {
     expectContract('post', path, await selfByRoute.expect(204));
   });
 
+  it('cofre de chaves indisponível: 503 documentado na nota, no bloqueio e na autodeclaração (feature 017)', async () => {
+    const id = await caseReport(t, { assignedToId: analyst.id });
+    const keys = t.app.get<KeyService>(KEY_SERVICE);
+    const down = () =>
+      vi.spyOn(keys, 'decryptDataKey').mockRejectedValueOnce(new KeyServiceUnavailableError('unreachable'));
+    const post = (who: StaffSession, suffix: string, body: object) =>
+      request(t.app.getHttpServer()).post(`${BASE}/${id}/${suffix}`).set('Cookie', who.cookie).send(body);
+    down();
+    expectContract('post', `${BASE}/{id}/notes`, await post(analyst, 'notes', { body: 'Cofre fora' }).expect(503));
+    down();
+    const blocked = await post(manager, 'access-blocks', { userId: dpo.id, reason: 'Cofre fora' }).expect(503);
+    expectContract('post', `${BASE}/{id}/access-blocks`, blocked);
+    down();
+    const self = await post(analyst, 'access-blocks/me', { reason: 'Cofre fora' }).expect(503);
+    expectContract('post', `${BASE}/{id}/access-blocks/me`, self);
+    const counts = (await t.ds.query(
+      `SELECT (SELECT count(*)::int FROM internal_notes WHERE report_id = $1) AS notes,
+              (SELECT count(*)::int FROM report_access_blocks WHERE report_id = $1) AS blocks`,
+      [id],
+    )) as Array<{ notes: number; blocks: number }>;
+    expect(counts).toEqual([{ notes: 0, blocks: 0 }]);
+  });
+
   it('prioridade: 200, 400, 403 e 409', async () => {
     const path = `${BASE}/{id}/priority`;
     const put = (who: StaffSession, target: string, body: object) =>

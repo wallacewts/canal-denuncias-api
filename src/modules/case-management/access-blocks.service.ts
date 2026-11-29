@@ -19,7 +19,7 @@ import type { AccessBlockList, BlockableUsers, ReportCaseState } from './case.re
 
 const REASON_FIELD = 'report_access_blocks.reason_enc';
 
-/** Perfis que leem denúncias, pelo catálogo (D55): quem pode ter conflito de interesse numa denúncia. */
+/** Perfis que leem denúncias, pelo catálogo (D55): quem pode ter conflito de interesse numa denúncia (D93, D119). */
 const READER_ROLES: readonly string[] = ABILITY_CATALOG['reports.read'].roles;
 
 interface BlockRow {
@@ -159,13 +159,19 @@ export class AccessBlocksService {
     const reasonEnc = reason === undefined ? null : await this.cipher.seal(id, REASON_FIELD, blockId, reason);
     await this.ds.transaction(async (m) => {
       const report = await lockReport(m, id);
+      // Só quem poderia ler a denúncia (D119): ativa e com perfil de `reports.read`, a mesma regra do `blockable`.
       const [target] = (await m.query(
-        `SELECT EXISTS (SELECT 1 FROM users WHERE id = $2) AS exists,
+        `SELECT EXISTS (SELECT 1 FROM users u
+                         WHERE u.id = $2 AND u.status = 'ACTIVE'
+                           AND EXISTS (SELECT 1 FROM user_roles ur
+                                        WHERE ur.user_id = u.id AND ur.role::text = ANY($3::text[]))) AS eligible,
                 EXISTS (SELECT 1 FROM report_access_blocks
                          WHERE report_id = $1 AND user_id = $2 AND released_at IS NULL) AS blocked`,
-        [id, userId],
-      )) as Array<{ exists: boolean; blocked: boolean }>;
-      if (!target.exists) throw new DomainConflictError('BLOCK_TARGET_INVALID', 'Pessoa da equipe não encontrada.');
+        [id, userId, READER_ROLES],
+      )) as Array<{ eligible: boolean; blocked: boolean }>;
+      if (!target.eligible) {
+        throw new DomainConflictError('BLOCK_TARGET_INVALID', 'Esta pessoa não pode ser bloqueada nesta denúncia.');
+      }
       if (target.blocked)
         throw new DomainConflictError('ALREADY_BLOCKED', 'A pessoa já está bloqueada nesta denúncia.');
       const now = this.clock.now();

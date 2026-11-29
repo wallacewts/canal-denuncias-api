@@ -2,7 +2,7 @@ import { Body, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
 import { CurrentUser } from '@nestjs/authentication';
 import { Can } from '@nestjs/authorization';
 import { ApiCreatedResponse, ApiOkResponse, ApiResponse } from '@nestjs/swagger';
-import { ApiErrors } from '../../common/http/api-errors.decorator.js';
+import { ApiErrors, ApiUnavailable, keysUnavailable } from '../../common/http/api-errors.decorator.js';
 import { toOpenApiSchema } from '../../common/http/openapi-schema.js';
 import { AdminApi } from '../../common/http/route-decorators.js';
 import { uuid } from '../../common/validation/schemas.js';
@@ -46,6 +46,7 @@ export class CaseNotesController {
     404: NOT_FOUND,
   })
   @ApiResponse(SHREDDED)
+  @ApiUnavailable(keysUnavailable('a nota'))
   create(
     @CurrentUser() user: StaffUser,
     @Param('id', { schema: uuid() }) id: string,

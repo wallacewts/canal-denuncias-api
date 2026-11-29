@@ -4,13 +4,16 @@ Tudo o que um teste `*.e2e-spec.ts` precisa para subir a API como em produção 
 
 ## Pré-requisitos
 
+Os testes rodam no container `tools` do ambiente de desenvolvimento (D72, D122), contra o Postgres, o Vault, o Redis e
+o S3 do stack de dev:
+
 ```bash
-docker compose up -d   # Postgres, Vault (com KEKs e AppRole de dev), Redis, S3, Mailpit
-# ou o ambiente de desenvolvimento (D72), com os testes rodando no container: npm run dev:up && npm run dev:test:e2e
+docker compose -f docker-compose.dev.yml up -d --wait
+docker compose -f docker-compose.dev.yml run --rm tools npm run test:e2e
 ```
 
-O `.env` local (copiado de `.env.example`) precisa de `TEST_ADMIN_DATABASE_URL`, `DATABASE_URL` e
-`DATABASE_MIGRATOR_URL`. No CI, essas variáveis vêm do job `e2e`.
+O serviço `tools` já define `TEST_ADMIN_DATABASE_URL`, `DATABASE_URL` e `DATABASE_MIGRATOR_URL`. No CI, essas variáveis
+vêm do job `e2e`.
 
 ## Peças
 

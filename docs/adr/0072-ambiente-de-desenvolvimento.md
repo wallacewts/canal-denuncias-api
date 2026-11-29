@@ -1,6 +1,6 @@
 # 0072. Ambiente de desenvolvimento em Docker Compose, com Vault persistente
 
-- **Status:** decidido (D72)
+- **Status:** decidido (D72); atalhos `npm run dev:*` alterados pela D122
 - **Data:** 2026-11-28
 
 ## Contexto
@@ -28,7 +28,8 @@ KEK é perder o dado: o banco de dev precisava ser jogado fora.
    apaga o diretório de saída a cada build, e um volume montado nele não pode ser apagado.
 3. **Ferramentas no container `tools`** (perfil `tools`, só com `run`): testes, lint, typecheck, migrations e CLI,
    com o mesmo ambiente dos testes no host (token `dev-root-token`, `TEST_ADMIN_DATABASE_URL`). A API usa o AppRole de
-   dev. Scripts `npm run dev:*`.
+   dev. Os scripts `npm run dev:*` do início foram removidos pela D122: os comandos vão pelo `docker compose`, e o host
+   não precisa de Node.
 4. **Vault de dev persistente:** modo servidor com storage em arquivo no volume `vault-data`. O `vault-init`, só na
    primeira vez, faz `operator init` com 1 parte e guarda a chave de unseal e o token root inicial no volume
    `vault-keys`. A cada subida ele abre o Vault, garante o token root de id fixo `dev-root-token` (usado pelos testes),

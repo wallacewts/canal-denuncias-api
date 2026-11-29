@@ -27,13 +27,30 @@ A route handler can return a web `Response`, a `ReadableStream` or an async gene
 
 Nest's packages are ESM only, and this project is ESM too: relative imports end in `.js`, `__dirname` doesn't exist (use `import.meta.dirname`), and tests run on Vitest, so mocks are `vi.fn()`, not `jest.fn()`.
 
-In this project, `src/main.ts` creates the app and listens on `PORT` (3000 by default), `src/app.module.ts` is the root module that imports the 16 feature modules in `src/modules/`. Unit tests sit beside the code as `*.spec.ts` and the e2e test is in `test/`; Vitest runs them (`npm test`, `npm run test:e2e`).
+In this project, `src/main.ts` creates the app and listens on `PORT` (3000 by default), `src/app.module.ts` is the root module that imports the 16 feature modules in `src/modules/`. Unit tests sit beside the code as `*.spec.ts` and the e2e test is in `test/`; Vitest runs them (`npm test`, `npm run test:e2e`), always inside the dev container (see "Comandos" below).
 
 When a task says how to test, follow it. When it says nothing, cover the behaviour you change with focused tests rather than adding broad e2e suites.
 
 ## Este projeto
 
 API do Canal de Denúncias de Vazamento de Dados. Leia o README.md e docs/adr/README.md antes de mudar algo.
+
+Comandos (D122): **todo** comando npm, npx ou node do projeto roda dentro do container de ferramentas, nunca no host
+(o host tem só Docker e Compose). Prefixo: `docker compose -f docker-compose.dev.yml run --rm tools <comando>`, com
+`--no-deps` quando o comando não usa banco nem Vault (lint, typecheck, format, build, openapi:export). Exemplos:
+`... run --rm tools npm test`, `... run --rm tools npm run test:e2e`, `... run --rm --no-deps tools npm run lint`,
+`... run --rm tools npm run migration:run`, `... run --rm tools dev-cli verify-audit`. Dependências:
+`... run --rm --no-deps tools npm ci` (ou `npm install <pacote>`). Os comandos `npm run ...` citados abaixo seguem essa
+regra. Não crie script no `package.json` que chame Docker, nem atalho em sh ou Makefile. Os hooks do git já rodam no
+container; não use `--no-verify` para contorná-los.
+
+Subida (D123): só `docker compose -f docker-compose.dev.yml up -d --wait` no dev e `docker compose up -d --wait` na
+imagem de produção, sem profile nem passo manual. Cada ambiente tem um entrypoint (`docker/dev/entrypoint.sh`,
+`docker/prod/entrypoint.sh`) com os modos `migrate` e `start`; as migrations rodam no serviço one-shot `migrate`
+(`npm run migration:run` → `dist/database/migrate.js`, trava consultiva `MIGRATION_LOCK`), e a API espera por ele
+(`service_completed_successfully`). Credencial de dono do schema (`app_migrator`) ou de manutenção da trilha nunca no
+ambiente da API ou do identity-worker: só no `migrate` e no `tools`. Perfil de banco novo entra no
+`docker/postgres/01-roles.sh`, que é idempotente (o `postgres-roles` do dev roda a cada subida).
 
 Regras que não podem ser quebradas:
 
@@ -223,13 +240,14 @@ id`, cursor composto opaco, D71).
   (`src/modules/catalog/sla.ts`); prazo gravado não é recalculado quando o parâmetro muda.
 - Mudou rota ou schema de entrada/saída: rode `npm run openapi:export` e commite `openapi/` (o CI confere).
 - Testes de "não vazou" usam também textos curtos (ex.: `XQZ`): bibliotecas truncam mensagens e escondem vazamento parcial.
-- Ambiente de desenvolvimento (D72): `docker-compose.dev.yml` (projeto `canal-denuncias-dev`, `npm run dev:*`). O
+- Ambiente de desenvolvimento (D72, D122): `docker-compose.dev.yml` (projeto `canal-denuncias-dev`). O
   Vault de dev é persistente (volumes `vault-data` e `vault-keys`): nunca use `down -v` nem apague esses volumes sem
   querer perder as chaves **e** os dados cifrados do banco de dev; reset seguro só como no README (seção
   Desenvolvimento). Nunca troque o Vault de dev de volta para `server -dev`, nunca recrie KEK existente nem altere
   `min_decryption_version` no dev. Chave de unseal em volume é só de dev; produção segue `docs/deploy/vault/README.md`.
 - O stack de dev e o `docker-compose.yml` usam as mesmas portas: um de cada vez. Não mexa nos volumes do stack antigo
-  (`canal-denuncias_*`). Testes no container: `npm run dev:test`, `dev:test:e2e`, `dev:test:timing`, `dev:check`.
+  (`canal-denuncias_*`). Testes no container `tools` (`npm test`, `npm run test:e2e`, `npm run test:timing`,
+  `format:check`, `lint`, `typecheck`); duas suítes e2e nunca ao mesmo tempo (recriam o mesmo `canal_test_template`).
 
 ## Princípios
 

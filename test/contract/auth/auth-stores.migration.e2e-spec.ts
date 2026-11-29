@@ -25,9 +25,12 @@ describe('Migration AuthStores (e2e)', () => {
       return r.rows[0].ok as boolean;
     });
 
-  /** Desfaz migrations da mais nova para a mais antiga até desfazer `name` (inclusive). */
+  /**
+   * Desfaz migrations da mais nova para a mais antiga até desfazer `name` (inclusive). O teto só evita laço infinito:
+   * cada feature nova com migration aumenta a distância (a 020 passou de 10).
+   */
   const undoUntil = async (name: string) => {
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 50; i++) {
       const [last] = (await ds.query(`SELECT name FROM typeorm_migrations ORDER BY id DESC LIMIT 1`)) as Array<{
         name: string;
       }>;

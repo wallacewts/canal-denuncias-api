@@ -26,6 +26,22 @@ describe('Cliente do clamd (feature 013, FR-005, D96)', () => {
     expect(result).toBe('INFECTED');
   });
 
+  it('sem guardar o arquivo (keepPayload: false, teste de memória da 017): acha a EICAR partida entre blocos', async () => {
+    const lean = await startFakeClamd('scan', { keepPayload: false });
+    try {
+      const at = 64 * 1024 - 10;
+      const infected = Buffer.concat([Buffer.alloc(at, 1), EICAR, Buffer.alloc(1000, 2)]);
+      const scan = (content: Buffer) =>
+        new ClamavClient({ host: '127.0.0.1', port: lean.port, timeoutMs: 2000 }).scan(content);
+      expect(await scan(infected)).toBe('INFECTED');
+      expect(await scan(Buffer.alloc(200_000, 7))).toBe('CLEAN');
+      expect(lean.scans).toBe(2);
+      expect(lean.lastPayload).toBeNull();
+    } finally {
+      await lean.close();
+    }
+  });
+
   it.each(['silent', 'close', 'error', 'garbage'] as const)('modo %s → AntivirusUnavailableError', async (mode) => {
     clamd.mode = mode;
     await expect(client(300).scan(Buffer.from('conteúdo XQZ'))).rejects.toBeInstanceOf(AntivirusUnavailableError);

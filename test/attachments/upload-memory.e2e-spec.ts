@@ -1,3 +1,5 @@
+import { setFlagsFromString } from 'node:v8';
+import { runInNewContext } from 'node:vm';
 import sharp from 'sharp';
 import { caseReport } from '../case-management/support.js';
 import { IngestSlots } from '../../src/modules/attachments/attachment-upload.interceptor.js';
@@ -5,6 +7,13 @@ import { hugeDimensionsJpeg } from './samples.js';
 import { createAttachmentsApp, reporterToken, uploadAsReporter, type AttachmentsApp } from './support.js';
 
 const MB = 1024 * 1024;
+
+/**
+ * Coleta de lixo de verdade antes da base (feature 017, R6): o e2e roda sem `--expose-gc`, e o `global.gc?.()` de antes
+ * não fazia nada, deixando na base o lixo de antes da medição. A flag vale só a partir daqui, neste processo de teste.
+ */
+setFlagsFromString('--expose-gc');
+const collectGarbage = runInNewContext('gc') as () => void;
 
 /** JPEG de 24 MP com ruído, perto de 10 MB (o pior caso de memória: decodificação inteira para aplicar a orientação). */
 async function heavyJpeg(): Promise<Buffer> {
@@ -22,11 +31,16 @@ async function heavyJpeg(): Promise<Buffer> {
     .toBuffer();
 }
 
+/**
+ * SC-006 da feature 013: teto de 520 MB, inalterado. Mede o crescimento do RSS do processo na primeira rajada (fria, sem
+ * aquecimento), com o antivírus falso sem guardar cópias do arquivo (ele roda dentro do processo do teste; em produção o
+ * ClamAV é outro container). Investigação e números em specs/017-contract-adjustments/research.md (R6) e D121.
+ */
 describe('Anexos: memória e teto de simultâneos (feature 013, SC-006, H1, M4)', () => {
   let t: AttachmentsApp;
 
   beforeAll(async () => {
-    t = await createAttachmentsApp();
+    t = await createAttachmentsApp({ clamd: { keepPayload: false } });
   });
 
   afterAll(async () => {
@@ -37,7 +51,7 @@ describe('Anexos: memória e teto de simultâneos (feature 013, SC-006, H1, M4)'
     const photo = await heavyJpeg();
     expect(photo.length).toBeLessThan(10 * MB);
     const tokens = await Promise.all(Array.from({ length: 4 }, async () => reporterToken(t, await caseReport(t))));
-    global.gc?.();
+    collectGarbage();
     const base = process.memoryUsage().rss;
     let peak = base;
     const timer = setInterval(() => {

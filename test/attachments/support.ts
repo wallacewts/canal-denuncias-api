@@ -9,7 +9,7 @@ import { createDecryptStream, createEncryptStream } from '../../src/modules/cryp
 import { REPORTER_MESSAGE_RATE_LIMITS } from '../../src/modules/messages/reporter-message-rate-limits.js';
 import { ADMIN_REPORTS, createCaseApp, type CaseApp } from '../case-management/support.js';
 import { looseMessageLimits } from '../messages/support.js';
-import { startFakeClamd, type FakeClamd } from '../support/fake-clamd.js';
+import { startFakeClamd, type FakeClamd, type FakeClamdOptions } from '../support/fake-clamd.js';
 import { cryptoDeps } from '../support/factories.js';
 import type { CreateTestAppOptions } from '../support/test-app.js';
 import type { StaffSession } from '../users/support.js';
@@ -31,12 +31,13 @@ export function looseAttachmentLimits() {
 
 /**
  * App dos anexos: o da gestão do caso (sessões reais, Vault com o AppRole da API, relógio das denúncias), um `clamd`
- * falso em porta própria, bucket só desta suíte e limites folgados. `limits` substitui o limite de envio (teste dele).
+ * falso em porta própria, bucket só desta suíte e limites folgados. `limits` substitui o limite de envio (teste dele);
+ * `clamd` repassa as opções do antivírus falso (o teste de memória não guarda o arquivo, feature 017).
  */
 export async function createAttachmentsApp(
-  options: Pick<CreateTestAppOptions, 'overrides'> & { limits?: unknown } = {},
+  options: Pick<CreateTestAppOptions, 'overrides'> & { limits?: unknown; clamd?: FakeClamdOptions } = {},
 ): Promise<AttachmentsApp> {
-  const clamd = await startFakeClamd();
+  const clamd = await startFakeClamd('scan', options.clamd);
   const bucket = `anexos-${randomUUID().slice(0, 8)}`;
   process.env.S3_BUCKET = bucket;
   const t = await createCaseApp({

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { Role } from '../../src/common/enums/role.enum.js';
-import { createUser } from '../support/factories.js';
+import { createUser, markShredded } from '../support/factories.js';
 import type { StaffSession } from '../users/support.js';
 import { ADMIN_REPORTS, auditFor, caseReport, createCaseApp, session, type CaseApp } from './support.js';
 
@@ -151,7 +151,7 @@ describe('Equipe que pode ser bloqueada (e2e)', () => {
     await blockable(manager, 'XQZ').expect(400);
 
     const shredded = await caseReport(t);
-    await t.ds.query(`UPDATE reports SET shredded_at = now() WHERE id = $1`, [shredded]);
+    await markShredded(t.ds, shredded);
     expect((await blockable(manager, shredded).expect(410)).body.code).toBe('REPORT_SHREDDED');
     expect(await auditFor(t, shredded, ['REPORT_ACCESS_BLOCKS_VIEWED'])).toEqual([]);
   });

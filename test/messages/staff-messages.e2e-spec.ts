@@ -4,7 +4,7 @@ import { KEY_SERVICE, type KeyService } from '../../src/infra/vault/key-service.
 import { KeyServiceUnavailableError } from '../../src/infra/vault/key-service.errors.js';
 import { withoutRequestId } from '../auth/support.js';
 import { auditFor, caseReport, session, type CaseApp } from '../case-management/support.js';
-import { blockReport } from '../support/factories.js';
+import { blockReport, markShredded } from '../support/factories.js';
 import type { StaffSession } from '../users/support.js';
 import { createMessagesApp, messageRows, openBody, sendAsStaff } from './support.js';
 
@@ -88,7 +88,7 @@ describe('POST /api/admin/v1/reports/:id/messages (e2e)', () => {
 
   it('410 em expurgada; 409 REPORT_CLOSED em encerrada', async () => {
     const shredded = await caseReport(t, { status: 'ARCHIVED' });
-    await t.ds.query(`UPDATE reports SET shredded_at = now() WHERE id = $1`, [shredded]);
+    await markShredded(t.ds, shredded);
     await sendAsStaff(t, manager, shredded, { body: 'x' }).expect(410);
     for (const status of ['CONCLUDED', 'INVALID', 'ARCHIVED']) {
       const id = await caseReport(t, { status, assignedToId: analyst.id });

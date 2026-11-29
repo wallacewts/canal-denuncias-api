@@ -5,6 +5,7 @@ import { AuditService } from '../../src/modules/audit/audit.service.js';
 import { TRACKING_REDIS, type TrackingRedisClient } from '../../src/modules/public-tracking/tracking-redis.js';
 import type { TestApp } from '../support/test-app.js';
 import { createTrackingApp, openAccess, reportIdOf, submitReport, testClock } from './support.js';
+import { markShredded } from '../support/factories.js';
 
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
 
@@ -40,10 +41,7 @@ describe('POST /api/public/v1/tracking/sessions (e2e)', () => {
     const sent = await submitReport(t);
     report = { ...sent, id: await reportIdOf(t, sent.protocol) };
     shredded = await submitReport(t);
-    await ds.query(
-      `UPDATE reports SET shredded_at = now(), wrapped_dek = NULL, content_enc = NULL WHERE protocol = $1`,
-      [shredded.protocol],
-    );
+    await markShredded(ds, await reportIdOf(t, shredded.protocol));
   }, 120_000);
 
   afterAll(async () => {

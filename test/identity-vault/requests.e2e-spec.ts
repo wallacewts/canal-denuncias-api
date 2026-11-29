@@ -1,7 +1,7 @@
 import { Role } from '../../src/common/enums/role.enum.js';
 import { encryptionContext } from '../../src/modules/crypto/encryption-context.js';
 import { caseReport, session } from '../case-management/support.js';
-import { assignReport, blockReport, cryptoDeps } from '../support/factories.js';
+import { assignReport, blockReport, cryptoDeps, markShredded } from '../support/factories.js';
 import type { StaffSession } from '../users/support.js';
 import {
   auditRows,
@@ -109,11 +109,7 @@ describe('Pedido de revelação (e2e)', () => {
 
   it('denúncia expurgada: 410', async () => {
     const reportId = await identifiedReport(t);
-    await t.ds.query(
-      `UPDATE reports SET status = 'INVALID', closed_at = now(), retention_until = now(), due_at = NULL,
-              shredded_at = now(), content_enc = NULL, wrapped_dek = NULL WHERE id = $1`,
-      [reportId],
-    );
+    await markShredded(t.ds, reportId);
     const res = await requestReveal(t, manager, reportId).expect(410);
     expect(res.body).toMatchObject({ code: 'REPORT_SHREDDED' });
   });

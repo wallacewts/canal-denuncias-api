@@ -14,6 +14,7 @@ import {
   objectExists,
   type AttachmentsApp,
 } from './support.js';
+import { markShredded } from '../support/factories.js';
 
 describe('Anexos: expurgo e órfãos (feature 013, US4, ATT-05, D100)', () => {
   let t: AttachmentsApp;
@@ -33,9 +34,7 @@ describe('Anexos: expurgo e órfãos (feature 013, US4, ATT-05, D100)', () => {
     const mine = [await createAttachment(t, { reportId }), await createAttachment(t, { reportId })];
     const keep = await createAttachment(t, { reportId: other });
     await t.storage.delete(mine[1].storageKey); // um objeto que já não existe
-    await t.ds.query(`UPDATE reports SET wrapped_dek = NULL, content_enc = NULL, shredded_at = now() WHERE id = $1`, [
-      reportId,
-    ]);
+    await markShredded(t.ds, reportId);
     const keys = t.app.get(KEY_SERVICE) as { decryptDataKey: unknown };
     const vault = vi.spyOn(keys as { decryptDataKey: (...a: unknown[]) => unknown }, 'decryptDataKey');
     const service = t.app.get(AttachmentsService);

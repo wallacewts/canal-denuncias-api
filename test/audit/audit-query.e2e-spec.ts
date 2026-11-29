@@ -30,7 +30,18 @@ describe('GET /api/admin/v1/audit-logs (e2e)', () => {
         [reportB, AuditAction.REPORT_VIEWED],
         [reportA, AuditAction.REPORT_SHREDDED],
       ] as const) {
-        await audit.record({ action, resourceType: AuditResourceType.REPORT, resourceId, result: AuditResult.SUCCESS });
+        // REPORT_SHREDDED exige as contagens do expurgo (feature 016, D113).
+        const metadata =
+          action === AuditAction.REPORT_SHREDDED
+            ? { attachments: 0, messages: 0, notes: 0, revealRequests: 0, identity: 0 }
+            : undefined;
+        await audit.record({
+          action,
+          resourceType: AuditResourceType.REPORT,
+          resourceId,
+          result: AuditResult.SUCCESS,
+          metadata,
+        });
       }
     });
   });

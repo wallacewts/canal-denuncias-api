@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { Role } from '../../src/common/enums/role.enum.js';
 import { encryptionContext } from '../../src/modules/crypto/encryption-context.js';
-import { createUser, cryptoDeps } from '../support/factories.js';
+import { createUser, cryptoDeps, markShredded } from '../support/factories.js';
 import type { StaffSession } from '../users/support.js';
 import { ADMIN_REPORTS, auditFor, caseReport, createCaseApp, reportRow, session, type CaseApp } from './support.js';
 
@@ -230,7 +230,7 @@ describe('Bloqueio por conflito de interesse (e2e)', () => {
 
   it('expurgada: 410 no bloqueio, na autodeclaração e na lista; validação sem eco', async () => {
     const id = await caseReport(t);
-    await t.ds.query(`UPDATE reports SET shredded_at = now() WHERE id = $1`, [id]);
+    await markShredded(t.ds, id);
     expect((await block(manager, id, { userId: dpo.id, reason: 'x' }).expect(410)).body.code).toBe('REPORT_SHREDDED');
     await blockSelf(dpo, id).expect(410);
     await listBlocks(manager, id).expect(410);

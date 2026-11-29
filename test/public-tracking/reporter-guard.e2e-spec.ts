@@ -6,7 +6,7 @@ import { REPORTER_SESSION_TTL } from '../../src/modules/public-tracking/reporter
 import { ReporterSessions } from '../../src/modules/public-tracking/reporter-sessions.js';
 import { TRACKING_REDIS, type TrackingRedisClient } from '../../src/modules/public-tracking/tracking-redis.js';
 import type { TestClock } from '../support/auth-clock.js';
-import { createBareReport } from '../support/factories.js';
+import { createBareReport, markShredded } from '../support/factories.js';
 import { ReporterFixtureModule } from '../support/fixtures/reporter-fixture.module.js';
 import type { TestApp } from '../support/test-app.js';
 import { createUsersApp, staffWithSession } from '../users/support.js';
@@ -93,7 +93,7 @@ describe('Guarda do denunciante (e2e)', () => {
     const shredded = (await createBareReport(ds)).id;
     const { token } = await sessions.issue(shredded);
     await get(`Bearer ${token}`).expect(200);
-    await ds.query(`UPDATE reports SET shredded_at = now() WHERE id = $1`, [shredded]);
+    await markShredded(ds, shredded);
     const a = comparable(await get(`Bearer ${token}`));
     const ghost = await sessions.issue('019a0000-0000-7000-8000-00000000dead');
     const b = comparable(await get(`Bearer ${ghost.token}`));

@@ -4,7 +4,7 @@ import request from 'supertest';
 import { Role } from '../../src/common/enums/role.enum.js';
 import { encryptionContext } from '../../src/modules/crypto/encryption-context.js';
 import { ReporterSessions } from '../../src/modules/public-tracking/reporter-sessions.js';
-import { cryptoDeps } from '../support/factories.js';
+import { cryptoDeps, markShredded } from '../support/factories.js';
 import type { StaffSession } from '../users/support.js';
 import { ADMIN_REPORTS, auditFor, caseReport, createCaseApp, session, type CaseApp } from './support.js';
 
@@ -99,7 +99,7 @@ describe('Notas internas (e2e)', () => {
       expect(JSON.stringify((await create(manager, id, body).expect(400)).body)).not.toContain('XQZ');
     }
     await create(manager, id, { body: 'x'.repeat(5000) }).expect(201);
-    await t.ds.query(`UPDATE reports SET shredded_at = now() WHERE id = $1`, [id]);
+    await markShredded(t.ds, id);
     expect((await create(manager, id, { body: 'x' }).expect(410)).body.code).toBe('REPORT_SHREDDED');
     await list(manager, id).expect(410);
   });

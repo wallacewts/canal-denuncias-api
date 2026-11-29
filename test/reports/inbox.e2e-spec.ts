@@ -170,6 +170,7 @@ describe('GET /api/admin/v1/reports (e2e)', () => {
       receivedAt: row.received_at.toISOString(),
       dueAt: at(5).toISOString(),
       overdue: false,
+      legalHold: false,
     });
     const text = JSON.stringify(res.body);
     for (const forbidden of ['contentEnc', 'wrappedDek', 'accessKeyHash', 'hasIdentity', '$argon2id$']) {

@@ -9,6 +9,7 @@ import { KeyServiceUnavailableError } from '../../src/infra/vault/key-service.er
 import { caseReport, createCaseApp, session, transition, type CaseApp } from '../case-management/support.js';
 import type { StaffSession } from '../users/support.js';
 import { checkJsonSchema, type JsonSchema } from './json-schema-check.js';
+import { markShredded } from '../support/factories.js';
 
 interface Operation {
   responses: Record<string, { description?: string; content?: Record<string, { schema: JsonSchema }> }>;
@@ -64,7 +65,7 @@ describe('Contrato OpenAPI da gestão do caso (e2e)', () => {
     expectContract('post', path, await transition(t, manager, randomUUID(), { to: 'INVALID' }).expect(404));
     expectContract('post', path, await transition(t, manager, id, { to: 'ARCHIVED' }).expect(409));
     const shredded = await caseReport(t, { status: 'IN_TRIAGE' });
-    await t.ds.query(`UPDATE reports SET shredded_at = now() WHERE id = $1`, [shredded]);
+    await markShredded(t.ds, shredded);
     expectContract('post', path, await transition(t, manager, shredded, { to: 'INVALID', justification: 'x' }).expect(410));
     const vaultDown = await caseReport(t, { status: 'IN_TRIAGE' });
     vi.spyOn(t.app.get<KeyService>(KEY_SERVICE), 'decryptDataKey').mockRejectedValueOnce(
@@ -82,7 +83,7 @@ describe('Contrato OpenAPI da gestão do caso (e2e)', () => {
     expectContract('get', path, await get(manager, 'XQZ').expect(400));
     expectContract('get', path, await get(analyst, id).expect(403));
     expectContract('get', path, await get(manager, randomUUID()).expect(404));
-    await t.ds.query(`UPDATE reports SET shredded_at = now() WHERE id = $1`, [id]);
+    await markShredded(t.ds, id);
     expectContract('get', path, await get(manager, id).expect(410));
   });
 
@@ -200,7 +201,7 @@ describe('Contrato OpenAPI da gestão do caso (e2e)', () => {
     );
     expectContract('get', path, res);
     expectContract('get', path, await get(randomUUID()).expect(404));
-    await t.ds.query(`UPDATE reports SET shredded_at = now() WHERE id = $1`, [id]);
+    await markShredded(t.ds, id);
     expectContract('get', path, await get(id).expect(410));
   });
 

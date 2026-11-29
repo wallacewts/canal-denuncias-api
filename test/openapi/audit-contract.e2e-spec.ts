@@ -52,6 +52,7 @@ describe('Contrato OpenAPI da trilha de auditoria (e2e)', () => {
         resourceType: AuditResourceType.REPORT,
         resourceId: reportId,
         result: AuditResult.SUCCESS,
+        metadata: { attachments: 0, messages: 0, notes: 0, revealRequests: 0, identity: 0 },
       }),
     );
     await AuditContext.run({ actorType: ActorType.REPORTER, actorUserId: null, ip: null, userAgent: null }, () =>

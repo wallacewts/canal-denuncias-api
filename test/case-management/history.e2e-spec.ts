@@ -13,6 +13,7 @@ import {
   transition,
   type CaseApp,
 } from './support.js';
+import { markShredded } from '../support/factories.js';
 
 interface Event {
   type: string;
@@ -154,7 +155,7 @@ describe('GET /api/admin/v1/reports/:id/history (e2e)', () => {
     await history(dpo, id).expect(200);
     await history(analystB, id).expect(404);
     await history(manager, randomUUID()).expect(404);
-    await t.ds.query(`UPDATE reports SET shredded_at = now() WHERE id = $1`, [id]);
+    await markShredded(t.ds, id);
     expect((await history(manager, id).expect(410)).body.code).toBe('REPORT_SHREDDED');
   });
 });

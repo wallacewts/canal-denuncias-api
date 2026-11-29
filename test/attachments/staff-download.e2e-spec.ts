@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { Role } from '../../src/common/enums/role.enum.js';
 import { caseReport, session } from '../case-management/support.js';
-import { blockReport } from '../support/factories.js';
+import { blockReport, markShredded } from '../support/factories.js';
 import type { StaffSession } from '../users/support.js';
 import {
   auditRows,
@@ -120,9 +120,7 @@ describe('Anexos: a equipe lista e baixa (feature 013, US2, ATT-04)', () => {
 
   it('expurgada → 410; sem sessão → 401', async () => {
     const { reportId, reporterFile } = await reportWithAttachments();
-    await t.ds.query(`UPDATE reports SET wrapped_dek = NULL, content_enc = NULL, shredded_at = now() WHERE id = $1`, [
-      reportId,
-    ]);
+    await markShredded(t.ds, reportId);
     expect((await listAsStaff(t, manager, reportId)).status).toBe(410);
     expect((await downloadAsStaff(t, manager, reportId, reporterFile.id)).status).toBe(410);
     const anonymous = await listAsStaff(t, { ...manager, cookie: '' }, reportId);

@@ -22,6 +22,7 @@ import {
   reporterToken,
   sendAsReporter,
 } from './support.js';
+import { markShredded } from '../support/factories.js';
 
 const NO_STORE = /no-store/;
 
@@ -162,7 +163,7 @@ describe('POST /api/public/v1/me/messages (e2e)', () => {
     await sessions.revoke((await sessions.resolve(revoked.token))!.tokenKey);
     const shredded = await caseReport(t, { status: 'ARCHIVED' });
     const shreddedToken = await reporterToken(t, shredded);
-    await t.ds.query(`UPDATE reports SET shredded_at = now() WHERE id = $1`, [shredded]);
+    await markShredded(t.ds, shredded);
 
     const bodies = [];
     for (const auth of [undefined, `Bearer ${'A'.repeat(43)}`, `Bearer ${revoked.token}`, `Bearer ${shreddedToken}`]) {

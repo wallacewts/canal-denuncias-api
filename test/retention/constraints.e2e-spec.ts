@@ -10,7 +10,7 @@ const MIGRATION_TS = 1796700000000;
 
 /**
  * Migration RetentionPurge (feature 016, T006, D115, D118): marcador `SHREDDED` só em expurgada, expurgo iniciado só sem
- * legal hold e com data de expurgo, histórico do hold com o perfil da API e `down()` funcional.
+ * legal hold e com data de expurgo, expurgada sem relato e sem DEK, histórico do hold com o perfil da API e `down()` funcional.
  */
 describe('Migration RetentionPurge (e2e)', () => {
   let db: SuiteDatabase;
@@ -87,6 +87,16 @@ describe('Migration RetentionPurge (e2e)', () => {
       ),
     ).toBe('ok');
     expect(await update(id, `access_key_hash = 'outro-marcador'`)).toBe('23514');
+  });
+
+  it('expurgada sem relato e sem chave de dados (D118)', async () => {
+    const id = await closedReport();
+    await sql(`UPDATE reports SET content_enc = '\\x01', wrapped_dek = '\\x02' WHERE id = $1`, [id]);
+    expect(await update(id, `shredded_at = now()`)).toBe('23514');
+    expect(await update(id, `shredded_at = now(), content_enc = NULL`)).toBe('23514');
+    expect(await update(id, `shredded_at = now(), wrapped_dek = NULL`)).toBe('23514');
+    expect(await update(id, `shredded_at = now(), content_enc = NULL, wrapped_dek = NULL`)).toBe('ok');
+    expect(await update(id, `content_enc = '\\x01'`)).toBe('23514');
   });
 
   it('expurgo iniciado só sem legal hold e com data de expurgo', async () => {

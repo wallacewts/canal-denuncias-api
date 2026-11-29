@@ -101,6 +101,19 @@ export async function createEncryptedReport(
 }
 
 /**
+ * Simula o expurgo de uma denúncia já gravada (feature 016, D113, D118), coerente com os CHECKs: relato e chave de dados
+ * nulos (crypto-shredding), hash da chave trocado pelo marcador e `shredded_at` preenchido, numa só instrução. As linhas
+ * filhas (mensagens, anexos...) ficam como estão: quem precisa do expurgo completo usa o `RetentionPurgeService`.
+ */
+export async function markShredded(ds: DataSource, reportId: string, at: Date = new Date()): Promise<void> {
+  await ds.query(
+    `UPDATE reports SET shredded_at = $2, content_enc = NULL, wrapped_dek = NULL, access_key_hash = 'SHREDDED'
+      WHERE id = $1`,
+    [reportId, at],
+  );
+}
+
+/**
  * Denúncia SEM conteúdo cifrado, só com o que as regras de acesso leem (feature 007): atribuição e expurgo. As
  * políticas nunca leem o relato, então o teste não precisa do Vault.
  */

@@ -6,7 +6,7 @@ import { KeyServiceUnavailableError } from '../../src/infra/vault/key-service.er
 import { AuditService } from '../../src/modules/audit/audit.service.js';
 import { SettingsService } from '../../src/modules/catalog/settings.service.js';
 import { withoutRequestId } from '../auth/support.js';
-import { addStatusHistory, blockReport, createMessage } from '../support/factories.js';
+import { addStatusHistory, blockReport, createMessage, markShredded } from '../support/factories.js';
 import type { StaffSession } from '../users/support.js';
 import {
   ADMIN_REPORTS,
@@ -331,7 +331,7 @@ describe('POST /api/admin/v1/reports/:id/transitions (e2e)', () => {
 
   it('expurgada com justificativa: 410; cofre indisponível: 503 sem gravar; trilha falhando desfaz tudo', async () => {
     const shredded = await caseReport(t, { status: 'IN_TRIAGE' });
-    await t.ds.query(`UPDATE reports SET shredded_at = now() WHERE id = $1`, [shredded]);
+    await markShredded(t.ds, shredded);
     expect((await transition(t, manager, shredded, { to: 'INVALID', justification: 'x' }).expect(410)).body.code).toBe(
       'REPORT_SHREDDED',
     );

@@ -4,7 +4,7 @@ import { HMAC_KEYS, type HmacKeys } from '../../src/infra/auth/hmac-keys.js';
 import { attachmentPublicId } from '../../src/modules/attachments/attachment-public-id.js';
 import { caseReport, session } from '../case-management/support.js';
 import { EICAR } from '../support/fake-clamd.js';
-import { blockReport, createMessage } from '../support/factories.js';
+import { blockReport, createMessage, markShredded } from '../support/factories.js';
 import type { StaffSession } from '../users/support.js';
 import { dirtyPdf } from './samples.js';
 import {
@@ -99,9 +99,7 @@ describe('Anexos: a equipe anexa (feature 013, US6, ATT-03)', () => {
     expect(closedRes.status).toBe(409);
     expect(closedRes.body.code).toBe('REPORT_CLOSED');
     const shredded = await investigation();
-    await t.ds.query(`UPDATE reports SET wrapped_dek = NULL, content_enc = NULL, shredded_at = now() WHERE id = $1`, [
-      shredded,
-    ]);
+    await markShredded(t.ds, shredded);
     expect((await uploadAsStaff(t, manager, shredded, Buffer.from('x'))).status).toBe(410);
   });
 

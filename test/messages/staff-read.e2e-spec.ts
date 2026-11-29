@@ -2,7 +2,7 @@ import request from 'supertest';
 import { Role } from '../../src/common/enums/role.enum.js';
 import { newRecordId } from '../../src/modules/crypto/record-id.js';
 import { ADMIN_REPORTS, auditFor, caseReport, session, type CaseApp } from '../case-management/support.js';
-import { createMessage, createUser } from '../support/factories.js';
+import { createMessage, createUser, markShredded } from '../support/factories.js';
 import type { StaffSession } from '../users/support.js';
 import { createMessagesApp, messageRows, readAsStaff, sealBody } from './support.js';
 
@@ -108,7 +108,7 @@ describe('GET /api/admin/v1/reports/:id/messages (e2e)', () => {
     await readAsStaff(t, manager, id, '?after=XQZ').expect(400);
     await request(t.app.getHttpServer()).get(`${ADMIN_REPORTS}/${id}/messages`).expect(401);
     const shredded = await caseReport(t, { status: 'ARCHIVED' });
-    await t.ds.query(`UPDATE reports SET shredded_at = now() WHERE id = $1`, [shredded]);
+    await markShredded(t.ds, shredded);
     await readAsStaff(t, manager, shredded).expect(410);
   });
 });

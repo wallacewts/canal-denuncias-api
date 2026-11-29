@@ -1,7 +1,8 @@
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 import type { TestApp } from '../support/test-app.js';
-import { createTrackingApp, SESSIONS_URL, submitReport } from './support.js';
+import { markShredded } from '../support/factories.js';
+import { createTrackingApp, reportIdOf, SESSIONS_URL, submitReport } from './support.js';
 
 const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
 
@@ -19,11 +20,7 @@ describe('Abertura do acompanhamento: tempo igual para toda recusa (timing)', ()
     t = await createTrackingApp();
     report = await submitReport(t);
     shredded = await submitReport(t);
-    await t.app
-      .get(DataSource)
-      .query(`UPDATE reports SET shredded_at = now(), wrapped_dek = NULL, content_enc = NULL WHERE protocol = $1`, [
-        shredded.protocol,
-      ]);
+    await markShredded(t.app.get(DataSource), await reportIdOf(t, shredded.protocol));
   }, 120_000);
 
   afterAll(async () => {

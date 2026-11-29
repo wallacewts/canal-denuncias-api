@@ -8,7 +8,7 @@ import { KeyServiceUnavailableError } from '../../src/infra/vault/key-service.er
 import { AuditService } from '../../src/modules/audit/audit.service.js';
 import type { ReportContentV1 } from '../../src/modules/reports/report-content.js';
 import { withoutRequestId } from '../auth/support.js';
-import { blockReport, createEncryptedReport, cryptoDeps } from '../support/factories.js';
+import { blockReport, createEncryptedReport, cryptoDeps, markShredded } from '../support/factories.js';
 import type { TestClock } from '../support/auth-clock.js';
 import type { TestApp } from '../support/test-app.js';
 import { createUsersApp, staffWithSession, type StaffSession } from '../users/support.js';
@@ -125,6 +125,7 @@ describe('GET /api/admin/v1/reports/:id (e2e)', () => {
         receivedAt: row.received_at.toISOString(),
         dueAt: null,
         overdue: false,
+        legalHold: false,
         hasIdentity: false,
         outcome: null,
         closedAt: null,
@@ -200,7 +201,7 @@ describe('GET /api/admin/v1/reports/:id (e2e)', () => {
 
   it('expurgada: 410 REPORT_SHREDDED dentro do escopo, 404 fora dele; sem REPORT_VIEWED', async () => {
     const id = await report();
-    await ds.query(`UPDATE reports SET wrapped_dek = NULL, shredded_at = now() WHERE id = $1`, [id]);
+    await markShredded(ds, id);
     const gone = await get(analystA, id).expect(410);
     expect(gone.body.code).toBe('REPORT_SHREDDED');
     await get(analystB, id).expect(404);

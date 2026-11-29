@@ -765,7 +765,16 @@
                 }
               }
             },
-            "description": "códigos: TOO_MANY_ATTEMPTS"
+            "description": "códigos: TOO_MANY_ATTEMPTS (limite de tentativas; `Retry-After` em segundos)",
+            "headers": {
+              "Retry-After": {
+                "description": "Segundos até a janela do limite acabar.",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -1063,7 +1072,16 @@
                 }
               }
             },
-            "description": "códigos: TOO_MANY_ATTEMPTS"
+            "description": "códigos: TOO_MANY_ATTEMPTS (limite de tentativas; `Retry-After` em segundos)",
+            "headers": {
+              "Retry-After": {
+                "description": "Segundos até a janela do limite acabar.",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -1194,7 +1212,7 @@
                 "properties": {
                   "code": {
                     "maxLength": 40,
-                    "minLength": 0,
+                    "minLength": 2,
                     "pattern": "^[A-Z][A-Z0-9_]{1,39}$",
                     "type": "string"
                   },
@@ -3742,7 +3760,7 @@
                 }
               }
             },
-            "description": "Estado do caso (ReportCaseState): status, desfecho, prioridade, responsável, prazos, encerramento, data de expurgo e as transições que quem pede pode fazer agora. Nunca conteúdo do relato. Se a pessoa bloqueada era a responsável, a atribuição já vem desfeita. Quando a pessoa bloqueia a si mesma, a resposta é 204 sem corpo (ela perde o acesso)."
+            "description": "Estado do caso (ReportCaseState): status, desfecho, prioridade, responsável, prazos, encerramento, data de expurgo e as transições que quem pede pode fazer agora. Nunca conteúdo do relato. Se a pessoa bloqueada era a responsável, a atribuição já vem desfeita. Quando a pessoa bloqueia a si mesma, a resposta é 204 sem corpo (ela perde o acesso). Só pessoa ativa com perfil que lê denúncias (Analista, Gestora, DPO), como na lista blockable-users; senão 409 BLOCK_TARGET_INVALID."
           },
           "204": {
             "description": "a própria Gestora foi bloqueada: perde o acesso na hora"
@@ -3806,6 +3824,16 @@
               }
             },
             "description": "códigos: REPORT_SHREDDED (conteúdo expurgado; só para quem alcança a denúncia)"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "cofre de chaves indisponível ao cifrar o motivo (genérico, sem código); nada é gravado"
           }
         },
         "tags": [
@@ -3899,6 +3927,16 @@
               }
             },
             "description": "códigos: REPORT_SHREDDED (conteúdo expurgado; só para quem alcança a denúncia)"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "cofre de chaves indisponível ao cifrar o motivo, quando informado (genérico, sem código); nada é gravado"
           }
         },
         "tags": [
@@ -6904,6 +6942,16 @@
               }
             },
             "description": "códigos: REPORT_SHREDDED (conteúdo expurgado; só para quem alcança a denúncia)"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "cofre de chaves indisponível ao cifrar a mensagem (genérico, sem código); nada é gravado"
           }
         },
         "tags": [
@@ -7210,6 +7258,16 @@
               }
             },
             "description": "códigos: REPORT_SHREDDED (conteúdo expurgado; só para quem alcança a denúncia)"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "cofre de chaves indisponível ao cifrar a nota (genérico, sem código); nada é gravado"
           }
         },
         "tags": [
@@ -7983,7 +8041,9 @@
                 "additionalProperties": false,
                 "properties": {
                   "value": {
-                    "type": "number"
+                    "maximum": 9007199254740991,
+                    "minimum": -9007199254740991,
+                    "type": "integer"
                   }
                 },
                 "required": [
@@ -8071,7 +8131,7 @@
                 }
               }
             },
-            "description": "valor fora do tipo ou dos limites da chave"
+            "description": "códigos: SETTING_VALUE_OUT_OF_RANGE (inteiro fora dos limites da chave; `details` com `min` e `max`); sem código: corpo inválido (valor não inteiro ou campo a mais)"
           },
           "401": {
             "content": {

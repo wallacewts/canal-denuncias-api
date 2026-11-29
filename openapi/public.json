@@ -740,7 +740,16 @@
                 }
               }
             },
-            "description": "códigos: TOO_MANY_MESSAGES (limite por denúncia ou global; `Retry-After` em segundos, sem trilha)"
+            "description": "códigos: TOO_MANY_MESSAGES (limite por denúncia ou global; `Retry-After` em segundos, sem trilha)",
+            "headers": {
+              "Retry-After": {
+                "description": "Segundos até a janela do limite acabar.",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
           },
           "503": {
             "content": {
@@ -750,7 +759,7 @@
                 }
               }
             },
-            "description": "armazenamento das credenciais indisponível (genérico, sem código)"
+            "description": "armazenamento das credenciais indisponível, ou cofre de chaves indisponível ao cifrar a mensagem (genérico, sem código); nada é gravado"
           }
         },
         "security": [

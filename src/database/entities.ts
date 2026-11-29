@@ -14,6 +14,7 @@ import { IdentityRevealRequest } from '../modules/identity-vault/entities/identi
 import { ReporterIdentity } from '../modules/identity-vault/entities/reporter-identity.entity.js';
 import { Message } from '../modules/messages/entities/message.entity.js';
 import { Report } from '../modules/reports/entities/report.entity.js';
+import { ReportLegalHoldEvent } from '../modules/retention/entities/report-legal-hold-event.entity.js';
 import { UserRole } from '../modules/users/entities/user-role.entity.js';
 import { User } from '../modules/users/entities/user.entity.js';
 
@@ -39,6 +40,7 @@ export const ENTITIES = [
   InternalNote,
   Message,
   Attachment,
+  ReportLegalHoldEvent,
   AuditLog,
   AuditPurge,
 ];

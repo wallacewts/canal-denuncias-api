@@ -37,6 +37,9 @@ const FORCED: Record<string, string> = {
   // fica sem agendamento (os testes chamam o serviço), para não deixar um agendador no Redis a cada processo de teste.
   MAIL_TRANSPORT: 'memory',
   NOTIFICATIONS_SLA_DIGEST_CRON: 'off',
+  // Expurgo e limpeza (feature 016, D114): os testes chamam os serviços ou enfileiram o job avulso.
+  RETENTION_PURGE_CRON: 'off',
+  RETENTION_CLEANUP_CRON: 'off',
 };
 
 export function applyTestEnv(): void {

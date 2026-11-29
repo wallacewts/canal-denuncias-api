@@ -39,6 +39,7 @@ const DETAIL_KEYS = [
   'id',
   'outcome',
   'overdue',
+  'legalHold',
   'priority',
   'protocol',
   'receivedAt',

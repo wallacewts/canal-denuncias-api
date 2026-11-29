@@ -38,14 +38,16 @@ export interface DueRow {
 /**
  * Paginação por keyset na ordem da caixa de denúncias (D71, exceção justificada ao `paginate()` por id): `due_at ASC
  * NULLS LAST, id ASC`, `LIMIT limit + 1`, sem OFFSET e sem COUNT. Lê as linhas em bruto (`getRawMany`): a consulta
- * precisa selecionar o id da tabela como `id`. `alias` é o da tabela com `due_at` e `id`.
+ * precisa selecionar o id da tabela como `id`. `alias` é o da tabela com a coluna de instante e `id`; `column` troca a
+ * coluna de instante (a lista dos próximos expurgos ordena por `retention_until`, D116), com o mesmo formato de cursor.
  */
 export async function paginateByDue<T extends ObjectLiteral>(
   queryBuilder: SelectQueryBuilder<ObjectLiteral>,
   { limit, after }: { limit: number; after?: DueCursor | undefined },
   alias = queryBuilder.alias,
+  column: 'due_at' | 'retention_until' = 'due_at',
 ): Promise<Page<T & DueRow>> {
-  const due = `${alias}.due_at`;
+  const due = `${alias}.${column}`;
   const id = `${alias}.id`;
   queryBuilder.addSelect(`(EXTRACT(EPOCH FROM ${due}) * 1000000)::bigint::text`, 'due_micros');
   if (after?.due === null) {

@@ -14,6 +14,7 @@ const SUMMARY_KEYS = [
   'dueAt',
   'id',
   'overdue',
+  'legalHold',
   'priority',
   'protocol',
   'receivedAt',

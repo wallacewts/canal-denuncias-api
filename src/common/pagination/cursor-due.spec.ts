@@ -1,4 +1,4 @@
-import { decodeDueCursor, encodeDueCursor } from './cursor-due.js';
+import { decodeDueCursor, encodeDueCursor, paginateByDue } from './cursor-due.js';
 
 const ID = '0190a6e2-7c1b-7d3e-9f00-1a2b3c4d5e6f';
 
@@ -50,5 +50,43 @@ describe('cursor por prazo e id', () => {
     const tampered = `${cursor.slice(0, 3)}${cursor[3] === 'A' ? 'B' : 'A'}${cursor.slice(4)}`;
     const decoded = decodeDueCursor(tampered);
     expect(decoded).not.toEqual({ due: '1764639000123456', id: ID });
+  });
+});
+
+/** Query builder falso que só guarda as chamadas (a consulta real é coberta pelos e2e da caixa e da retenção). */
+function recordingBuilder(rows: Array<Record<string, unknown>>) {
+  const calls: Array<[string, unknown[]]> = [];
+  const qb: Record<string, unknown> = { alias: 'r' };
+  for (const name of ['addSelect', 'andWhere', 'orderBy', 'addOrderBy', 'limit']) {
+    qb[name] = (...args: unknown[]) => {
+      calls.push([name, args]);
+      return qb;
+    };
+  }
+  qb.getRawMany = async () => rows;
+  return { qb, calls };
+}
+
+describe('paginateByDue com outra coluna (feature 016, D116)', () => {
+  it('ordena, filtra o cursor e calcula a posição pela coluna informada; a caixa continua em due_at', async () => {
+    const { qb, calls } = recordingBuilder([
+      { id: ID, due_micros: '1' },
+      { id: ID, due_micros: '2' },
+    ]);
+    const page = await paginateByDue(
+      qb as never,
+      { limit: 1, after: { due: '1764639000123456', id: ID } },
+      'r',
+      'retention_until',
+    );
+    const sql = JSON.stringify(calls);
+    expect(sql).toContain('r.retention_until');
+    expect(sql).not.toContain('due_at');
+    expect(page.items).toHaveLength(1);
+    expect(decodeDueCursor(page.nextCursor!)).toEqual({ due: '1', id: ID });
+
+    const inbox = recordingBuilder([]);
+    await paginateByDue(inbox.qb as never, { limit: 1 }, 'r');
+    expect(JSON.stringify(inbox.calls)).toContain('r.due_at');
   });
 });

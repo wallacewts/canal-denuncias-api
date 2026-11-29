@@ -36,7 +36,11 @@ import { User } from '../../users/entities/user.entity.js';
 @Check('report_outcome_only_when_closed', `"outcome" IS NULL OR "status" IN ('CONCLUDED', 'ARCHIVED')`)
 // Regras também no banco (feature 009, migration ReportsIntake, D67, D68): protocolo Crockford e chave só como argon2id.
 @Check('CHK_reports_protocol_format', `"protocol" ~ '^DV-[0-9A-HJKMNP-TV-Z]{5}-[0-9A-HJKMNP-TV-Z]{5}$'`)
-@Check('CHK_reports_access_key_hash_argon2id', `"access_key_hash" LIKE '$argon2id$%'`)
+// Expurgo (feature 016, D118): o marcador `SHREDDED` substitui o hash só na denúncia expurgada.
+@Check(
+  'CHK_reports_access_key_hash_argon2id',
+  `"access_key_hash" LIKE '$argon2id$%' OR ("shredded_at" IS NOT NULL AND "access_key_hash" = 'SHREDDED')`,
+)
 // Acompanhamento (feature 010, migration ReporterTracking, D78): prazo de resposta só (e sempre) em AWAITING_REPORTER e
 // desfecho obrigatório em CONCLUDED.
 @Check('CHK_reports_reply_due_at_awaiting', `("status" = 'AWAITING_REPORTER') = ("reply_due_at" IS NOT NULL)`)
@@ -49,6 +53,13 @@ import { User } from '../../users/entities/user.entity.js';
 )
 @Check('CHK_reports_retention_when_closed', `"closed_at" IS NULL OR "retention_until" IS NOT NULL`)
 @Check('CHK_reports_due_at_open', `"due_at" IS NULL OR "status" IN ('RECEIVED', 'IN_TRIAGE', 'UNDER_INVESTIGATION')`)
+// Retenção (feature 016, migration RetentionPurge, D113, D118): o expurgo só começa sem legal hold e com data de expurgo;
+// o índice parcial serve à seleção do expurgo e à lista dos próximos expurgos.
+@Check(
+  'CHK_reports_shredding_not_held',
+  `"shredding_started_at" IS NULL OR ("legal_hold" = false AND "retention_until" IS NOT NULL)`,
+)
+@Index('IDX_reports_retention_pending', ['retentionUntil', 'id'], { where: '"shredded_at" IS NULL' })
 export class Report {
   @UuidV7PrimaryColumn()
   id: string;
@@ -107,8 +118,16 @@ export class Report {
   @Column({ type: 'timestamptz', nullable: true })
   retentionUntil: Date | null;
 
+  /** Início do expurgo (D113): a partir daqui o legal hold é recusado e o expurgo vai até o fim. Nunca volta a nulo. */
+  @Column({ type: 'timestamptz', nullable: true })
+  shreddingStartedAt: Date | null;
+
   @Column({ type: 'timestamptz', nullable: true })
   shreddedAt: Date | null;
+
+  /** Legal hold (RET-03, D115): suspende o expurgo. Só o DPO muda; histórico em `report_legal_hold_events`. */
+  @Column({ type: 'boolean', default: false })
+  legalHold: boolean;
 
   @UpdateDateColumn({ type: 'timestamptz' })
   updatedAt: Date;

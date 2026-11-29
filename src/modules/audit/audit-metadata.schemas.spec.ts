@@ -348,6 +348,39 @@ describe('Metadata por ação (AUDIT-05, D45)', () => {
     });
   });
 
+  describe('retenção (feature 016, T004)', () => {
+    const shredded = { attachments: 2, messages: 3, notes: 1, revealRequests: 1, identity: 1 };
+    it('aceita os formatos do contrato', () => {
+      for (const [action, metadata] of [
+        [AuditAction.REPORT_SHREDDED, shredded],
+        [AuditAction.RETENTION_RUN, { shredded: 4, failed: 1 }],
+        [AuditAction.LEGAL_HOLD_CHANGED, { legalHold: true }],
+        [AuditAction.LEGAL_HOLD_CHANGED, { legalHold: false }],
+        [AuditAction.LEGAL_HOLD_VIEWED, { count: 2 }],
+        [AuditAction.RETENTION_CLEANUP_RUN, { sessionsDeleted: 10, revealRequestsExpired: 0 }],
+      ] as const) {
+        expect(() => validateAuditMetadata(action, metadata), action).not.toThrow();
+      }
+    });
+
+    it.each([SHORT, LONG])('recusa justificativa, texto e campos a mais, sem eco (%#)', (text) => {
+      for (const [action, metadata] of [
+        [AuditAction.REPORT_SHREDDED, { ...shredded, protocol: text }],
+        [AuditAction.REPORT_SHREDDED, { ...shredded, messages: text }],
+        [AuditAction.RETENTION_RUN, { shredded: 1, failed: 0, error: text }],
+        [AuditAction.RETENTION_RUN, { shredded: -1, failed: 0 }],
+        [AuditAction.LEGAL_HOLD_CHANGED, { legalHold: true, justification: text }],
+        [AuditAction.LEGAL_HOLD_CHANGED, { legalHold: text }],
+        [AuditAction.LEGAL_HOLD_CHANGED, undefined],
+        [AuditAction.LEGAL_HOLD_VIEWED, { count: 1, justification: text }],
+        [AuditAction.RETENTION_CLEANUP_RUN, { sessionsDeleted: 1, revealRequestsExpired: 0, note: text }],
+      ] as const) {
+        const error = rejection(action, metadata);
+        expect(JSON.stringify(error)).not.toContain(text);
+      }
+    });
+  });
+
   describe('ações da equipe (feature 005, T009)', () => {
     it('USER_CREATED aceita forced ausente (cadastro pela API) e presente (create-admin)', () => {
       expect(() => validateAuditMetadata(AuditAction.USER_CREATED, { roles: [Role.ANALYST] })).not.toThrow();

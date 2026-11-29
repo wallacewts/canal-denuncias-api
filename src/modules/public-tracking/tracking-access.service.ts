@@ -47,7 +47,9 @@ export class TrackingAccessService implements OnModuleInit {
       .addSelect('r.accessKeyHash')
       .where('r.protocol = :protocol', { protocol: canonicalProtocol(input.protocol) })
       .getOne();
-    const matches = await this.hasher.verify(canonicalAccessKey(input.accessKey), row?.accessKeyHash ?? this.decoyHash);
+    // Denúncia expurgada (feature 016, D118): o hash virou o marcador `SHREDDED`; verifica contra o fictício, mesmo custo.
+    const hash = row && row.shreddedAt === null ? row.accessKeyHash : this.decoyHash;
+    const matches = await this.hasher.verify(canonicalAccessKey(input.accessKey), hash);
     const granted = Boolean(row && matches && row.shreddedAt === null);
 
     await this.ds.transaction((m) =>

@@ -41,6 +41,7 @@ interface SummaryRow {
   category_name: string;
   assignee_id: string | null;
   assignee_name: string | null;
+  legal_hold: boolean;
 }
 
 /** Linha do detalhe: os metadados, o encerramento e o material para abrir o relato (que nunca sai daqui em claro). */
@@ -194,6 +195,8 @@ export class ReportsQueryService {
         .addSelect('c.name', 'category_name')
         .addSelect('u.id', 'assignee_id')
         .addSelect('u.name', 'assignee_name')
+        // Selo do legal hold (feature 016, D115): para todos do escopo, sem a justificativa.
+        .addSelect('r.legal_hold', 'legal_hold')
         .innerJoin('r.category', 'c')
         .leftJoin('r.assignedTo', 'u')
         .setParameter('now', now)
@@ -213,6 +216,7 @@ function toSummary(row: SummaryRow): ReportSummary {
     receivedAt: row.received_at.toISOString(),
     dueAt: row.due_at ? row.due_at.toISOString() : null,
     overdue: row.overdue,
+    legalHold: row.legal_hold,
   };
 }
 

@@ -54,8 +54,12 @@ export enum AuditAction {
   /** Fila de pedidos do DPO, que decifra justificativas (princípio V, D103). */
   IDENTITY_REVEAL_REQUESTS_VIEWED = 'IDENTITY_REVEAL_REQUESTS_VIEWED',
   LEGAL_HOLD_CHANGED = 'LEGAL_HOLD_CHANGED',
+  /** Leitura do histórico do legal hold, que decifra as justificativas (feature 016, D115). */
+  LEGAL_HOLD_VIEWED = 'LEGAL_HOLD_VIEWED',
   REPORT_SHREDDED = 'REPORT_SHREDDED',
   RETENTION_RUN = 'RETENTION_RUN',
+  /** Limpeza diária de sessões vencidas e pedidos de revelação expirados (feature 016, D117). */
+  RETENTION_CLEANUP_RUN = 'RETENTION_CLEANUP_RUN',
   KEYS_REWRAPPED = 'KEYS_REWRAPPED',
   KEYS_REWRAP_RUN = 'KEYS_REWRAP_RUN',
   AUDIT_LOG_VIEWED = 'AUDIT_LOG_VIEWED',

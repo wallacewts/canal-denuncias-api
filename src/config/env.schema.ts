@@ -88,6 +88,19 @@ export const envSchema = z
       .regex(/^(off|[\d*,/-]+( [\d*,/-]+){4})$/, 'use uma expressão cron de 5 campos ou off')
       .default('0 8 * * *'),
 
+    /**
+     * Expurgo por retenção e limpeza de dados auxiliares (D114): cron de 5 campos no fuso de São Paulo, ou `off` para
+     * desligar o agendamento (o comando `retention-run` continua disponível).
+     */
+    RETENTION_PURGE_CRON: z
+      .string()
+      .regex(/^(off|[\d*,/-]+( [\d*,/-]+){4})$/, 'use uma expressão cron de 5 campos ou off')
+      .default('0 3 * * *'),
+    RETENTION_CLEANUP_CRON: z
+      .string()
+      .regex(/^(off|[\d*,/-]+( [\d*,/-]+){4})$/, 'use uma expressão cron de 5 campos ou off')
+      .default('30 3 * * *'),
+
     CLAMAV_HOST: z.string().min(1),
     CLAMAV_PORT: port,
     /** Tempo máximo de conexão e resposta do clamd (feature 013, D96). Estourado, o envio é recusado (falha fechada). */

@@ -151,6 +151,18 @@ const SPECIFIC: Partial<Record<AuditAction, z.ZodType>> = {
         .optional(),
     })
     .optional(),
+  // Retenção (feature 016, D113 a D117): só contagens e o novo estado do hold; nunca justificativa nem protocolo.
+  [AuditAction.REPORT_SHREDDED]: z.strictObject({
+    attachments: count(),
+    messages: count(),
+    notes: count(),
+    revealRequests: count(),
+    identity: count(),
+  }),
+  [AuditAction.RETENTION_RUN]: z.strictObject({ shredded: count(), failed: count() }),
+  [AuditAction.LEGAL_HOLD_CHANGED]: z.strictObject({ legalHold: z.boolean() }),
+  [AuditAction.LEGAL_HOLD_VIEWED]: z.strictObject({ count: count() }),
+  [AuditAction.RETENTION_CLEANUP_RUN]: z.strictObject({ sessionsDeleted: count(), revealRequestsExpired: count() }),
   [AuditAction.KEYS_REWRAPPED]: z.strictObject({
     latestVersion: count(),
     batch: count(),

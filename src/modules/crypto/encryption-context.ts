@@ -14,6 +14,7 @@ export const ENCRYPTED_FIELDS = [
   'reporter_identities.payload_enc',
   'attachments.original_name_enc',
   'attachments.object',
+  'report_legal_hold_events.justification_enc',
   'users.mfa_secret_enc',
   'users.mfa_pending_secret_enc',
 ] as const;

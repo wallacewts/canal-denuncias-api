@@ -34,6 +34,8 @@ export const reportSummarySchema = z.strictObject({
   receivedAt: z.iso.datetime(),
   dueAt: z.iso.datetime().nullable(),
   overdue: z.boolean(),
+  /** Legal hold (feature 016, D115): o expurgo por retenção está suspenso. Só o selo; a justificativa é do DPO. */
+  legalHold: z.boolean(),
 });
 export type ReportSummary = z.infer<typeof reportSummarySchema>;
 

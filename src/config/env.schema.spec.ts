@@ -325,6 +325,18 @@ describe('validateEnv', () => {
       }
     });
 
+    it('retenção (D114): expurgo às 03:00 e limpeza às 03:30 por padrão; cron de 5 campos ou off', () => {
+      const env = validateEnv(baseEnv());
+      expect([env.RETENTION_PURGE_CRON, env.RETENTION_CLEANUP_CRON]).toEqual(['0 3 * * *', '30 3 * * *']);
+      for (const name of ['RETENTION_PURGE_CRON', 'RETENTION_CLEANUP_CRON'] as const) {
+        expect(validateEnv(baseEnv({ [name]: 'off' }))[name]).toBe('off');
+        expect(validateEnv(baseEnv({ [name]: '15 2 * * 1-5' }))[name]).toBe('15 2 * * 1-5');
+        for (const value of ['0 3 * *', 'toda noite', '0 3 * * * *']) {
+          expect(errorOf(baseEnv({ [name]: value }))).toContain(name);
+        }
+      }
+    });
+
     it('TLS do SMTP por ambiente', () => {
       const env = validateEnv(baseEnv({ SMTP_SECURE: 'true', SMTP_REQUIRE_TLS: 'true' }));
       expect([env.SMTP_SECURE, env.SMTP_REQUIRE_TLS]).toEqual([true, true]);

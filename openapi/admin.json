@@ -2676,6 +2676,601 @@
         ]
       }
     },
+    "/api/admin/v1/reporting/export.csv": {
+      "get": {
+        "operationId": "ReportingController_exportCsv",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "CSV (RFC 4180, UTF-8 com BOM, CRLF) do período, por dia: `date,metric,group,count` com received, received_by_category (nome), received_by_reporter_type, closed e closed_by_outcome; totais em todo dia, grupos só com denúncia; contagens de 1 ou 2 como \"<3\"; célula que começaria com =, +, -, @, tabulação ou retorno de carro ganha apóstrofo. `Content-Disposition: attachment; filename=\"indicadores-<from>-a-<to>.csv\"`, `no-store`. Grava REPORTING_EXPORTED antes da resposta."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "from/to fora do formato AAAA-MM-DD, só um dos dois, from depois de to, mais de 366 dias ou parâmetro desconhecido"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "sessão ausente, expirada ou ainda sem o segundo fator"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "sem dashboard.read (só Gestora de compliance, DPO e Auditor) ou troca de senha pendente"
+          }
+        },
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/v1/reporting/monthly": {
+      "get": {
+        "operationId": "ReportingController_monthly",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "months",
+            "required": false,
+            "schema": {
+              "default": 12,
+              "maximum": 24,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "generatedAt": {
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "type": "string"
+                    },
+                    "items": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "closed": {
+                            "anyOf": [
+                              {
+                                "maximum": 9007199254740991,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              {
+                                "const": "<3",
+                                "type": "string"
+                              }
+                            ],
+                            "description": "Quantidade de denúncias: inteiro (0 ou pelo menos 3) ou \"<3\" quando o grupo tem 1 ou 2"
+                          },
+                          "month": {
+                            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+                            "type": "string"
+                          },
+                          "received": {
+                            "anyOf": [
+                              {
+                                "maximum": 9007199254740991,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              {
+                                "const": "<3",
+                                "type": "string"
+                              }
+                            ],
+                            "description": "Quantidade de denúncias: inteiro (0 ou pelo menos 3) ou \"<3\" quando o grupo tem 1 ou 2"
+                          }
+                        },
+                        "required": [
+                          "month",
+                          "received",
+                          "closed"
+                        ],
+                        "type": "object"
+                      },
+                      "maxItems": 24,
+                      "type": "array"
+                    },
+                    "months": {
+                      "maximum": 24,
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "timeZone": {
+                      "const": "America/Sao_Paulo",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "months",
+                    "timeZone",
+                    "generatedAt",
+                    "items"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Recebidas (pelo mês do recebimento) e encerradas (pelo mês do encerramento) nos últimos `months` meses, contando o atual, no fuso de São Paulo, do mais antigo ao atual. Contagens de 1 ou 2 saem como \"<3\". Grava REPORTING_VIEWED antes da resposta."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "months fora de 1 a 24 ou parâmetro desconhecido"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "sessão ausente, expirada ou ainda sem o segundo fator"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "sem dashboard.read (só Gestora de compliance, DPO e Auditor) ou troca de senha pendente"
+          }
+        },
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/v1/reporting/summary": {
+      "get": {
+        "operationId": "ReportingController_summary",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "byCategory": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "category": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "active": {
+                                "type": "boolean"
+                              },
+                              "code": {
+                                "maxLength": 40,
+                                "type": "string"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                "type": "string"
+                              },
+                              "name": {
+                                "maxLength": 80,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "code",
+                              "name",
+                              "active"
+                            ],
+                            "type": "object"
+                          },
+                          "count": {
+                            "anyOf": [
+                              {
+                                "maximum": 9007199254740991,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              {
+                                "const": "<3",
+                                "type": "string"
+                              }
+                            ],
+                            "description": "Quantidade de denúncias: inteiro (0 ou pelo menos 3) ou \"<3\" quando o grupo tem 1 ou 2"
+                          }
+                        },
+                        "required": [
+                          "category",
+                          "count"
+                        ],
+                        "type": "object"
+                      },
+                      "maxItems": 1000,
+                      "type": "array"
+                    },
+                    "byOutcome": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "count": {
+                            "anyOf": [
+                              {
+                                "maximum": 9007199254740991,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              {
+                                "const": "<3",
+                                "type": "string"
+                              }
+                            ],
+                            "description": "Quantidade de denúncias: inteiro (0 ou pelo menos 3) ou \"<3\" quando o grupo tem 1 ou 2"
+                          },
+                          "outcome": {
+                            "enum": [
+                              "SUBSTANTIATED",
+                              "PARTIALLY_SUBSTANTIATED",
+                              "UNSUBSTANTIATED"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "outcome",
+                          "count"
+                        ],
+                        "type": "object"
+                      },
+                      "maxItems": 3,
+                      "type": "array"
+                    },
+                    "byReporterType": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "count": {
+                            "anyOf": [
+                              {
+                                "maximum": 9007199254740991,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              {
+                                "const": "<3",
+                                "type": "string"
+                              }
+                            ],
+                            "description": "Quantidade de denúncias: inteiro (0 ou pelo menos 3) ou \"<3\" quando o grupo tem 1 ou 2"
+                          },
+                          "reporterType": {
+                            "enum": [
+                              "EMPLOYEE",
+                              "PARTNER",
+                              "THIRD_PARTY"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "reporterType",
+                          "count"
+                        ],
+                        "type": "object"
+                      },
+                      "maxItems": 3,
+                      "type": "array"
+                    },
+                    "byStatus": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "count": {
+                            "anyOf": [
+                              {
+                                "maximum": 9007199254740991,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              {
+                                "const": "<3",
+                                "type": "string"
+                              }
+                            ],
+                            "description": "Quantidade de denúncias: inteiro (0 ou pelo menos 3) ou \"<3\" quando o grupo tem 1 ou 2"
+                          },
+                          "status": {
+                            "enum": [
+                              "RECEIVED",
+                              "IN_TRIAGE",
+                              "UNDER_INVESTIGATION",
+                              "AWAITING_REPORTER",
+                              "CONCLUDED",
+                              "INVALID",
+                              "ARCHIVED"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "status",
+                          "count"
+                        ],
+                        "type": "object"
+                      },
+                      "maxItems": 7,
+                      "type": "array"
+                    },
+                    "generatedAt": {
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "type": "string"
+                    },
+                    "overdue": {
+                      "anyOf": [
+                        {
+                          "maximum": 9007199254740991,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        {
+                          "const": "<3",
+                          "type": "string"
+                        }
+                      ],
+                      "description": "Abertas com o prazo da equipe vencido"
+                    },
+                    "period": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "from": {
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                          "type": "string"
+                        },
+                        "timeZone": {
+                          "const": "America/Sao_Paulo",
+                          "type": "string"
+                        },
+                        "to": {
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "from",
+                        "to",
+                        "timeZone"
+                      ],
+                      "type": "object"
+                    },
+                    "timeToClose": {
+                      "additionalProperties": false,
+                      "description": "Do recebimento ao encerramento",
+                      "properties": {
+                        "medianSeconds": {
+                          "anyOf": [
+                            {
+                              "maximum": 9007199254740991,
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Mediana em segundos; nula quando a amostra tem menos de 3"
+                        },
+                        "sample": {
+                          "anyOf": [
+                            {
+                              "maximum": 9007199254740991,
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            {
+                              "const": "<3",
+                              "type": "string"
+                            }
+                          ],
+                          "description": "Quantidade de denúncias: inteiro (0 ou pelo menos 3) ou \"<3\" quando o grupo tem 1 ou 2"
+                        }
+                      },
+                      "required": [
+                        "medianSeconds",
+                        "sample"
+                      ],
+                      "type": "object"
+                    },
+                    "timeToTriage": {
+                      "additionalProperties": false,
+                      "description": "Do recebimento à primeira entrada em IN_TRIAGE",
+                      "properties": {
+                        "medianSeconds": {
+                          "anyOf": [
+                            {
+                              "maximum": 9007199254740991,
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Mediana em segundos; nula quando a amostra tem menos de 3"
+                        },
+                        "sample": {
+                          "anyOf": [
+                            {
+                              "maximum": 9007199254740991,
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            {
+                              "const": "<3",
+                              "type": "string"
+                            }
+                          ],
+                          "description": "Quantidade de denúncias: inteiro (0 ou pelo menos 3) ou \"<3\" quando o grupo tem 1 ou 2"
+                        }
+                      },
+                      "required": [
+                        "medianSeconds",
+                        "sample"
+                      ],
+                      "type": "object"
+                    },
+                    "total": {
+                      "anyOf": [
+                        {
+                          "maximum": 9007199254740991,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        {
+                          "const": "<3",
+                          "type": "string"
+                        }
+                      ],
+                      "description": "Quantidade de denúncias: inteiro (0 ou pelo menos 3) ou \"<3\" quando o grupo tem 1 ou 2"
+                    }
+                  },
+                  "required": [
+                    "period",
+                    "generatedAt",
+                    "total",
+                    "overdue",
+                    "byStatus",
+                    "byCategory",
+                    "byReporterType",
+                    "byOutcome",
+                    "timeToTriage",
+                    "timeToClose"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Resumo das denúncias recebidas no período (datas de São Paulo, inclusive; sem from/to, os últimos 30 dias): total, por status, categoria, tipo e desfecho (estado atual), vencidas e medianas até a triagem e até o encerramento. Contagens de 1 ou 2 saem como \"<3\"; mediana com amostra menor que 3 sai nula. Grava REPORTING_VIEWED antes da resposta."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "from/to fora do formato AAAA-MM-DD, só um dos dois, from depois de to, mais de 366 dias ou parâmetro desconhecido"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "sessão ausente, expirada ou ainda sem o segundo fator"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "sem dashboard.read (só Gestora de compliance, DPO e Auditor) ou troca de senha pendente"
+          }
+        },
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/api/admin/v1/reports": {
       "get": {
         "operationId": "ReportsAdminController_list",

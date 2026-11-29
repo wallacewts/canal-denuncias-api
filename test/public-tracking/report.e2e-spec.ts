@@ -4,6 +4,7 @@ import { vi } from 'vitest';
 import { AuditService } from '../../src/modules/audit/audit.service.js';
 import { ReporterSessions } from '../../src/modules/public-tracking/reporter-sessions.js';
 import { addStatusHistory, createBareReport, createCategory, createUser } from '../support/factories.js';
+import { expectNoTimeOfDay } from '../support/reporter-dates.js';
 import type { TestApp } from '../support/test-app.js';
 import { createTrackingApp, REPORT_URL } from './support.js';
 
@@ -41,7 +42,8 @@ describe('GET /api/public/v1/me/report (e2e)', () => {
     t = await createTrackingApp();
     ds = t.app.get(DataSource);
     sessions = t.app.get(ReporterSessions);
-    category = await createCategory(ds, { name: 'Vazamento de teste' });
+    // Código fixo e sem dígitos: a busca de horário nos valores não depende de valor aleatório (D124).
+    category = await createCategory(ds, { code: 'VAZAMENTO_TESTE', name: 'Vazamento de teste' });
   }, 120_000);
 
   afterAll(async () => {
@@ -113,8 +115,9 @@ describe('GET /api/public/v1/me/report (e2e)', () => {
     const [{ protocol }] = (await ds.query(`SELECT protocol FROM reports WHERE id = $1`, [id])) as Array<{
       protocol: string;
     }>;
-    const raw = (await view(id)).text;
-    expect(raw).not.toMatch(/T\d{2}:\d{2}|Z"|[+-]\d{2}:\d{2}"/);
+    const res = await view(id);
+    const raw = res.text;
+    expectNoTimeOfDay(res.body, { dates: ['receivedOn', 'replyDeadline', 'on'], ids: [] });
     for (const forbidden of [protocol, id, analyst.id, 'XQZ', 'HIGH', 'priority', 'assigned', 'description']) {
       expect(raw).not.toContain(forbidden);
     }

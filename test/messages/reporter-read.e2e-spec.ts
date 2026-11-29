@@ -5,6 +5,7 @@ import { AuditService } from '../../src/modules/audit/audit.service.js';
 import { newRecordId } from '../../src/modules/crypto/record-id.js';
 import { auditFor, caseReport, HOUR, session, type CaseApp } from '../case-management/support.js';
 import { createMessage } from '../support/factories.js';
+import { expectNoTimeOfDay } from '../support/reporter-dates.js';
 import type { StaffSession } from '../users/support.js';
 import { createMessagesApp, messageRows, readAsReporter, reporterToken, sealBody, sendAsReporter } from './support.js';
 
@@ -73,11 +74,9 @@ describe('GET /api/public/v1/me/messages (e2e)', () => {
     expect(res.body.items.at(-1)).toEqual(sent.body);
 
     // Teste do backlog: só o corpo (o cabeçalho HTTP `Date` fica de fora) e sem nada do qual sair o instante.
+    // Datas pelo formato exato e horário procurado só fora dos ids opacos, que são aleatórios (D124).
+    for (const body of [res.body, sent.body]) expectNoTimeOfDay(body, { dates: ['sentOn'], ids: ['id'] });
     for (const raw of [JSON.stringify(res.body), JSON.stringify(sent.body)]) {
-      expect(raw).not.toMatch(/T\d{2}:/);
-      expect(raw).not.toMatch(/\d{2}:\d{2}/);
-      expect(raw).not.toMatch(/[+-]\d{2}:?\d{2}"/);
-      expect(raw).not.toMatch(/\dZ"/);
       expect(raw).not.toContain('Nome-Marcador');
       expect(raw).not.toContain(analyst.id);
       for (const internal of [...ids, ...(await messageRows(t, id)).map((r) => r.id)]) {

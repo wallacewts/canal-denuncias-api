@@ -5,6 +5,7 @@ import { attachmentPublicId } from '../../src/modules/attachments/attachment-pub
 import { messagePublicId } from '../../src/modules/messages/message-public-id.js';
 import { caseReport } from '../case-management/support.js';
 import { createMessage, createUser } from '../support/factories.js';
+import { expectNoTimeOfDay } from '../support/reporter-dates.js';
 import {
   auditRows,
   createAttachment,
@@ -75,7 +76,7 @@ describe('Anexos: o denunciante lista e baixa (feature 013, US3, ATT-04)', () =>
     for (const leak of [own.id, sent.id, internal.id, staffId, 'XQZ', 'Fulana', 'CLEAN', 'scanStatus']) {
       expect(body).not.toContain(leak);
     }
-    expect(body).not.toMatch(/\d{2}:\d{2}|T\d{2}|Z"/);
+    expectNoTimeOfDay(res.body, { dates: ['sentOn'], ids: ['id', 'messageId'] });
     const again = await listAsReporter(t, token);
     expect(again.body.items.map((i: { id: string }) => i.id)).toEqual(res.body.items.map((i: { id: string }) => i.id));
     const viewed = (await auditRows(t, 'ATTACHMENTS_VIEWED')).filter((a) => a.resource_id === reportId);
@@ -86,6 +87,7 @@ describe('Anexos: o denunciante lista e baixa (feature 013, US3, ATT-04)', () =>
     const { token } = await prepared();
     const sent = await uploadAsReporter(t, token, Buffer.from('enviado agora'), { filename: 'x.txt' });
     expect(sent.status).toBe(201);
+    expectNoTimeOfDay(sent.body, { dates: ['sentOn'], ids: ['id', 'messageId'] });
     const list = await listAsReporter(t, token);
     expect(list.body.items.map((i: { id: string }) => i.id)).toContain(sent.body.id);
     const res = await downloadAsReporter(t, token, sent.body.id);

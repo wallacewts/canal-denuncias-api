@@ -1,13 +1,17 @@
-# Ambiente de DESENVOLVIMENTO com hot reload (D72). Senhas e tokens abaixo são só para uso local.
+# Ambiente de DESENVOLVIMENTO com hot reload (D72, D123). Senhas e tokens abaixo são só para uso local.
 #
-# Projeto Compose próprio (`canal-denuncias-dev`): volumes e rede separados do docker-compose.yml, que continua como
-# está (infraestrutura para rodar a API no host e o perfil `app` com a imagem de produção). Os dois usam as mesmas
-# portas no host, então rode um de cada vez. Atalhos no package.json (`npm run dev:*`); guia no README, seção
-# "Desenvolvimento".
+# Todo comando npm do projeto roda dentro dos containers daqui (D122): o host só precisa de Docker e Compose. Guia
+# completo no README, seção "Desenvolvimento". Projeto Compose próprio (`canal-denuncias-dev`): volumes e rede separados
+# do docker-compose.yml (imagem de produção). Os dois usam as mesmas portas no host: rode um de cada vez.
 #
-#   npm run dev:up                     -> Postgres, Vault persistente, Redis, S3, Mailpit, migrations, API em watch e
-#                                         identity-worker (D105), com os certificados do canal emitidos pelo Vault
-#   docker compose -f docker-compose.dev.yml --profile av up -d   -> + ClamAV
+#   docker compose -f docker-compose.dev.yml up -d --wait
+#       -> único comando para subir: o entrypoint (docker/dev/entrypoint.sh) instala as dependências quando o lock muda;
+#          postgres-roles cria os perfis que faltarem; migrate aplica as migrations; depois API em watch e
+#          identity-worker, com os certificados do canal emitidos pelo Vault
+#   docker compose -f docker-compose.dev.yml run --rm tools npm test           -> qualquer comando npm (serviço tools)
+#   docker compose -f docker-compose.dev.yml --profile av up -d clamav         -> + ClamAV
+#
+# Usuário com uid/gid diferente de 1000 no host: exporte DEV_UID=$(id -u) e DEV_GID=$(id -g) antes do build.
 #
 # O Vault daqui NÃO é o `server -dev`: guarda as chaves no volume vault-data e se abre sozinho a cada subida (chave de
 # unseal no volume vault-keys, só de dev). `down -v` apaga as KEKs e deixa os campos cifrados do banco ilegíveis.
@@ -19,8 +23,6 @@ x-api-env: &api-env
   LOG_LEVEL: debug
   CORS_ORIGINS: http://localhost:4200,http://localhost:4300
   DATABASE_URL: postgres://app_runtime:dev_runtime_pw@postgres:5432/canal_denuncias
-  DATABASE_MIGRATOR_URL: postgres://app_migrator:dev_migrator_pw@postgres:5432/canal_denuncias
-  DATABASE_AUDIT_MAINTENANCE_URL: postgres://app_audit_maintenance:dev_audit_maintenance_pw@postgres:5432/canal_denuncias
   DATABASE_SSL: 'false'
   REDIS_URL: redis://redis:6379
   VAULT_ADDR: http://vault:8200
@@ -47,7 +49,11 @@ x-api-env: &api-env
   MAX_ATTACHMENT_BYTES: 10485760
 
 x-node-dev: &node-dev
-  build: { context: ./docker/dev }
+  build:
+    context: ./docker/dev
+    args:
+      DEV_UID: ${DEV_UID:-1000}
+      DEV_GID: ${DEV_GID:-1000}
   image: canal-denuncias-api:dev
   init: true
   working_dir: /app
@@ -155,17 +161,41 @@ services:
       - clamdb:/var/lib/clamav
     networks: [dev]
 
-  # Migrations com o perfil app_migrator, a cada `dev:up` (sem efeito quando não há migration nova).
+  # Perfis do banco a cada subida, com o superusuário só neste serviço: cria o que faltar num volume antigo (script
+  # idempotente, o mesmo da criação do volume). Nenhum passo manual de banco.
+  postgres-roles:
+    image: postgres:18-alpine
+    depends_on:
+      postgres: { condition: service_healthy }
+    environment:
+      PGHOST: postgres
+      PGPASSWORD: dev_superuser_pw
+      POSTGRES_USER: postgres
+      POSTGRES_DB: canal_denuncias
+      APP_MIGRATOR_PASSWORD: dev_migrator_pw
+      APP_RUNTIME_PASSWORD: dev_runtime_pw
+      APP_AUDIT_MAINTENANCE_PASSWORD: dev_audit_maintenance_pw
+    volumes:
+      - ./docker/postgres/01-roles.sh:/01-roles.sh:ro
+    entrypoint: ['/bin/sh', '/01-roles.sh']
+    networks: [dev]
+    restart: 'no'
+
+  # Migrations com o perfil app_migrator, a cada `up` (sem efeito quando não há migration nova), pelo modo `migrate` do
+  # entrypoint (que antes instala as dependências, se o lock mudou). Só este serviço tem as credenciais de dono do schema.
   migrate:
     <<: *node-dev
     depends_on:
-      postgres: { condition: service_healthy }
-    environment: *api-env
+      postgres-roles: { condition: service_completed_successfully }
+    environment:
+      NODE_ENV: development
+      DATABASE_MIGRATOR_URL: postgres://app_migrator:dev_migrator_pw@postgres:5432/canal_denuncias
+      DATABASE_SSL: 'false'
     volumes: &dev-volumes
       - .:/app
       - node_modules:/app/node_modules
       - npm-cache:/home/node/.npm
-    command: ['npm', 'run', 'migration:run']
+    command: ['migrate']
     restart: 'no'
 
   # Certificados do canal API <-> identity-worker (D101), emitidos pelo PKI do Vault de dev a cada subida. Só dev.
@@ -206,7 +236,7 @@ services:
       - node_modules:/app/node_modules
       - npm-cache:/home/node/.npm
       - identity-tls:/identity-tls:ro
-    command: ['npm', 'run', 'start:dev']
+    command: ['start']
     ports: ['3000:3000']
     networks:
       dev:
@@ -267,7 +297,9 @@ services:
       retries: 3
     restart: unless-stopped
 
-  # Testes, lint, typecheck e CLI (npm run dev:test, dev:test:e2e, dev:create-admin...). Só com `run`.
+  # Qualquer comando npm do projeto (testes, lint, typecheck, build, migrations, CLI) e os hooks do git (D122). Só com
+  # `run`: docker compose -f docker-compose.dev.yml run --rm tools <comando>. Com `--no-deps`, não sobe os outros
+  # serviços (lint, build, hooks).
   tools:
     <<: *node-dev
     profiles: [tools]
@@ -279,8 +311,11 @@ services:
       mailpit: { condition: service_started }
     environment:
       <<: *api-env
-      # Igual ao .env do host: os testes usam o token root de dev por padrão e criam um banco por suíte.
+      # Os testes usam o token root de dev por padrão e criam um banco por suíte. Só aqui (e no `migrate`) ficam as
+      # credenciais de dono do schema e de manutenção da trilha, para as migrations e a CLI; a API não as recebe.
       VAULT_TOKEN: dev-root-token
+      DATABASE_MIGRATOR_URL: postgres://app_migrator:dev_migrator_pw@postgres:5432/canal_denuncias
+      DATABASE_AUDIT_MAINTENANCE_URL: postgres://app_audit_maintenance:dev_audit_maintenance_pw@postgres:5432/canal_denuncias
       TEST_ADMIN_DATABASE_URL: postgres://postgres:dev_superuser_pw@postgres:5432/postgres
     volumes:
       - .:/app

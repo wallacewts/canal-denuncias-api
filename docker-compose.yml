@@ -1,8 +1,10 @@
-# Ambiente de DESENVOLVIMENTO. Senhas e tokens abaixo são só para uso local.
+# Imagem de PRODUÇÃO rodando localmente, para conferir o build final. Senhas e tokens abaixo são só para uso local; a
+# implantação real segue docs/deploy/. Para desenvolver, use o docker-compose.dev.yml: os dois usam as mesmas portas,
+# um de cada vez.
 #
-#   docker compose up -d                      -> infraestrutura (Postgres, Vault, Redis, S3, Mailpit)
-#   docker compose --profile av up -d         -> + ClamAV (pesado: ~1 GB de RAM e download de assinaturas)
-#   docker compose --profile app up -d --build -> + migrations, API e identity-worker em container
+#   docker compose up -d --wait                 -> infraestrutura, migrations (one-shot), identity-worker e API
+#   docker compose --profile av up -d clamav    -> + ClamAV (pesado: ~1 GB de RAM e download de assinaturas)
+#   docker compose run --rm audit-maintenance   -> manutenção da trilha (em produção, por agendador)
 name: canal-denuncias
 
 services:
@@ -86,19 +88,18 @@ services:
 
   migrate:
     build: { context: ., target: runtime }
-    profiles: [app]
     depends_on:
       postgres: { condition: service_healthy }
     environment:
       DATABASE_URL: postgres://app_migrator:dev_migrator_pw@postgres:5432/canal_denuncias
-    command: ['node', 'node_modules/typeorm/cli.js', 'migration:run', '-d', 'dist/database/data-source.js']
+    # Modo `migrate` do entrypoint da imagem: migrations com trava consultiva. Só este serviço tem o app_migrator.
+    command: ['migrate']
     restart: 'no'
 
   # Certificados do canal API <-> identity-worker (D101), emitidos pelo PKI do Vault de dev. Produção usa a CA
   # interna (docs/deploy/identity-worker.md).
   identity-tls-init:
     image: node:26-alpine
-    profiles: [app]
     depends_on:
       vault-init: { condition: service_completed_successfully }
     environment:
@@ -114,7 +115,6 @@ services:
   # Serviço isolado de identidade (IDV-06, D105): mesma imagem, sem porta publicada, AppRole e perfil de banco próprios.
   identity-worker:
     build: { context: ., target: runtime }
-    profiles: [app]
     depends_on:
       migrate: { condition: service_completed_successfully }
       identity-tls-init: { condition: service_completed_successfully }
@@ -146,7 +146,6 @@ services:
 
   api:
     build: { context: ., target: runtime }
-    profiles: [app]
     depends_on:
       migrate: { condition: service_completed_successfully }
       vault-init: { condition: service_completed_successfully }
@@ -186,7 +185,7 @@ services:
   # Em produção, rode este comando uma vez por dia por agendador do sistema (docs/deploy/audit/README.md).
   audit-maintenance:
     build: { context: ., target: runtime }
-    profiles: [app]
+    profiles: [maintenance]
     depends_on:
       migrate: { condition: service_completed_successfully }
       vault-init: { condition: service_completed_successfully }

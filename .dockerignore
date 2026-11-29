@@ -12,6 +12,7 @@ coverage
 docs
 test
 docker
+!docker/prod/entrypoint.sh
 README.md
 AGENTS.md
 CLAUDE.md

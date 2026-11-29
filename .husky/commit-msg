@@ -1,1 +1,3 @@
-npx --no -- commitlint --edit "$1"
+# commitlint DENTRO do container de ferramentas (D122). "$1" é .git/COMMIT_EDITMSG, relativo à raiz do repositório,
+# o mesmo caminho dentro do container (working_dir /app).
+docker compose -f docker-compose.dev.yml run --rm --no-deps -T tools npx --no -- commitlint --edit "$1"

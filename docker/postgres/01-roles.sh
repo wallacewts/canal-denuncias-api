@@ -1,5 +1,7 @@
 #!/bin/sh
-# Executado uma única vez, na criação do volume do Postgres.
+# Perfis do banco. Roda na criação do volume do Postgres (docker-entrypoint-initdb.d) e, no ambiente de dev, a cada
+# subida pelo serviço one-shot `postgres-roles` (com PGHOST apontando para o servidor): é idempotente, cria só o perfil
+# que falta (volume antigo sem o app_audit_maintenance ou o app_identity_worker) e não troca senha de perfil existente.
 # app_migrator: dono do schema, usado só pelo job de migrations.
 # app_runtime:  usado pela API. Só DML, e sem UPDATE/DELETE em audit_logs (revogado na migration AuditImmutability).
 # app_audit_maintenance: só para o comando audit-maintenance (partições e expurgo de 5 anos da trilha, D50). Recebe
@@ -9,10 +11,15 @@
 set -eu
 
 psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<EOSQL
-CREATE ROLE app_migrator LOGIN PASSWORD '${APP_MIGRATOR_PASSWORD}';
-CREATE ROLE app_runtime  LOGIN PASSWORD '${APP_RUNTIME_PASSWORD}';
-CREATE ROLE app_audit_maintenance LOGIN PASSWORD '${APP_AUDIT_MAINTENANCE_PASSWORD}';
-CREATE ROLE app_identity_worker LOGIN PASSWORD '${APP_IDENTITY_WORKER_PASSWORD:-dev_identity_worker_pw}';
+SELECT format('CREATE ROLE %I LOGIN PASSWORD %L', r.name, r.pw)
+FROM (VALUES
+  ('app_migrator', '${APP_MIGRATOR_PASSWORD}'),
+  ('app_runtime', '${APP_RUNTIME_PASSWORD}'),
+  ('app_audit_maintenance', '${APP_AUDIT_MAINTENANCE_PASSWORD}'),
+  ('app_identity_worker', '${APP_IDENTITY_WORKER_PASSWORD:-dev_identity_worker_pw}')
+) AS r(name, pw)
+WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r.name)
+\gexec
 
 ALTER DATABASE "${POSTGRES_DB}" OWNER TO app_migrator;
 ALTER SCHEMA public OWNER TO app_migrator;

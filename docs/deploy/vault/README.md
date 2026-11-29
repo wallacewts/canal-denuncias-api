@@ -68,7 +68,7 @@ auth/approle/role/maintenance/secret-id`) só quando for rodar a recifragem.
 - As partes de chave (Shamir) não ficam junto dos snapshots.
 - Teste a restauração em ambiente separado pelo menos a cada trimestre.
 - Lembrete (D26): os backups do banco são mantidos por tempo indeterminado e guardam as chaves protegidas das denúncias
-  já expurgadas. Isso precisa constar no RIPD.
+  já expurgadas. Isso consta no registro de riscos para o RIPD (`docs/lgpd/ripd-riscos-aceitos.md`).
 
 ## 5. Rotação das chaves e recifragem
 

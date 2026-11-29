@@ -96,4 +96,4 @@ pública não traz o `id` que o filtro `categoryId` usa.
 - [x] Rota administrativa de leitura (`GET /api/admin/v1/report-categories` ou equivalente) liberada para quem tem
       `reports.list`, com `{ id, code, name, active }`, incluindo as desativadas (denúncias antigas ainda as usam).
 - [x] Sem campos de gestão (ordem, datas de alteração, autor). OpenAPI exportado.
-- [ ] O front (feature 007) adiciona o filtro por categoria quando a rota existir.
+- [x] O front adiciona o filtro por categoria quando a rota existir (entregue na feature 012 do front).

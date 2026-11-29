@@ -65,5 +65,5 @@ O `/ready` da API acusa a falta de partições:
 
 ## Prazo de guarda
 
-5 anos após o registro (D49), decidido pelo usuário em 2026-11-28. **Pendente:** validação com o jurídico e o DPO e
-registro no RIPD. Os backups seguem a D26 (tempo indeterminado) e não são alcançados pelo expurgo.
+5 anos após o registro (D49), decidido em 28/11/2026 e confirmado em 29/11/2026; registrado em
+`docs/lgpd/ripd-riscos-aceitos.md`. Os backups seguem a D26 (tempo indeterminado) e não são alcançados pelo expurgo.

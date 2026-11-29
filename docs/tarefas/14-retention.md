@@ -46,7 +46,7 @@ Função usada pela máquina de estados (CASE-01) ao encerrar.
 - [x] Mantém categoria, tipo de denunciante, datas, status e desfecho.
 - [x] Idempotente: rodar de novo depois de uma falha no meio termina o serviço sem erro.
 - [x] Backups são mantidos por tempo indeterminado (decidido em 27/11/2026). O expurgo não alcança os backups e isso
-      precisa constar no RIPD.
+      consta no registro de riscos para o RIPD (`docs/lgpd/ripd-riscos-aceitos.md`).
 - [x] Testes: depois do expurgo não há dado decifrável; os indicadores continuam contando a denúncia; a cadeia da
       auditoria continua íntegra; o protocolo antigo recebe 401 no acompanhamento.
 

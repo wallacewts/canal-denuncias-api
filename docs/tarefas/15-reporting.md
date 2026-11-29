@@ -8,7 +8,7 @@
 > `specs/020-reporting-indicators/contracts/relatorios-api.md`. Os três perfis veem os mesmos números, sobre todas as
 > denúncias, sem escopo por registro (`dashboard.read` é global). Risco aceito (D126): com o período livre, comparar
 > períodos pode derrubar a supressão; só o Auditor ganha informação, cada consulta grava o período na trilha e o risco
-> consta no RIPD.
+> consta em `docs/lgpd/ripd-riscos-aceitos.md`.
 
 ---
 

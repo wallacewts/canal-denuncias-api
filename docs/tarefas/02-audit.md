@@ -152,7 +152,7 @@ Hoje a imutabilidade foi verificada à mão. Automatizar no e2e do CI.
 
 **Critérios de aceite**
 
-- [ ] Prazo de guarda da trilha definido com o jurídico e o DPO. (5 anos decidido pelo usuário em 2026-11-28, D49;
-      falta a validação com o jurídico e o DPO e o registro no RIPD.)
+- [x] Prazo de guarda da trilha definido: 5 anos (D49), decidido em 28/11/2026 e confirmado pelo responsável pelo
+      projeto em 29/11/2026; registrado em `docs/lgpd/ripd-riscos-aceitos.md`.
 - [x] Particionar por mês, sem quebrar a verificação da cadeia (feita já na feature 003, com expurgo e âncora: D48 a
       D51).

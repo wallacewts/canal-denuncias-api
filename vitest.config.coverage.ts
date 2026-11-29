@@ -38,6 +38,7 @@ export default defineConfig({
         'src/modules/attachments/**': { lines: 80, functions: 80, statements: 80, branches: 70 },
         'src/infra/antivirus/**': { lines: 80, functions: 80, statements: 80, branches: 70 },
         'src/modules/notifications/**': { lines: 80, functions: 80, statements: 80, branches: 70 },
+        'src/modules/reporting/**': { lines: 80, functions: 80, statements: 80, branches: 70 },
       },
     },
   },

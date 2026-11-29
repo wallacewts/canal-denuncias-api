@@ -381,6 +381,36 @@ describe('Metadata por ação (AUDIT-05, D45)', () => {
     });
   });
 
+  describe('indicadores (feature 020, T002)', () => {
+    it('aceita os formatos do contrato (D127)', () => {
+      for (const [action, metadata] of [
+        [AuditAction.REPORTING_VIEWED, { view: 'SUMMARY', from: '2026-11-01', to: '2026-11-29' }],
+        [AuditAction.REPORTING_VIEWED, { view: 'MONTHLY', months: 1 }],
+        [AuditAction.REPORTING_VIEWED, { view: 'MONTHLY', months: 24 }],
+        [AuditAction.REPORTING_EXPORTED, { from: '2026-01-01', to: '2026-12-31' }],
+      ] as const) {
+        expect(() => validateAuditMetadata(action, metadata), action).not.toThrow();
+      }
+    });
+
+    it.each([SHORT, LONG])('recusa texto, instante, contagens e campos a mais, sem eco (%#)', (text) => {
+      for (const [action, metadata] of [
+        [AuditAction.REPORTING_VIEWED, undefined],
+        [AuditAction.REPORTING_VIEWED, { view: 'SUMMARY', from: text, to: '2026-11-29' }],
+        [AuditAction.REPORTING_VIEWED, { view: 'SUMMARY', from: '2026-11-01T00:00:00Z', to: '2026-11-29' }],
+        [AuditAction.REPORTING_VIEWED, { view: 'SUMMARY', from: '2026-11-01', to: '2026-11-29', total: 3 }],
+        [AuditAction.REPORTING_VIEWED, { view: 'MONTHLY', months: 0 }],
+        [AuditAction.REPORTING_VIEWED, { view: 'MONTHLY', months: 25 }],
+        [AuditAction.REPORTING_VIEWED, { view: text, months: 3 }],
+        [AuditAction.REPORTING_EXPORTED, { from: '2026-11-01', to: '2026-11-29', note: text }],
+        [AuditAction.REPORTING_EXPORTED, { from: '2026-11-01' }],
+      ] as const) {
+        const error = rejection(action, metadata);
+        expect(JSON.stringify(error)).not.toContain(text);
+      }
+    });
+  });
+
   describe('ações da equipe (feature 005, T009)', () => {
     it('USER_CREATED aceita forced ausente (cadastro pela API) e presente (create-admin)', () => {
       expect(() => validateAuditMetadata(AuditAction.USER_CREATED, { roles: [Role.ANALYST] })).not.toThrow();

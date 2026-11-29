@@ -62,6 +62,9 @@ import { User } from '../../users/entities/user.entity.js';
 // Expurgada sem relato e sem chave de dados (D118, migration RetentionShreddedCheck): crypto-shredding garantido no banco.
 @Check('CHK_reports_shredded_no_content', `"shredded_at" IS NULL OR ("content_enc" IS NULL AND "wrapped_dek" IS NULL)`)
 @Index('IDX_reports_retention_pending', ['retentionUntil', 'id'], { where: '"shredded_at" IS NULL' })
+// Indicadores (feature 020, migration ReportingIndexes, D125): faixas de recebimento e de encerramento.
+@Index('IDX_reports_received_at', ['receivedAt'])
+@Index('IDX_reports_closed_at', ['closedAt'], { where: '"closed_at" IS NOT NULL' })
 export class Report {
   @UuidV7PrimaryColumn()
   id: string;

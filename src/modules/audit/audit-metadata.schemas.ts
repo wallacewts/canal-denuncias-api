@@ -18,6 +18,7 @@ import { AuditEntryRejected, type AuditRejectionReason } from './audit.errors.js
 const count = () => z.int().nonnegative();
 const numericId = () => z.string().regex(/^\d{1,19}$/);
 const isoDate = () => z.iso.datetime({ offset: true });
+const isoDay = () => z.iso.date();
 const none = () => z.strictObject({}).optional();
 
 export const AUDIT_RESOURCE_ID = z.string().regex(/^[A-Za-z0-9_.:-]{1,64}$/);
@@ -163,6 +164,12 @@ const SPECIFIC: Partial<Record<AuditAction, z.ZodType>> = {
   [AuditAction.LEGAL_HOLD_CHANGED]: z.strictObject({ legalHold: z.boolean() }),
   [AuditAction.LEGAL_HOLD_VIEWED]: z.strictObject({ count: count() }),
   [AuditAction.RETENTION_CLEANUP_RUN]: z.strictObject({ sessionsDeleted: count(), revealRequestsExpired: count() }),
+  // Indicadores (feature 020, D127): só a visão, as datas do período e a quantidade de meses; nunca contagens.
+  [AuditAction.REPORTING_VIEWED]: z.discriminatedUnion('view', [
+    z.strictObject({ view: z.literal('SUMMARY'), from: isoDay(), to: isoDay() }),
+    z.strictObject({ view: z.literal('MONTHLY'), months: z.int().min(1).max(24) }),
+  ]),
+  [AuditAction.REPORTING_EXPORTED]: z.strictObject({ from: isoDay(), to: isoDay() }),
   [AuditAction.KEYS_REWRAPPED]: z.strictObject({
     latestVersion: count(),
     batch: count(),

@@ -206,6 +206,31 @@ Mailpit (http://localhost:8025); nos testes, numa caixa em memória (`MAIL_TRANS
 | `BACKOFFICE_URL`                  | Link dos e-mails, só a raiz do backoffice (obrigatório em produção)        |
 | `NOTIFICATIONS_SLA_DIGEST_CRON`   | Horário do resumo diário (cron de 5 campos no fuso de São Paulo, ou `off`) |
 
+## Retenção e expurgo
+
+Toda denúncia encerrada tem a data de expurgo gravada no encerramento (`retention_until`, D83). Um job diário (03:00 de
+São Paulo por padrão, fila `maintenance`, uma execução por vez em todo o sistema) expurga por crypto-shredding as
+vencidas sem legal hold (feature 016, D113): apaga os anexos no storage, as mensagens, as notas, a identificação, os
+pedidos de revelação, os bloqueios e o histórico do hold, zera as justificativas do histórico, o relato e a chave de dados
+(`wrapped_dek`), troca o hash da chave pelo marcador `SHREDDED` e grava `REPORT_SHREDDED`. Ficam só os dados estatísticos
+(categoria, tipo, datas, status, desfecho, prioridade, protocolo). O DPO suspende o expurgo de uma denúncia com o legal
+hold (`PUT /api/admin/v1/reports/:id/legal-hold`, com justificativa) e vê a lista em `GET
+/api/admin/v1/retention/upcoming?days=30`. Outro job (03:30) apaga sessões vencidas há mais de 30 dias e grava `EXPIRED`
+nos pedidos de revelação com a janela vencida. Para rodar fora do horário: `npm run cli -- retention-run [--cleanup]`
+(precisa de uma instância da API no ar, que executa o job).
+
+**Backups (D26, risco registrado):** são mantidos por tempo indeterminado e o expurgo não os alcança. Um backup anterior
+ao expurgo continua com o relato e a chave de dados protegida, decifráveis enquanto a KEK do Vault existir. Isso precisa
+constar no RIPD.
+
+No stack de dev, a API em watch registra os dois agendamentos no Redis de dev: o expurgo roda às 03:00 no banco de dev.
+Para evitar, use `RETENTION_PURGE_CRON=off` (e `RETENTION_CLEANUP_CRON=off`).
+
+| Variável                 | Para quê                                                             |
+| ------------------------ | -------------------------------------------------------------------- |
+| `RETENTION_PURGE_CRON`   | Horário do expurgo (cron de 5 campos no fuso de São Paulo, ou `off`) |
+| `RETENTION_CLEANUP_CRON` | Horário da limpeza de dados auxiliares (cron de 5 campos, ou `off`)  |
+
 ## Scripts
 
 | Script                                                          | Faz                                                                     |
@@ -221,6 +246,7 @@ Mailpit (http://localhost:8025); nos testes, numa caixa em memória (`MAIL_TRANS
 | `npm run migration:run` / `migration:revert` / `migration:show` | Aplica, desfaz a última, lista                                          |
 | `npm run cli -- verify-audit`                                   | Verifica a cadeia da trilha de auditoria (0 íntegra, 1 quebrada)        |
 | `npm run cli -- audit-maintenance [--dry-run]`                  | Partições da trilha à frente e expurgo de 5 anos (perfil de manutenção) |
+| `npm run cli -- retention-run [--cleanup]`                      | Expurgo por retenção (ou limpeza auxiliar) agora, pela fila da API      |
 
 ## Banco de dados
 

@@ -29,27 +29,33 @@ Função usada pela máquina de estados (CASE-01) ao encerrar.
 
 **Estimativa:** G · **Marco:** Produção · **Depende de:** RET-01, ATT-05
 
+> **Feita na feature 016 (D113, D114, D118):** `RetentionPurgeService`, job scheduler `retention-purge` na fila
+> `maintenance` e comando `retention-run`.
+
 - **Endpoints:** nenhum (job diário, uma instância só, e comando de CLI para rodar manualmente).
 - **Auditoria:** `REPORT_SHREDDED` por denúncia e `RETENTION_RUN` por execução (metadata: quantidade, falhas).
 
 **Critérios de aceite**
 
-- [ ] Seleciona `retention_until < agora`, `shredded_at` nulo e sem legal hold (RET-03), em lotes.
-- [ ] Para cada denúncia: apaga os objetos do storage primeiro (`AttachmentsService.deleteAllForReport`, feature 013,
+- [x] Seleciona `retention_until < agora`, `shredded_at` nulo e sem legal hold (RET-03), em lotes.
+- [x] Para cada denúncia: apaga os objetos do storage primeiro (`AttachmentsService.deleteAllForReport`, feature 013,
       D100); depois, numa transação, apaga anexos, mensagens,
       notas, identidade, pedidos de revelação e bloqueios por conflito, zera `justification_enc` do histórico e, em
       `reports`, zera `content_enc` e `wrapped_dek`, troca `access_key_hash` por um marcador e preenche
       `shredded_at`.
-- [ ] Mantém categoria, tipo de denunciante, datas, status e desfecho.
-- [ ] Idempotente: rodar de novo depois de uma falha no meio termina o serviço sem erro.
-- [ ] Backups são mantidos por tempo indeterminado (decidido em 27/11/2026). O expurgo não alcança os backups e isso
+- [x] Mantém categoria, tipo de denunciante, datas, status e desfecho.
+- [x] Idempotente: rodar de novo depois de uma falha no meio termina o serviço sem erro.
+- [x] Backups são mantidos por tempo indeterminado (decidido em 27/11/2026). O expurgo não alcança os backups e isso
       precisa constar no RIPD.
-- [ ] Testes: depois do expurgo não há dado decifrável; os indicadores continuam contando a denúncia; a cadeia da
+- [x] Testes: depois do expurgo não há dado decifrável; os indicadores continuam contando a denúncia; a cadeia da
       auditoria continua íntegra; o protocolo antigo recebe 401 no acompanhamento.
 
 ### RET-03 · Legal hold
 
 **Estimativa:** M · **Marco:** Produção · **Depende de:** RET-02
+
+> **Feita na feature 016 (D115):** `reports.legal_hold`, histórico `report_legal_hold_events` com justificativa cifrada,
+> `PUT` e `GET /api/admin/v1/reports/:id/legal-hold` (só o DPO) e `legalHold` na caixa e no detalhe.
 
 Suspende o expurgo de uma denúncia quando há obrigação legal ou processo em andamento (LGPD, art. 16).
 
@@ -60,25 +66,31 @@ Suspende o expurgo de uma denúncia quando há obrigação legal ou processo em 
 
 **Critérios de aceite**
 
-- [ ] Denúncia com legal hold é ignorada pelo RET-02.
-- [ ] Teste: ativar, rodar o expurgo, verificar que nada foi apagado.
+- [x] Denúncia com legal hold é ignorada pelo RET-02.
+- [x] Teste: ativar, rodar o expurgo, verificar que nada foi apagado.
 
 ### RET-04 · Próximos expurgos
 
 **Estimativa:** P · **Marco:** Produção · **Depende de:** RET-01
+
+> **Feita na feature 016 (D116):** `GET /api/admin/v1/retention/upcoming?days=30` com id e `legalHold` para o atalho da
+> BADM-08.
 
 - **Endpoints:** `GET /api/admin/v1/retention/upcoming?days=30` (perfil `DPO`).
 - **Auditoria:** nenhuma (só metadados).
 
 **Critérios de aceite**
 
-- [ ] Lista protocolo, categoria, desfecho e data prevista, sem conteúdo.
+- [x] Lista protocolo, categoria, desfecho e data prevista, sem conteúdo.
 
 ### RET-05 · Limpeza de dados auxiliares
 
 **Estimativa:** P · **Marco:** Produção · **Depende de:** TRV-05
 
+> **Feita na feature 016 (D117):** job scheduler `retention-cleanup`. Códigos de recuperação usados já eram apagados no
+> uso (feature 006).
+
 **Critérios de aceite**
 
-- [ ] Job diário apaga sessões expiradas ou revogadas há mais de 30 dias, códigos de recuperação usados e marca como
+- [x] Job diário apaga sessões expiradas ou revogadas há mais de 30 dias, códigos de recuperação usados e marca como
       `EXPIRED` os pedidos de revelação com janela vencida.

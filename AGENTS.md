@@ -197,6 +197,18 @@ id`, cursor composto opaco, D71).
 'identity.approve', 'rep')` e grava `IDENTITY_REVEAL_REQUESTS_VIEWED`; a lista de pedidos da denúncia não pagina (teto
   100). Expurgo pelo `IdentityVaultService.deleteAllForReport`. Testes do cofre usam `createIdentityApp()`
   (`test/identity-vault/support.ts`: worker real em processo, certificados do PKI `pki-identity` do Vault de teste).
+- Retenção (feature 016, D113 a D118; contrato em `specs/016-retention-purge/contracts/retencao-api.md`): expurgo só pelo
+  `RetentionPurgeService` (início condicionado em `shredding_started_at`, storage pelo `AttachmentsService.deleteAllForReport`
+  fora de transação, depois uma transação com a denúncia travada que apaga o conteúdo, chama o
+  `IdentityVaultService.deleteAllForReport`, zera relato e `wrapped_dek`, troca o hash pelo marcador `SHREDDED` e grava
+  `REPORT_SHREDDED`); conteúdo novo ligado à denúncia entra no expurgo e no teste dele. Legal hold só pelo
+  `LegalHoldService` (DPO, `retention.manage`; justificativa cifrada com AAD `report_legal_hold_events.justification_enc:<id>`;
+  expurgo iniciado → 409 `REPORT_SHREDDING`). Rotinas na fila `maintenance` (job schedulers `RETENTION_PURGE_CRON` e
+  `RETENTION_CLEANUP_CRON`, `tz` São Paulo) com a trava consultiva de `retention-lock.ts`; o comando `retention-run`
+  só enfileira. CHECKs: expurgada sem relato nem DEK, marcador só em expurgada, expurgo iniciado só sem hold. Testes que
+  simulam denúncia expurgada usam `markShredded` (`test/support/factories.ts`), nunca `UPDATE ... shredded_at` direto;
+  testes da retenção usam `test/retention/support.ts`. A lista dos próximos expurgos usa `paginateByDue` com a coluna
+  `retention_until` (exceção ao `paginate()` como a caixa, D116). Backups seguem a D26 (risco no RIPD).
 - Status público do denunciante só por `src/modules/public-tracking/public-status.ts` (`ARCHIVED` herda o anterior,
   D77); a regra de "ainda pode responder" é `reporterCanReply` (a MSG-01 usa a mesma). `reports.reply_due_at` existe se,
   e somente se, `AWAITING_REPORTER`, e `CONCLUDED` exige desfecho (CHECKs, D78): a transição de status grava e limpa.

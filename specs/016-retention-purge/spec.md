@@ -229,8 +229,8 @@ limpeza; conferir que só a sessão de 31 dias some, que o pedido passa a `EXPIR
   vencida, registrando um único evento na trilha com as quantidades.
 - **FR-013**: Nenhum log, mensagem de erro, payload de fila ou metadata de trilha DEVE conter conteúdo da denúncia,
   justificativa ou chave; os logs do expurgo levam só ids, contagens e nomes de erro.
-- **FR-014**: O banco DEVE garantir que o expurgo só começa sem hold e com data de expurgo, e que o hash da chave só é o
-  marcador em denúncia expurgada; o serviço garante (e o teste prova) que a expurgada fica sem relato e sem chave.
+- **FR-014**: O banco DEVE garantir que denúncia expurgada não tem relato nem chave de dados, que o expurgo só começa
+  sem hold e com data de expurgo, e que o hash da chave só é o marcador em denúncia expurgada.
 
 ### Privacy & Security _(mandatory)_
 

@@ -126,8 +126,9 @@ sessões vencidas na hora (o backlog pede 30 dias).
 
 - Marcador `SHREDDED` em `access_key_hash`; CHECK `CHK_reports_access_key_hash_argon2id` passa a `access_key_hash LIKE
 '$argon2id$%' OR (shredded_at IS NOT NULL AND access_key_hash = 'SHREDDED')`.
-- Sem CHECK de "expurgada sem relato e sem DEK": ~20 suítes existentes (várias de outros módulos) simulam a denúncia
-  expurgada só com `shredded_at`; a garantia fica no serviço e no e2e do expurgo (achado F1 do analyze).
+- CHECK `CHK_reports_shredded_no_content` (migration `RetentionShreddedCheck`): expurgada ⇒ relato e DEK nulos. A
+  garantia fica no banco e no serviço; as suítes simulam o expurgo pela fábrica `markShredded` (decisão do usuário
+  sobre o achado F1 do analyze).
 - CHECK `CHK_reports_shredding_not_held`: expurgo iniciado ⇒ sem hold e com `retention_until`.
 - Índice parcial `IDX_reports_retention_pending (retention_until, id) WHERE shredded_at IS NULL` (seleção do expurgo e
   lista).

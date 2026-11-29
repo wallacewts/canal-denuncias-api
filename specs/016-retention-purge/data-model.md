@@ -16,6 +16,8 @@ CHECKs:
 
 - `CHK_reports_access_key_hash_argon2id` (substituído): `"access_key_hash" LIKE '$argon2id$%' OR ("shredded_at" IS NOT
 NULL AND "access_key_hash" = 'SHREDDED')`.
+- `CHK_reports_shredded_no_content` (novo, migration `RetentionShreddedCheck`): `"shredded_at" IS NULL OR
+("content_enc" IS NULL AND "wrapped_dek" IS NULL)`.
 - `CHK_reports_shredding_not_held` (novo): `"shredding_started_at" IS NULL OR ("legal_hold" = false AND
 "retention_until" IS NOT NULL)`.
 

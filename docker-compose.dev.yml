@@ -7,7 +7,7 @@
 #   docker compose -f docker-compose.dev.yml up -d --wait
 #       -> único comando para subir: o entrypoint (docker/dev/entrypoint.sh) instala as dependências quando o lock muda;
 #          postgres-roles cria os perfis que faltarem; migrate aplica as migrations; depois API em watch e
-#          identity-worker, com os certificados do canal emitidos pelo Vault
+#          identity-worker (com watch e build próprios), com os certificados do canal emitidos pelo Vault
 #   docker compose -f docker-compose.dev.yml run --rm tools npm test           -> qualquer comando npm (serviço tools)
 #   docker compose -f docker-compose.dev.yml --profile av up -d clamav         -> + ClamAV
 #
@@ -214,7 +214,11 @@ services:
     user: '0'
     restart: 'no'
 
-  # API em watch: recompila e reinicia a cada mudança em src/.
+  # API em watch: recompila e reinicia a cada mudança em src/. A saída do build fica em /app/dist DENTRO deste container
+  # (D124), nunca no dist/ do host, que o `tools` e o `migrate` apagam e recriam a cada `npm run build`: monta só o que o
+  # build e o entrypoint leem (src/ e os arquivos de configuração só leitura; node_modules no volume, para o entrypoint
+  # instalar quando o lock muda). Sem o .env do host: o ambiente vem daqui. Mudou package.json, package-lock.json,
+  # nest-cli.json ou tsconfig*.json (montados um a um): `up -d --force-recreate api identity-worker`.
   api:
     <<: *node-dev
     depends_on:
@@ -232,7 +236,12 @@ services:
       IDENTITY_WORKER_CERT_FILE: /identity-tls/api.crt
       IDENTITY_WORKER_KEY_FILE: /identity-tls/api.key
     volumes:
-      - .:/app
+      - ./src:/app/src:ro
+      - ./package.json:/app/package.json:ro
+      - ./package-lock.json:/app/package-lock.json:ro
+      - ./nest-cli.json:/app/nest-cli.json:ro
+      - ./tsconfig.json:/app/tsconfig.json:ro
+      - ./tsconfig.build.json:/app/tsconfig.build.json:ro
       - node_modules:/app/node_modules
       - npm-cache:/home/node/.npm
       - identity-tls:/identity-tls:ro
@@ -256,12 +265,18 @@ services:
     restart: unless-stopped
 
   # Serviço isolado de identidade (IDV-06, D105): único com credencial na identity-kek (AppRole identity-worker) e
-  # perfil de banco app_identity_worker. Sem porta publicada: só a rede interna. Reinicia quando o watch da API
-  # recompila o dist/.
+  # perfil de banco app_identity_worker. Sem porta publicada: só a rede interna.
+  # Compila o próprio código (D124): `nest start --watch` só com o grafo de src/identity-worker/main.ts
+  # (tsconfig.identity-worker.json), com a saída em /app/dist DENTRO deste container, nunca no dist/ do host nem no da
+  # API, que são apagados a cada build. Reinicia só depois de uma compilação sem erro; com erro, segue com a versão
+  # anterior. Monta só o que a compilação lê, tudo só leitura (sem o .env do host). Mudou um dos arquivos montados um a um
+  # (package.json, nest-cli.json, tsconfig*.json): `up -d --force-recreate identity-worker`.
   identity-worker:
     <<: *node-dev
     depends_on:
-      api: { condition: service_healthy }
+      # Dependências instaladas e schema em dia (migrate), AppRole do worker (vault-init) e certificados do canal.
+      migrate: { condition: service_completed_successfully }
+      vault-init: { condition: service_completed_successfully }
       identity-tls-init: { condition: service_completed_successfully }
     environment:
       NODE_ENV: development
@@ -279,10 +294,27 @@ services:
       IDENTITY_WORKER_TLS_KEY_FILE: /identity-tls/worker.key
       IDENTITY_WORKER_CLIENT_NAME: canal-denuncias-api
     volumes:
-      - .:/app:ro
+      - ./src:/app/src:ro
+      - ./package.json:/app/package.json:ro
+      - ./nest-cli.json:/app/nest-cli.json:ro
+      - ./tsconfig.json:/app/tsconfig.json:ro
+      - ./tsconfig.build.json:/app/tsconfig.build.json:ro
+      - ./tsconfig.identity-worker.json:/app/tsconfig.identity-worker.json:ro
       - node_modules:/app/node_modules:ro
       - identity-tls:/identity-tls:ro
-    entrypoint: ['node', '--watch', '--watch-path=/app/dist', '/app/dist/identity-worker/main.js']
+    entrypoint:
+      [
+        'node',
+        'node_modules/@nestjs/cli/bin/nest.js',
+        'start',
+        '--watch',
+        '--path',
+        'tsconfig.identity-worker.json',
+        '--entryFile',
+        'identity-worker/main',
+        '--preserveWatchOutput',
+        '--no-shell',
+      ]
     healthcheck:
       test:
         [
@@ -293,7 +325,8 @@ services:
         ]
       interval: 10s
       timeout: 3s
-      start_period: 60s
+      # A subida inclui a compilação do worker.
+      start_period: 120s
       retries: 3
     restart: unless-stopped
 

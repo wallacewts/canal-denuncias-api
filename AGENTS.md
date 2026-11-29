@@ -226,6 +226,14 @@ id`, cursor composto opaco, D71).
   simulam denúncia expurgada usam `markShredded` (`test/support/factories.ts`), nunca `UPDATE ... shredded_at` direto;
   testes da retenção usam `test/retention/support.ts`. A lista dos próximos expurgos usa `paginateByDue` com a coluna
   `retention_until` (exceção ao `paginate()` como a caixa, D116). Backups seguem a D26 (risco no RIPD).
+- Indicadores (feature 020, D125 a D127; contrato em `specs/020-reporting-indicators/contracts/relatorios-api.md`): só
+  agregados, nunca linha, id ou protocolo de denúncia; só colunas em claro (nada decifrado). Rotas com
+  `@Can(DashboardPolicy, 'read')`, sem escopo por registro (`dashboard.read` é global). Toda contagem passa pelo
+  `countCell` (`src/modules/reporting/count-cell.ts`: 1 e 2 viram `"<3"`, 0 sai 0) e mediana com amostra menor que 3
+  sai nula. Período por datas no fuso `America/Sao_Paulo`, fronteiras no banco (`::timestamp AT TIME ZONE`), até 366
+  dias. CSV só pelo `toCsv`/`csvCell` (`src/modules/reporting/csv.ts`: RFC 4180, BOM, apóstrofo antes de `=`, `+`, `-`,
+  `@`, tabulação e retorno de carro). Leitura grava `REPORTING_VIEWED` e exportação `REPORTING_EXPORTED`, só com o
+  período. Indicador novo segue a mesma supressão. Testes usam `test/reporting/support.ts`.
 - Status público do denunciante só por `src/modules/public-tracking/public-status.ts` (`ARCHIVED` herda o anterior,
   D77); a regra de "ainda pode responder" é `reporterCanReply` (a MSG-01 usa a mesma). `reports.reply_due_at` existe se,
   e somente se, `AWAITING_REPORTER`, e `CONCLUDED` exige desfecho (CHECKs, D78): a transição de status grava e limpa.

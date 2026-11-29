@@ -197,7 +197,8 @@ conferir cabeçalho, linhas, supressão, neutralização da fórmula, cabeçalho
 - **PS-003**: A trilha DEVE guardar só a visão, as datas do período e a quantidade de meses (nunca contagens por grupo).
 - **PS-004**: Toda resposta DEVE ser `no-store`.
 - **PS-005**: O CSV NÃO DEVE permitir execução de fórmula ao ser aberto numa planilha.
-- **PS-006**: Grupos de 1 ou 2 denúncias NÃO DEVEM ter a contagem exata revelada em nenhuma rota.
+- **PS-006**: Nenhuma célula de 1 ou 2 denúncias DEVE sair com a contagem exata em nenhuma rota (a diferenciação entre
+  períodos é risco aceito, D126).
 
 ### Key Entities _(include if feature involves data)_
 
@@ -226,5 +227,5 @@ Nenhuma tabela nova. Índices por data de recebimento e de encerramento em `repo
 - Os nomes de categoria não são dado pessoal e podem sair nos indicadores e no CSV.
 - O risco de diferenciação (comparar períodos que diferem em um dia, ou o total com a soma dos grupos visíveis, para
   deduzir um grupo suprimido) é residual: quem consulta (Gestora e DPO) já lê as denúncias na caixa, e o Auditor só vê
-  metadados na trilha. A supressão segue a regra do backlog (células, não supressão complementar); fica registrado como
-  risco aceito na decisão da feature.
+  metadados na trilha. A supressão segue a regra do backlog (células, não supressão complementar); risco aceito pelo
+  usuário (D126): só o Auditor ganha informação, cada consulta grava o período na trilha e o risco consta no RIPD.

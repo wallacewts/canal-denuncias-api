@@ -33,11 +33,11 @@ cada tarefa estão em [`docs/adr/`](../adr/README.md).
 | 12  | [12-identity-vault.md](12-identity-vault.md)   | identity-vault             | 6       | 0      | 6        | 0        |
 | 13  | [13-notifications.md](13-notifications.md)     | notifications              | 3       | 0      | 3        | 0        |
 | 14  | [14-retention.md](14-retention.md)             | retention                  | 5       | 1      | 4        | 0        |
-| 15  | [15-reporting.md](15-reporting.md)             | reporting                  | 3       | 0      | 2        | 1        |
+| 15  | [15-reporting.md](15-reporting.md)             | reporting                  | 4       | 0      | 2        | 2        |
 | 16  | [16-health.md](16-health.md)                   | health                     | 2       | 0      | 1        | 1        |
-|     |                                                | **Total**                  | **101** | **65** | **33**   | **3**    |
+|     |                                                | **Total**                  | **102** | **65** | **33**   | **4**    |
 
-Estimativas: 47 P, 47 M e 7 G.
+Estimativas: 47 P, 48 M e 7 G.
 
 ## Ordem de implementação
 
@@ -156,6 +156,8 @@ O rate limit no login da equipe (AUTH-08) não é proteção contra spam: proteg
 | 28/11/2026 | Onde ficam os limites de anexos                               | Quantidade em `settings` (5, de 1 a 20); tamanho no ambiente (10 MB, teto 25) (D97)                                                                                            | ATT-01                    |
 | 28/11/2026 | Anexo sozinho em aguardando o denunciante                     | Não muda o status; só a mensagem devolve a denúncia à análise                                                                                                                  | ATT-02                    |
 | 28/11/2026 | Limite de envio de anexos do denunciante                      | 10 a cada 15 min por denúncia, 30 por minuto no total, 4 processamentos simultâneos (D97)                                                                                      | ATT-02                    |
+| 29/11/2026 | Supressão dos indicadores e diferenciação                     | Grupos de 1 ou 2 como "<3", zero como 0; período livre, com o risco de comparar períodos aceito (só o Auditor ganha; consultas na trilha; RIPD) (D126)                         | REPT-01, REPT-02, REPT-03 |
+| 29/11/2026 | Percentual dentro do SLA no painel                            | Fora por ora: o painel usa vencidas e medianas; gravar o cumprimento do prazo por transição fica na REPT-04 (D125)                                                             | REPT-04                   |
 
 ## Pontos em aberto
 

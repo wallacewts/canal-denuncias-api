@@ -77,7 +77,7 @@
     "@vitest/coverage-v8": "^4.1.2",
     "husky": "^9.1.7",
     "lint-staged": "^17.6.2",
-    "oxlint": "^1.58.0",
+    "oxlint": "^1.97.0",
     "oxlint-tsgolint": "^7.0.2001",
     "pino-pretty": "^13.2.0",
     "prettier": "^3.4.2",
